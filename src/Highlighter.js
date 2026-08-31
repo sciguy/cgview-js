@@ -118,6 +118,9 @@ class Highlighter extends CGObject {
       //   this.hidePopoverBox();
       // }
     });
+    this.viewer.on('mouseleave.cgv-highlighter', () => {
+      this.hidePopoverBox();
+    });
   }
 
   // mouseOver(type, e) {
@@ -129,6 +132,7 @@ class Highlighter extends CGObject {
     }
     if (this[type].highlighting) {
       this[`highlight${utils.capitalize(type)}`](e);
+      this._clearOverlayBoxes();
     }
     if (this[type].popovers && this.visible) {
       const position = this.position(e);
@@ -179,9 +183,10 @@ class Highlighter extends CGObject {
     const feature = e.element;
     // return `<div style='margin: 0 5px; font-size: 14px'>${feature.type}: ${feature.name}</div>`;
     const fullLength = feature.length !== feature.fullLength ? `(${utils.commaNumber(feature.fullLength)} bp)` : '';
+    const title = feature.name ? `${feature.type}: ${feature.name}` : `${feature.type}`;
     return (`
       <div style='margin: 0 5px; font-size: 14px'>
-        <div>${feature.type}: ${feature.name}<div>
+        <div>${title}</div>
         <div class='track-data'>Length: ${utils.commaNumber(feature.length)} bp ${fullLength}</div>
         ${Highlighter.getMetaDivs(feature.qualifiers)}
         ${this.showMetaData && Highlighter.getMetaDivs(feature.meta)}
@@ -262,6 +267,24 @@ class Highlighter extends CGObject {
 
   highlightContig(e) {
     // e.element.highlight(e.slot);
+  }
+
+  /**
+   * Remove transient hover graphics from areas occupied by visible overlays.
+   * Legends and captions are rendered on persistent layers below the UI layer,
+   * so clearing these boxes reveals the overlays without redrawing the map.
+   * @private
+   */
+  _clearOverlayBoxes() {
+    const ctx = this.viewer.canvas.context('ui');
+    const clearBox = (overlay) => {
+      if (overlay?.visible && overlay.box) {
+        overlay.box.clear(ctx);
+      }
+    };
+
+    clearBox(this.viewer.legend);
+    this.viewer.captions().each((i, caption) => clearBox(caption));
   }
 
   hidePopoverBox() {
@@ -367,5 +390,4 @@ class HighlighterElement {
 }
 
 export { Highlighter, HighlighterElement };
-
 
