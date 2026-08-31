@@ -58,6 +58,40 @@ hr {
   font-size: 12px;
 }
 
+.theme-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  max-height: 250px;
+  overflow-y: auto;
+  padding-right: 3px;
+}
+.theme-buttons .btn {
+  align-items: center;
+  display: flex;
+  gap: 5px;
+  justify-content: center;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.theme-buttons [data-theme]::before {
+  background-color: var(--theme-swatch, currentColor);
+  border: 1px solid rgba(127, 127, 127, 0.5);
+  border-radius: 50%;
+  content: '';
+  flex: 0 0 9px;
+  height: 9px;
+  width: 9px;
+}
+#theme-status {
+  margin-top: 5px;
+  color: #777;
+  font-size: 11px;
+  text-align: center;
+}
+
 /* .section-performance {
   margin-top: 5px;
 } */

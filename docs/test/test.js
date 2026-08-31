@@ -101,6 +101,96 @@ performanceCheckbox.checked = showPerformanceTest;
 const svgModeCheckbox = document.getElementById('option-show-svg');
 svgModeCheckbox.checked = showSVGTest;
 
+// Theme Testing
+// This custom theme extends the built-in light theme and overrides a few
+// surface and semantic legend colors as an example for plugin consumers.
+const customTestTheme = {
+  ...CGView.Themes.light,
+  name: 'custom',
+  settings: {
+    ...CGView.Themes.light.settings,
+    backgroundColor: '#fff7ed',
+    borderColor: '#431407',
+  },
+  backbone: {
+    ...CGView.Themes.light.backbone,
+    color: '#9a3412',
+    colorAlternate: '#fed7aa',
+  },
+  legend: {
+    ...CGView.Themes.light.legend,
+    backgroundColor: '#ffedd5',
+    defaultFontColor: '#431407',
+  },
+  captions: {
+    ...CGView.Themes.light.captions,
+    backgroundColor: '#ffedd5',
+    fontColor: '#431407',
+  },
+  legendItems: {
+    ...CGView.Themes.light.legendItems,
+    colors: {
+      ...CGView.Themes.light.legendItems.colors,
+      cds: '#c2410c',
+      trna: '#7c3aed',
+      rrna: '#0891b2',
+    },
+    palette: ['#c2410c', '#7c3aed', '#0891b2', '#65a30d', '#db2777'],
+  },
+};
+
+const themeButtonsContainer = document.getElementById('theme-buttons');
+const customThemeButton = themeButtonsContainer.querySelector('[data-theme="custom"]');
+Object.entries(CGView.Themes).forEach(([name, theme]) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'btn btn-sm btn-outline-secondary';
+  button.dataset.theme = name;
+  button.textContent = name
+    .split('_')
+    .map((word) => `${word.charAt(0).toUpperCase()}${word.slice(1)}`)
+    .join(' ');
+  button.title = theme.description;
+  button.style.setProperty('--theme-swatch', theme.legendItems.palette[0]);
+  themeButtonsContainer.insertBefore(button, customThemeButton);
+});
+customThemeButton.style.setProperty('--theme-swatch', customTestTheme.legendItems.palette[0]);
+
+const themeButtons = Array.from(document.querySelectorAll('[data-theme]'));
+const originalThemeButton = document.getElementById('theme-original');
+const themeStatus = document.getElementById('theme-status');
+
+function updateThemeControls(themeName, themeApplied = Boolean(themeName)) {
+  themeButtons.forEach((button) => {
+    button.classList.toggle('active', button.dataset.theme === themeName);
+  });
+  originalThemeButton.classList.toggle('active', !themeApplied);
+  originalThemeButton.disabled = !themeApplied;
+  const activeButton = themeButtons.find((button) => button.dataset.theme === themeName);
+  themeStatus.textContent = activeButton
+    ? `${activeButton.textContent} theme applied`
+    : themeApplied ? 'Custom theme applied' : 'Original map colors';
+}
+
+themeButtons.forEach((button) => {
+  button.addEventListener('click', () => {
+    const themeName = button.dataset.theme;
+    cgv.theme.apply(themeName === 'custom' ? customTestTheme : themeName);
+  });
+});
+
+originalThemeButton.addEventListener('click', () => {
+  cgv.theme.restore();
+});
+
+cgv.on('theme-update.theme-controls', ({name, theme}) => {
+  updateThemeControls(name, Boolean(theme));
+});
+cgv.on('cgv-json-load.theme-controls', () => {
+  updateThemeControls();
+});
+updateThemeControls();
+
 // Load default map
 loadMapFromID(initialMap);
 

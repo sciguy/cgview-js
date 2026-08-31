@@ -20,15 +20,18 @@
  */
 
 import CaptionTrackList from './PluginCaptionTrackList';
+import ThemePlugin from './PluginTheme';
 /**
  * PluginsStandard is a collection of default plugins that are included with the CGview.
  * These plugins are installed when the CGview is created.
  *
  * Currently, the following plugins are included:
  * - CaptionTrackList
+ * - Theme
  */
 export const PluginsStandard = [
   CaptionTrackList,
+  ThemePlugin,
 ];
 
 //////////////////////////////////////////////////////////////////////////////
