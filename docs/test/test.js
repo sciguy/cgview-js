@@ -28,6 +28,7 @@ const fullSize = true;
 const debug = false;
 const drawRange = false;
 const selection = false;
+const showThemesTest = false;
 const showPerformanceTest = false;
 const showLabelsTest = false;
 const showSVGTest = false; // fullSize must be turned off for this to be true
@@ -91,6 +92,9 @@ function setSelectionEnabled(enabled) {
   selectionCheckbox.checked = enabled;
   cgv.selection.enabled = enabled;
 }
+// Toggle Themes
+const themesCheckbox = document.getElementById('option-show-themes');
+themesCheckbox.checked = showThemesTest;
 // Toggle Label Test
 const labelsCheckbox = document.getElementById('option-show-labels');
 labelsCheckbox.checked = showLabelsTest;
@@ -337,6 +341,9 @@ function loadMapJSON(json, name) {
 // Page Layout
 ///////////////////////////////////////////////////////////////////////////////
 
+themesCheckbox.addEventListener('click', () => {
+  updatePageLayout();
+});
 labelsCheckbox.addEventListener('click', (e) => {
   updatePageLayout();
 });
@@ -345,6 +352,9 @@ performanceCheckbox.addEventListener('click', (e) => {
 });
 
 function updatePageLayout() {
+  // Themes
+  const themesDiv = document.querySelector('.section-themes');
+  themesDiv.style.display = themesCheckbox.checked ? 'block' : 'none';
   // Labels
   const labelsDiv = document.querySelector('.section-labels');
   labelsDiv.style.display = labelsCheckbox.checked ? 'block' : 'none';
