@@ -60,10 +60,10 @@ describe('ThemePlugin', () => {
       ...genomeArtistryThemeNames,
     ]);
     expect(Themes.magma_ocean.legendItems.palette).toEqual([
+      '#e05c2a',
       '#00e5ff',
       '#f9f871',
       '#f39c12',
-      '#e05c2a',
       '#c0392b',
       '#7b2d8b',
       '#4a1070',
@@ -77,7 +77,9 @@ describe('ThemePlugin', () => {
 
       expect(theme.description).toMatch(/Genome Artistry/);
       expect(cgv.settings.backgroundColor.rgbaString).toBe(rgba(theme.settings.backgroundColor));
-      expect(cds.swatchColor.rgbaString).toBe(rgba(theme.legendItems.palette[0]));
+      expect(theme.legendItems.colors.cds).toBe(theme.legendItems.palette[0]);
+      expect(theme.legendItems.colors.cds).not.toBe(theme.backbone.color);
+      expect(cds.swatchColor.rgbaString).toBe(rgba(theme.legendItems.colors.cds));
     });
   });
 
@@ -184,7 +186,7 @@ describe('ThemePlugin', () => {
       .toContain(item.swatchColor.rgbaString);
   });
 
-  test('exhausts seed colors before generated colors after a high-index common name', () => {
+  test('reserves explicit semantic colors and exhausts the remaining seed colors', () => {
     const amr = cgv.legend.addItems({name: 'AMR'})[0];
     const fallbackItems = cgv.legend.addItems(
       Array.from({length: Themes.blueprint.legendItems.palette.length}, (_, index) => ({
@@ -195,9 +197,12 @@ describe('ThemePlugin', () => {
     cgv.theme.apply('blueprint', {draw: false});
 
     const fallbackColors = fallbackItems.map((item) => item.swatchColor.rgbaString);
-    expect(new Set(fallbackColors)).toEqual(new Set(
-      Themes.blueprint.legendItems.palette.map((color) => rgba(color)),
-    ));
+    const cdsColor = rgba(Themes.blueprint.legendItems.colors.cds);
+    Themes.blueprint.legendItems.palette.slice(1).forEach((color) => {
+      expect(fallbackColors).toContain(rgba(color));
+    });
+    expect(fallbackColors).not.toContain(cdsColor);
+    expect(new Set(fallbackColors).size).toBe(fallbackItems.length);
     expect(fallbackColors).not.toContain(amr.swatchColor.rgbaString);
   });
 

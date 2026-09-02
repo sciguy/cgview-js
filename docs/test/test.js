@@ -156,20 +156,94 @@ const customTestTheme = {
 
 const themeButtonsContainer = document.getElementById('theme-buttons');
 const customThemeButton = themeButtonsContainer.querySelector('[data-theme="custom"]');
+
+function themeDisplayName(name) {
+  return name
+    .split('_')
+    .map((word) => `${word.charAt(0).toUpperCase()}${word.slice(1)}`)
+    .join(' ');
+}
+
+function themeColorValue(color) {
+  return color?.rgbaString || color;
+}
+
+function uniqueThemeColors(colors) {
+  const keys = new Set();
+  return colors.filter((color) => {
+    const value = themeColorValue(color);
+    if (value === undefined || value === null || value === '') {
+      return false;
+    }
+    const key = `${value}`.trim().toLowerCase();
+    if (keys.has(key)) {
+      return false;
+    }
+    keys.add(key);
+    return true;
+  });
+}
+
+function effectiveCDSColor(theme) {
+  const legendItems = theme.legendItems || {};
+  if (legendItems.colors?.cds !== undefined) {
+    return legendItems.colors.cds;
+  }
+  const palette = Array.isArray(legendItems.palette) ? legendItems.palette : [];
+  const cdsIndex = Array.isArray(legendItems.colorOrder)
+    ? legendItems.colorOrder.findIndex((name) => `${name}`.trim().toLowerCase() === 'cds')
+    : -1;
+  return palette[cdsIndex >= 0 ? cdsIndex : 0] ?? palette[0];
+}
+
+function createThemeSwatch(color, label) {
+  const value = themeColorValue(color);
+  const swatch = document.createElement('span');
+  swatch.className = 'theme-swatch';
+  swatch.style.backgroundColor = value;
+  swatch.title = `${label}: ${value}`;
+  return swatch;
+}
+
+function renderThemeButton(button, name, theme) {
+  const nameElement = document.createElement('span');
+  nameElement.className = 'theme-name';
+  nameElement.textContent = themeDisplayName(name);
+
+  const swatchesElement = document.createElement('span');
+  swatchesElement.className = 'theme-swatches';
+  swatchesElement.setAttribute('aria-hidden', 'true');
+
+  const surfaceSwatches = document.createElement('span');
+  surfaceSwatches.className = 'theme-swatch-group theme-swatch-surfaces';
+  surfaceSwatches.append(
+    createThemeSwatch(theme.settings.backgroundColor, 'Background'),
+    createThemeSwatch(theme.ruler.color, 'Foreground'),
+  );
+
+  const paletteSwatches = document.createElement('span');
+  paletteSwatches.className = 'theme-swatch-group theme-swatch-palette';
+  const palette = Array.isArray(theme.legendItems.palette) ? theme.legendItems.palette : [];
+  const categoricalColors = uniqueThemeColors([effectiveCDSColor(theme), ...palette]);
+  categoricalColors.forEach((color, index) => {
+    const label = index === 0 ? 'CDS' : 'Palette';
+    paletteSwatches.append(createThemeSwatch(color, label));
+  });
+
+  swatchesElement.append(surfaceSwatches, paletteSwatches);
+  button.replaceChildren(nameElement, swatchesElement);
+  button.title = theme.description;
+}
+
 Object.entries(CGView.Themes).forEach(([name, theme]) => {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'btn btn-sm btn-outline-secondary';
   button.dataset.theme = name;
-  button.textContent = name
-    .split('_')
-    .map((word) => `${word.charAt(0).toUpperCase()}${word.slice(1)}`)
-    .join(' ');
-  button.title = theme.description;
-  button.style.setProperty('--theme-swatch', theme.legendItems.palette[0]);
+  renderThemeButton(button, name, theme);
   themeButtonsContainer.insertBefore(button, customThemeButton);
 });
-customThemeButton.style.setProperty('--theme-swatch', customTestTheme.legendItems.palette[0]);
+renderThemeButton(customThemeButton, 'custom', customTestTheme);
 
 const themeButtons = Array.from(document.querySelectorAll('[data-theme]'));
 const originalThemeButton = document.getElementById('theme-original');
