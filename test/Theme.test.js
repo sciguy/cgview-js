@@ -70,7 +70,7 @@ describe('ThemePlugin', () => {
   test('is installed as a standard per-viewer plugin', () => {
     expect(cgv.plugins.includes(ThemePlugin.id)).toBe(true);
     expect(cgv.theme).toBeInstanceOf(ThemeManager);
-    expect(cgv.theme.names).toEqual(Object.keys(Themes));
+    expect(cgv.theme.ids).toEqual(Object.keys(Themes));
   });
 
   test('includes and applies all Genome Artistry themes', () => {
@@ -81,6 +81,15 @@ describe('ThemePlugin', () => {
       'colorblind',
       ...genomeArtistryThemeNames,
     ]);
+    Object.entries(Themes).forEach(([id, theme]) => {
+      expect(theme.id).toBe(id);
+      expect(theme.name).toEqual(expect.any(String));
+      expect(theme.name).not.toHaveLength(0);
+      expect(theme.description).toEqual(expect.any(String));
+      expect(theme.description).not.toHaveLength(0);
+      expect(['light', 'dark']).toContain(theme.mode);
+    });
+    expect(Themes.deep_ocean.name).toBe('Deep Ocean');
     expect(Themes.magma_ocean.legendItems.palette).toEqual([
       '#e05c2a',
       '#00e5ff',
@@ -93,9 +102,9 @@ describe('ThemePlugin', () => {
     ]);
 
     const cds = cgv.legend.addItems({name: 'CDS'})[0];
-    genomeArtistryThemeNames.forEach((name) => {
-      const theme = Themes[name];
-      cgv.theme.apply(name, {draw: false});
+    genomeArtistryThemeNames.forEach((id) => {
+      const theme = Themes[id];
+      cgv.theme.apply(id, {draw: false});
 
       expect(theme.description).toMatch(/Genome Artistry/);
       expect(cgv.settings.backgroundColor.rgbaString).toBe(rgba(theme.settings.backgroundColor));
@@ -108,13 +117,15 @@ describe('ThemePlugin', () => {
   test('adapts Genome Artistry themes to opposite light and dark modes', () => {
     const modes = ['light', 'dark'];
 
-    genomeArtistryThemeNames.forEach((name) => {
-      const source = Themes[name];
+    genomeArtistryThemeNames.forEach((id) => {
+      const source = Themes[id];
       modes.forEach((mode) => {
         const theme = themeForMode(source, mode);
         const backgrounds = [theme.settings.backgroundColor, theme.legend.backgroundColor];
 
-        expect(theme.name).toBe(name);
+        expect(theme.id).toBe(id);
+        expect(theme.name).toBe(source.name);
+        expect(theme.mode).toBe(mode);
         expect(themeForMode(source, 'native')).toBe(source);
         expect(theme.legendItems.colors.cds).toBe(theme.legendItems.palette[0]);
         expect(theme.legendItems.colors.cds).not.toBe(theme.backbone.color);
@@ -144,19 +155,33 @@ describe('ThemePlugin', () => {
     const lightAurora = cgv.theme.apply('aurora', {draw: false, mode: 'light'});
 
     expect(lightAurora).not.toBe(Themes.aurora);
+    expect(lightAurora.mode).toBe('light');
     expect(cgv.theme.current).toBe(lightAurora);
-    expect(cgv.theme.currentName).toBe('aurora');
+    expect(cgv.theme.currentId).toBe('aurora');
     expect(cgv.theme.currentMode).toBe('light');
     expect(cgv.settings.backgroundColor.rgbaString).toBe(rgba('#ffffff'));
     expect(updates.at(-1)).toEqual(expect.objectContaining({
-      name: 'aurora',
+      id: 'aurora',
       mode: 'light',
       restored: false,
     }));
 
     const nativeAurora = cgv.theme.apply('aurora', {draw: false});
     expect(nativeAurora).toBe(Themes.aurora);
+    expect(nativeAurora.mode).toBe('dark');
     expect(cgv.theme.currentMode).toBe('native');
+  });
+
+  test('infers mode for custom themes without mode metadata', () => {
+    const customTheme = {
+      settings: {backgroundColor: '#ffffff'},
+    };
+
+    expect(themeForMode(customTheme, 'light')).toBe(customTheme);
+    expect(themeForMode(customTheme, 'dark')).toEqual(expect.objectContaining({
+      mode: 'dark',
+      settings: expect.objectContaining({backgroundColor: '#111827'}),
+    }));
   });
 
   test.each([
@@ -181,7 +206,8 @@ describe('ThemePlugin', () => {
     const palette = ['#778899'];
 
     cgv.theme.apply({
-      name: 'custom',
+      id: 'custom',
+      name: 'Custom',
       settings: {backgroundColor: '#101820', borderColor: '#f2aa4c'},
       backbone: {color: '#111111', colorAlternate: '#222222'},
       ruler: {color: '#333333'},
@@ -409,15 +435,41 @@ describe('ThemePlugin', () => {
     expect(cgv.backbone.color.rgbaString).toBe(originalBackbone);
   });
 
-  test('registers and applies a named custom theme', () => {
+  test('registers and applies an identified custom theme', () => {
     cgv.theme.register('ocean', {
+      id: 'ignored-registration-id',
+      name: 'Ocean',
       settings: {backgroundColor: '#e0f7ff'},
     });
     cgv.theme.apply('ocean', {draw: false});
 
-    expect(cgv.theme.currentName).toBe('ocean');
+    expect(cgv.theme.currentId).toBe('ocean');
+    expect(cgv.theme.current.name).toBe('Ocean');
+    expect(cgv.theme.themes.ocean.id).toBe('ocean');
     expect(cgv.settings.backgroundColor.rgbaString).toBe(rgba('#e0f7ff'));
     expect(() => cgv.theme.register('ocean', {})).toThrow(/already registered/);
+  });
+
+  test('uses a registered theme ID as its fallback display name', () => {
+    cgv.theme.register('plain', {});
+
+    expect(cgv.theme.themes.plain).toEqual(expect.objectContaining({
+      id: 'plain',
+      name: 'plain',
+    }));
+  });
+
+  test('uses a direct theme ID as its fallback display name', () => {
+    const theme = cgv.theme.apply({
+      id: 'plain-direct',
+      settings: {backgroundColor: '#f5f5f5'},
+    }, {draw: false});
+
+    expect(theme).toEqual(expect.objectContaining({
+      id: 'plain-direct',
+      name: 'plain-direct',
+    }));
+    expect(cgv.theme.currentId).toBe('plain-direct');
   });
 
   test('themes legend items and captions added after application', () => {
@@ -455,6 +507,7 @@ describe('ThemePlugin', () => {
     expect(item.swatchColor.rgbaString).toBe(originalSwatch);
     expect(item.fontColor.rgbaString).toBe(originalFont);
     expect(cgv.theme.current).toBeUndefined();
+    expect(cgv.theme.currentId).toBeUndefined();
     expect(cgv.theme.currentMode).toBeUndefined();
     expect(cgv.theme.restore({draw: false})).toBe(false);
   });
@@ -469,11 +522,12 @@ describe('ThemePlugin', () => {
     expect(draw).toHaveBeenCalledTimes(1);
   });
 
-  test('rejects unknown theme names', () => {
-    expect(() => cgv.theme.apply('missing-theme')).toThrow(/Unknown theme/);
+  test('rejects unknown theme IDs', () => {
+    expect(() => cgv.theme.apply('missing-theme')).toThrow(/Unknown theme ID/);
   });
 
   test('rejects unknown theme modes', () => {
     expect(() => cgv.theme.apply('modern', {mode: 'paper'})).toThrow(/Unknown theme mode/);
+    expect(() => themeForMode({...Themes.modern, mode: 'paper'})).toThrow(/Unknown theme mode/);
   });
 });

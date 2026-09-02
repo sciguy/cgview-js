@@ -157,7 +157,8 @@ svgModeCheckbox.checked = showSVGTest;
 // base and semantic legend colors as an example for plugin consumers.
 const customTestTheme = {
   ...CGView.Themes.modern,
-  name: 'custom',
+  id: 'custom',
+  name: 'Custom',
   settings: {
     ...CGView.Themes.modern.settings,
     backgroundColor: '#fff7ed',
@@ -191,14 +192,11 @@ const customTestTheme = {
 };
 
 const themeButtonsContainer = document.getElementById('theme-buttons');
-const customThemeButton = themeButtonsContainer.querySelector('[data-theme="custom"]');
+const customThemeButton = themeButtonsContainer.querySelector('[data-theme-id="custom"]');
 const themeModeRadios = Array.from(document.querySelectorAll('[name="theme-mode"]'));
 
-function themeDisplayName(name) {
-  return name
-    .split('_')
-    .map((word) => `${word.charAt(0).toUpperCase()}${word.slice(1)}`)
-    .join(' ');
+function modeDisplayName(mode) {
+  return `${mode.charAt(0).toUpperCase()}${mode.slice(1)}`;
 }
 
 function themeColorValue(color) {
@@ -246,15 +244,15 @@ function selectedThemeMode() {
   return themeModeRadios.find((radio) => radio.checked)?.value || 'native';
 }
 
-function testTheme(name) {
-  return name === 'custom' ? customTestTheme : CGView.Themes[name];
+function testTheme(id) {
+  return id === 'custom' ? customTestTheme : CGView.Themes[id];
 }
 
-function renderThemeButton(button, name, sourceTheme, mode = selectedThemeMode()) {
+function renderThemeButton(button, sourceTheme, mode = selectedThemeMode()) {
   const theme = CGView.themeForMode(sourceTheme, mode);
   const nameElement = document.createElement('span');
   nameElement.className = 'theme-name';
-  nameElement.textContent = themeDisplayName(name);
+  nameElement.textContent = theme.name || theme.id;
 
   const swatchesElement = document.createElement('span');
   swatchesElement.className = 'theme-swatches';
@@ -278,53 +276,53 @@ function renderThemeButton(button, name, sourceTheme, mode = selectedThemeMode()
 
   swatchesElement.append(baseSwatches, paletteSwatches);
   button.replaceChildren(nameElement, swatchesElement);
-  button.title = `${theme.description} (${themeDisplayName(mode)} mode preview)`;
+  button.title = `${theme.description} (${modeDisplayName(mode)} mode preview)`;
 }
 
-Object.entries(CGView.Themes).forEach(([name, theme]) => {
+Object.values(CGView.Themes).forEach((theme) => {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'btn btn-sm btn-outline-secondary';
-  button.dataset.theme = name;
-  renderThemeButton(button, name, theme);
+  button.dataset.themeId = theme.id;
+  renderThemeButton(button, theme);
   themeButtonsContainer.insertBefore(button, customThemeButton);
 });
-renderThemeButton(customThemeButton, 'custom', customTestTheme);
+renderThemeButton(customThemeButton, customTestTheme);
 
-const themeButtons = Array.from(document.querySelectorAll('[data-theme]'));
+const themeButtons = Array.from(document.querySelectorAll('[data-theme-id]'));
 const originalThemeButton = document.getElementById('theme-original');
 const themeStatus = document.getElementById('theme-status');
 
 function renderThemePreviews(mode = selectedThemeMode()) {
   themeButtons.forEach((button) => {
-    renderThemeButton(button, button.dataset.theme, testTheme(button.dataset.theme), mode);
+    renderThemeButton(button, testTheme(button.dataset.themeId), mode);
   });
 }
 
 function updateThemeControls(
-  themeName,
-  themeApplied = Boolean(themeName),
+  themeId,
+  themeApplied = Boolean(themeId),
   mode = selectedThemeMode(),
 ) {
   themeButtons.forEach((button) => {
-    button.classList.toggle('active', button.dataset.theme === themeName);
+    button.classList.toggle('active', button.dataset.themeId === themeId);
   });
   originalThemeButton.classList.toggle('active', !themeApplied);
   originalThemeButton.disabled = !themeApplied;
-  const activeButton = themeButtons.find((button) => button.dataset.theme === themeName);
+  const activeButton = themeButtons.find((button) => button.dataset.themeId === themeId);
   const activeName = activeButton?.querySelector('.theme-name')?.textContent;
   themeStatus.textContent = activeButton
-    ? `${activeName} theme applied (${themeDisplayName(mode)} mode)`
+    ? `${activeName} theme applied (${modeDisplayName(mode)} mode)`
     : themeApplied ? 'Custom theme applied' : 'Original map colors';
 }
 
-function applyTestTheme(themeName) {
-  const theme = themeName === 'custom' ? customTestTheme : themeName;
+function applyTestTheme(themeId) {
+  const theme = themeId === 'custom' ? customTestTheme : themeId;
   cgv.theme.apply(theme, {mode: selectedThemeMode()});
 }
 
 themeButtons.forEach((button) => {
-  button.addEventListener('click', () => applyTestTheme(button.dataset.theme));
+  button.addEventListener('click', () => applyTestTheme(button.dataset.themeId));
 });
 
 themeModeRadios.forEach((radio) => {
@@ -333,8 +331,8 @@ themeModeRadios.forEach((radio) => {
       return;
     }
     renderThemePreviews(radio.value);
-    if (cgv.theme.current && cgv.theme.currentName) {
-      applyTestTheme(cgv.theme.currentName);
+    if (cgv.theme.current && cgv.theme.currentId) {
+      applyTestTheme(cgv.theme.currentId);
     } else {
       updateThemeControls(undefined, false, radio.value);
     }
@@ -345,14 +343,14 @@ originalThemeButton.addEventListener('click', () => {
   cgv.theme.restore();
 });
 
-cgv.on('theme-update.theme-controls', ({name, theme, mode}) => {
+cgv.on('theme-update.theme-controls', ({id, theme, mode}) => {
   if (theme && mode) {
     themeModeRadios.forEach((radio) => {
       radio.checked = radio.value === mode;
     });
     renderThemePreviews(mode);
   }
-  updateThemeControls(name, Boolean(theme), mode || selectedThemeMode());
+  updateThemeControls(id, Boolean(theme), mode || selectedThemeMode());
 });
 cgv.on('cgv-json-load.theme-controls', () => {
   updateThemeControls();

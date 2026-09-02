@@ -261,8 +261,10 @@ const normalizedLegendColors = (overrides = {}) => {
 };
 
 const createTheme = ({
+  id,
   name,
   description,
+  mode,
   backgroundColor,
   panelColor,
   foregroundColor,
@@ -273,8 +275,10 @@ const createTheme = ({
   palette,
   legendColors = {},
 }) => ({
+  id,
   name,
   description,
+  mode,
   settings: {
     backgroundColor,
     borderColor,
@@ -338,6 +342,7 @@ const colorblindPalette = [
 const genomeArtistryThemeSpecs = {
   arctic: {
     label: 'Arctic',
+    mode: 'light',
     background: '#f0f4f8',
     noHit: '#e4e8ec',
     highlight: '#d92d20',
@@ -349,6 +354,7 @@ const genomeArtistryThemeSpecs = {
   },
   aurora: {
     label: 'Aurora',
+    mode: 'dark',
     background: '#020810',
     noHit: '#161c23',
     highlight: '#ff8a00',
@@ -360,6 +366,7 @@ const genomeArtistryThemeSpecs = {
   },
   bioluminescence: {
     label: 'Bioluminescence',
+    mode: 'dark',
     background: '#020c14',
     noHit: '#161f27',
     highlight: '#ff3bd4',
@@ -371,6 +378,7 @@ const genomeArtistryThemeSpecs = {
   },
   blueprint: {
     label: 'Blueprint',
+    mode: 'dark',
     background: '#071724',
     noHit: '#1b2a36',
     highlight: '#ff7a00',
@@ -382,6 +390,7 @@ const genomeArtistryThemeSpecs = {
   },
   botanical: {
     label: 'Botanical',
+    mode: 'light',
     background: '#f8faf5',
     noHit: '#eceee9',
     highlight: '#c026d3',
@@ -393,6 +402,7 @@ const genomeArtistryThemeSpecs = {
   },
   copper: {
     label: 'Copper',
+    mode: 'dark',
     background: '#120a00',
     noHit: '#251e14',
     highlight: '#00d9ff',
@@ -404,6 +414,7 @@ const genomeArtistryThemeSpecs = {
   },
   crystal: {
     label: 'Crystal',
+    mode: 'dark',
     background: '#010510',
     noHit: '#151923',
     highlight: '#ff7a00',
@@ -415,6 +426,7 @@ const genomeArtistryThemeSpecs = {
   },
   daylight: {
     label: 'Daylight',
+    mode: 'light',
     background: '#ffffff',
     noHit: '#f2f2f2',
     highlight: '#c2410c',
@@ -426,6 +438,7 @@ const genomeArtistryThemeSpecs = {
   },
   deep_crimson: {
     label: 'Deep Crimson',
+    mode: 'dark',
     background: '#050002',
     noHit: '#191416',
     highlight: '#00e5ff',
@@ -437,6 +450,7 @@ const genomeArtistryThemeSpecs = {
   },
   deep_ocean: {
     label: 'Deep Ocean',
+    mode: 'dark',
     background: '#020c14',
     noHit: '#161f27',
     highlight: '#ff5a36',
@@ -448,6 +462,7 @@ const genomeArtistryThemeSpecs = {
   },
   forest: {
     label: 'Forest',
+    mode: 'dark',
     background: '#040a04',
     noHit: '#181e18',
     highlight: '#ff3bd4',
@@ -459,6 +474,7 @@ const genomeArtistryThemeSpecs = {
   },
   glacier: {
     label: 'Glacier',
+    mode: 'light',
     background: '#edf3f6',
     noHit: '#e1e7ea',
     highlight: '#d92d20',
@@ -470,6 +486,7 @@ const genomeArtistryThemeSpecs = {
   },
   heatwave: {
     label: 'Heatwave',
+    mode: 'dark',
     background: '#050000',
     noHit: '#191414',
     highlight: '#00d9ff',
@@ -481,6 +498,7 @@ const genomeArtistryThemeSpecs = {
   },
   infrared: {
     label: 'Infrared',
+    mode: 'dark',
     background: '#08000c',
     noHit: '#1c141f',
     highlight: '#7dff3a',
@@ -492,6 +510,7 @@ const genomeArtistryThemeSpecs = {
   },
   ink: {
     label: 'Ink',
+    mode: 'light',
     background: '#ffffff',
     noHit: '#f2f2f2',
     highlight: '#c2410c',
@@ -503,6 +522,7 @@ const genomeArtistryThemeSpecs = {
   },
   iron_oxide: {
     label: 'Iron Oxide',
+    mode: 'dark',
     background: '#0e0800',
     noHit: '#211c14',
     highlight: '#00d9ff',
@@ -514,6 +534,7 @@ const genomeArtistryThemeSpecs = {
   },
   lava_flow: {
     label: 'Lava Flow',
+    mode: 'dark',
     background: '#080000',
     noHit: '#1c1414',
     highlight: '#00d9ff',
@@ -525,6 +546,7 @@ const genomeArtistryThemeSpecs = {
   },
   magma_ocean: {
     label: 'Magma Ocean',
+    mode: 'dark',
     background: '#0b0b0f',
     noHit: '#1f1f22',
     highlight: '#00e5ff',
@@ -536,6 +558,7 @@ const genomeArtistryThemeSpecs = {
   },
   neon_cyber: {
     label: 'Neon Cyber',
+    mode: 'dark',
     background: '#020304',
     noHit: '#161718',
     highlight: '#ff7a00',
@@ -547,6 +570,7 @@ const genomeArtistryThemeSpecs = {
   },
   obsidian: {
     label: 'Obsidian',
+    mode: 'dark',
     background: '#08080a',
     noHit: '#1c1c1e',
     highlight: '#ffb000',
@@ -558,6 +582,7 @@ const genomeArtistryThemeSpecs = {
   },
   quantum: {
     label: 'Quantum',
+    mode: 'dark',
     background: '#000510',
     noHit: '#141923',
     highlight: '#ff3bd4',
@@ -569,6 +594,7 @@ const genomeArtistryThemeSpecs = {
   },
   radiant_ocean: {
     label: 'Radiant Ocean',
+    mode: 'dark',
     background: '#03030f',
     noHit: '#171722',
     highlight: '#5cff3b',
@@ -580,6 +606,7 @@ const genomeArtistryThemeSpecs = {
   },
   sepia: {
     label: 'Sepia',
+    mode: 'light',
     background: '#f3eadb',
     noHit: '#e7ded0',
     highlight: '#0057b8',
@@ -591,6 +618,7 @@ const genomeArtistryThemeSpecs = {
   },
   solar_flare: {
     label: 'Solar Flare',
+    mode: 'dark',
     background: '#060200',
     noHit: '#1a1614',
     highlight: '#00d9ff',
@@ -602,6 +630,7 @@ const genomeArtistryThemeSpecs = {
   },
   supernova: {
     label: 'Supernova',
+    mode: 'dark',
     background: '#000000',
     noHit: '#141414',
     highlight: '#00e5ff',
@@ -614,7 +643,7 @@ const genomeArtistryThemeSpecs = {
 };
 
 const genomeArtistryThemes = Object.entries(genomeArtistryThemeSpecs)
-  .reduce((themes, [name, scheme]) => {
+  .reduce((themes, [id, scheme]) => {
     // Genome Artistry ramps run from low to high identity. For categorical
     // legend items, reserve a curated defining color for CDS, then retain the
     // complementary highlight and high-contrast ramp for the remaining names.
@@ -623,9 +652,11 @@ const genomeArtistryThemes = Object.entries(genomeArtistryThemeSpecs)
       scheme.highlight,
       ...scheme.colors.slice().reverse().filter((color) => color !== scheme.primary),
     ];
-    themes[name] = createTheme({
-      name,
+    themes[id] = createTheme({
+      id,
+      name: scheme.label,
       description: `Inspired by Genome Artistry's ${scheme.label} color scheme.`,
+      mode: scheme.mode,
       backgroundColor: scheme.background,
       panelColor: scheme.panel,
       foregroundColor: scheme.foreground,
@@ -647,8 +678,10 @@ const genomeArtistryThemes = Object.entries(genomeArtistryThemeSpecs)
  */
 export const Themes = {
   classic: createTheme({
-    name: 'classic',
+    id: 'classic',
+    name: 'Classic',
     description: 'Traditional CGView colors on a white background.',
+    mode: 'light',
     backgroundColor: '#ffffff',
     panelColor: '#ffffff',
     foregroundColor: '#000000',
@@ -666,8 +699,10 @@ export const Themes = {
     },
   }),
   modern: createTheme({
-    name: 'modern',
+    id: 'modern',
+    name: 'Modern',
     description: 'A modern neutral map with a balanced categorical palette.',
+    mode: 'light',
     backgroundColor: '#f8fafc',
     panelColor: '#ffffff',
     foregroundColor: '#172033',
@@ -677,8 +712,10 @@ export const Themes = {
     palette: modernPalette,
   }),
   vibrant: createTheme({
-    name: 'vibrant',
+    id: 'vibrant',
+    name: 'Vibrant',
     description: 'A vibrant map with bright, high-contrast feature colors.',
+    mode: 'dark',
     backgroundColor: '#111827',
     panelColor: '#1f2937',
     foregroundColor: '#f3f4f6',
@@ -688,8 +725,10 @@ export const Themes = {
     palette: vibrantPalette,
   }),
   colorblind: createTheme({
-    name: 'colorblind',
+    id: 'colorblind',
+    name: 'Colorblind',
     description: 'A light map using the colorblind-friendly Okabe-Ito palette.',
+    mode: 'light',
     backgroundColor: '#ffffff',
     panelColor: '#f7f7f7',
     foregroundColor: '#000000',
@@ -701,7 +740,8 @@ export const Themes = {
   ...genomeArtistryThemes,
 };
 
-const themeModes = ['native', 'light', 'dark'];
+const appearanceModes = ['light', 'dark'];
+const themeModes = ['native', ...appearanceModes];
 
 const themeModeColors = {
   light: {
@@ -719,6 +759,12 @@ const themeModeColors = {
 };
 
 const nativeThemeMode = (theme) => {
+  if (theme.mode !== undefined) {
+    if (!appearanceModes.includes(theme.mode)) {
+      throw new Error(`Unknown theme mode '${theme.mode}'. Available modes: ${appearanceModes.join(', ')}.`);
+    }
+    return theme.mode;
+  }
   const background = theme.settings?.backgroundColor;
   if (!parsedColor(background)) {
     return undefined;
@@ -768,7 +814,8 @@ const colorForThemeMode = (value, mode, backgrounds, targetContrast = 3) => {
 /**
  * Return a theme adapted to a light or dark mode while preserving its
  * categorical hues. A native request, or a request matching the theme's
- * existing mode, returns the original theme without mutation.
+ * declared mode, returns the original theme without mutation. Themes without
+ * mode metadata fall back to inference from their background color.
  *
  * @param {Object} theme - Theme definition to adapt.
  * @param {'native'|'light'|'dark'} [mode='native'] - Requested mode.
@@ -784,7 +831,8 @@ export const themeForMode = (theme, mode = 'native') => {
   if (!themeModes.includes(mode)) {
     throw new Error(`Unknown theme mode '${mode}'. Available modes: ${themeModes.join(', ')}.`);
   }
-  if (mode === 'native' || nativeThemeMode(theme) === mode) {
+  const sourceMode = nativeThemeMode(theme);
+  if (mode === 'native' || sourceMode === mode) {
     return theme;
   }
 
@@ -829,6 +877,7 @@ export const themeForMode = (theme, mode = 'native') => {
 
   return {
     ...theme,
+    mode,
     settings: {
       ...(theme.settings || {}),
       backgroundColor: modeColors.background,
@@ -888,6 +937,9 @@ const colorAttributes = (record, keys) => keys.reduce((attributes, key) => {
  * Definitions are exported as {@link Themes}, which makes them convenient
  * bases for custom themes. The original colors are captured before the first
  * theme is applied and can be restored with {@link ThemeManager#restore|restore()}.
+ * Each definition has a stable `id` used for lookup, a human-readable `name`
+ * used for display, and a `mode` describing its native light or dark
+ * appearance. Built-in theme keys match their IDs.
  *
  * Every theme section is optional. Supported color sections are `settings`,
  * `backbone`, `ruler`, `dividers`, `centerLine`, `sequence`, `annotation`,
@@ -913,7 +965,9 @@ const colorAttributes = (record, keys) => keys.reduce((attributes, key) => {
  * @example
  * // Apply a custom theme directly.
  * cgv.theme.apply({
- *   name: 'ocean',
+ *   id: 'ocean',
+ *   name: 'Ocean',
+ *   mode: 'light',
  *   settings: {
  *     backgroundColor: '#eef8ff',
  *     borderColor: '#003049'
@@ -934,7 +988,7 @@ const colorAttributes = (record, keys) => keys.reduce((attributes, key) => {
  * });
  *
  * @example
- * // Register a custom theme and later apply it by name.
+ * // Register a custom theme and later apply it by ID.
  * cgv.theme.register('ocean', myOceanTheme);
  * cgv.theme.apply('ocean');
  */
@@ -948,14 +1002,14 @@ export class ThemeManager {
     this.viewer = viewer;
     this._themes = Object.assign(Object.create(null), Themes);
     this._currentTheme = undefined;
-    this._currentName = undefined;
+    this._currentId = undefined;
     this._currentMode = undefined;
     this._original = undefined;
     this._legendColorState = undefined;
 
     viewer.on(`cgv-json-load.${pluginID}`, () => {
       this._currentTheme = undefined;
-      this._currentName = undefined;
+      this._currentId = undefined;
       this._currentMode = undefined;
       this._original = undefined;
       this._resetLegendColorState();
@@ -974,8 +1028,8 @@ export class ThemeManager {
     });
   }
 
-  /** @returns {Array<String>} Names of available registered themes. */
-  get names() {
+  /** @returns {Array<String>} IDs of available registered themes. */
+  get ids() {
     return Object.keys(this._themes);
   }
 
@@ -989,9 +1043,9 @@ export class ThemeManager {
     return this._currentTheme;
   }
 
-  /** @returns {String|undefined} Name of the currently applied theme. */
-  get currentName() {
-    return this._currentName;
+  /** @returns {String|undefined} ID of the currently applied theme. */
+  get currentId() {
+    return this._currentId;
   }
 
   /** @returns {'native'|'light'|'dark'|undefined} Mode used by the current theme. */
@@ -1000,34 +1054,41 @@ export class ThemeManager {
   }
 
   /**
-   * Register a custom theme for later use by name.
+   * Register a custom theme for later use by ID.
    *
-   * @param {String} name - Unique theme name.
+   * @param {String} id - Unique stable theme ID.
    * @param {Object} theme - Theme definition.
    * @param {Object} [options] - Registration options.
    * @param {Boolean} [options.overwrite=false] - Replace an existing theme.
    * @returns {ThemeManager} This manager for chaining.
    * @example
-   * cgv.theme.register('ocean', {settings: {backgroundColor: '#eef8ff'}});
+ * cgv.theme.register('ocean', {
+ *   name: 'Ocean',
+ *   mode: 'light',
+ *   settings: {backgroundColor: '#eef8ff'}
+   * });
    * cgv.theme.apply('ocean');
    */
-  register(name, theme, {overwrite = false} = {}) {
-    if (typeof name !== 'string' || !name.trim()) {
-      throw new Error('Theme name must be a non-empty string.');
+  register(id, theme, {overwrite = false} = {}) {
+    if (typeof id !== 'string' || !id.trim()) {
+      throw new Error('Theme ID must be a non-empty string.');
     }
     if (!theme || typeof theme !== 'object' || Array.isArray(theme)) {
       throw new Error('Theme definition must be an object.');
     }
-    const themeName = name.trim();
-    if (hasOwn(this._themes, themeName) && !overwrite) {
-      throw new Error(`Theme '${themeName}' is already registered.`);
+    const themeId = id.trim();
+    if (hasOwn(this._themes, themeId) && !overwrite) {
+      throw new Error(`Theme ID '${themeId}' is already registered.`);
     }
-    this._themes[themeName] = {...theme, name: themeName};
+    const displayName = typeof theme.name === 'string' && theme.name.trim()
+      ? theme.name.trim()
+      : themeId;
+    this._themes[themeId] = {...theme, id: themeId, name: displayName};
     return this;
   }
 
   /**
-   * Apply a registered theme name or a custom theme object and redraw the map.
+   * Apply a registered theme ID or a custom theme object and redraw the map.
    * Theme sections are optional. Supported sections are settings, backbone,
    * ruler, dividers, centerLine, sequence, annotation, legend, captions, and
    * legendItems. `legendItems.colors` maps normalized names to authoritative
@@ -1035,14 +1096,17 @@ export class ThemeManager {
    * `legendItems.palette` supplies seeds for deterministic, non-repeating
    * generated colors.
    *
-   * @param {String|Object} themeOrName - Registered name or custom definition.
+   * @param {String|Object} themeOrId - Registered ID or custom definition.
    * @param {Object} [options] - Application options.
    * @param {Boolean} [options.draw=true] - Redraw after updating colors.
-   * @param {'native'|'light'|'dark'} [options.mode='native'] - Appearance mode.
+   * @param {'native'|'light'|'dark'} [options.mode='native'] - Appearance mode;
+   *   native uses the theme's declared or inferred mode.
    * @returns {Object} Applied theme definition.
    * @example
    * cgv.theme.apply({
-   *   name: 'ocean',
+   *   id: 'ocean',
+   *   name: 'Ocean',
+   *   mode: 'light',
    *   settings: {backgroundColor: '#eef8ff'},
    *   legendItems: {
    *     colors: {cds: '#005f73', trna: '#ee9b00'},
@@ -1050,8 +1114,8 @@ export class ThemeManager {
    *   }
    * });
    */
-  apply(themeOrName, {draw = true, mode = 'native'} = {}) {
-    const theme = themeForMode(this._resolveTheme(themeOrName), mode);
+  apply(themeOrId, {draw = true, mode = 'native'} = {}) {
+    const theme = themeForMode(this._resolveTheme(themeOrId), mode);
     if (!this._original) {
       this.capture();
     }
@@ -1059,11 +1123,11 @@ export class ThemeManager {
     this._resetLegendColorState();
     this._applyTheme(theme);
     this._currentTheme = theme;
-    this._currentName = typeof themeOrName === 'string' ? themeOrName : theme.name;
+    this._currentId = typeof themeOrId === 'string' ? themeOrId : theme.id;
     this._currentMode = mode;
     this.viewer.trigger('theme-update', {
       theme,
-      name: this._currentName,
+      id: this._currentId,
       mode,
       restored: false,
     });
@@ -1097,12 +1161,12 @@ export class ThemeManager {
     this._applySnapshot(original);
     this._original = undefined;
     this._currentTheme = undefined;
-    this._currentName = undefined;
+    this._currentId = undefined;
     this._currentMode = undefined;
     this._resetLegendColorState();
     this.viewer.trigger('theme-update', {
       theme: undefined,
-      name: undefined,
+      id: undefined,
       mode: undefined,
       restored: true,
     });
@@ -1117,18 +1181,30 @@ export class ThemeManager {
     this.viewer.off(`.${pluginID}`);
   }
 
-  _resolveTheme(themeOrName) {
-    if (typeof themeOrName === 'string') {
-      const theme = hasOwn(this._themes, themeOrName) && this._themes[themeOrName];
+  _resolveTheme(themeOrId) {
+    if (typeof themeOrId === 'string') {
+      const theme = hasOwn(this._themes, themeOrId) && this._themes[themeOrId];
       if (!theme || typeof theme !== 'object') {
-        throw new Error(`Unknown theme '${themeOrName}'. Available themes: ${this.names.join(', ')}.`);
+        throw new Error(`Unknown theme ID '${themeOrId}'. Available IDs: ${this.ids.join(', ')}.`);
       }
       return theme;
     }
-    if (!themeOrName || typeof themeOrName !== 'object' || Array.isArray(themeOrName)) {
-      throw new Error('Theme must be a registered name or a theme object.');
+    if (!themeOrId || typeof themeOrId !== 'object' || Array.isArray(themeOrId)) {
+      throw new Error('Theme must be a registered ID or a theme object.');
     }
-    return themeOrName;
+    const hasId = hasOwn(themeOrId, 'id');
+    if (hasId && (typeof themeOrId.id !== 'string' || !themeOrId.id.trim())) {
+      throw new Error('Theme ID must be a non-empty string.');
+    }
+    const id = hasId ? themeOrId.id.trim() : undefined;
+    const hasName = typeof themeOrId.name === 'string' && Boolean(themeOrId.name.trim());
+    const name = hasName ? themeOrId.name.trim() : id;
+    const idChanged = hasId && id !== themeOrId.id;
+    const nameChanged = (hasName || id !== undefined) && name !== themeOrId.name;
+    if (idChanged || nameChanged) {
+      return {...themeOrId, ...(hasId && {id}), ...(name !== undefined && {name})};
+    }
+    return themeOrId;
   }
 
   _applyTheme(theme) {
