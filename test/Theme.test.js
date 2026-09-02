@@ -235,7 +235,7 @@ describe('ThemePlugin', () => {
     expect(cgv.dividers.track.color.rgbaString).toBe(rgba('#444444'));
     expect(cgv.centerLine.color.rgbaString).toBe(rgba('#555555'));
     expect(cgv.sequence.color.rgbaString).toBe(rgba('#666666'));
-    expect(cgv.annotation.color.rgbaString).toBe(rgba('#777777'));
+    expect(cgv.annotation.color).toBeUndefined();
     expect(cgv.legend.backgroundColor.rgbaString).toBe(rgba('#888888'));
     expect(cgv.legend.defaultFontColor.rgbaString).toBe(rgba('#999999'));
     expect(caption.backgroundColor.rgbaString).toBe(rgba('#aaaaaa'));
@@ -250,6 +250,16 @@ describe('ThemePlugin', () => {
     expect(json.settings.backgroundColor).toBe(rgba('#101820'));
     expect(json.legend.items.find((item) => item.name === 'CDS').swatchColor)
       .toBe(rgba('#123456'));
+  });
+
+  test('themes and restores an explicit annotation color', () => {
+    cgv.annotation.update({color: '#123456'});
+
+    cgv.theme.apply('vibrant', {draw: false});
+    expect(cgv.annotation.color.rgbaString).toBe(rgba(Themes.vibrant.annotation.color));
+
+    expect(cgv.theme.restore({draw: false})).toBe(true);
+    expect(cgv.annotation.color.rgbaString).toBe(rgba('#123456'));
   });
 
   test('uses a stable fallback palette for equivalent unmatched names', () => {

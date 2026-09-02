@@ -944,6 +944,9 @@ const colorAttributes = (record, keys) => keys.reduce((attributes, key) => {
  * Every theme section is optional. Supported color sections are `settings`,
  * `backbone`, `ruler`, `dividers`, `centerLine`, `sequence`, `annotation`,
  * `legend`, `captions`, and `legendItems`.
+ * `annotation.color` is applied only when the map already has an explicit
+ * annotation color. An undefined annotation color remains undefined so labels
+ * continue to use their feature colors.
  *
  * Legend names are matched case-insensitively after normalizing separators and
  * duplicate suffixes, so a `cds` theme entry also matches names such as
@@ -1214,7 +1217,7 @@ export class ThemeManager {
     this._applyDividers(theme.dividers);
     this._applyComponent(this.viewer.centerLine, theme.centerLine, ['color']);
     this._applyComponent(this.viewer.sequence, theme.sequence, ['color']);
-    this._applyComponent(this.viewer.annotation, theme.annotation, ['color'], ['color']);
+    this._applyAnnotation(theme.annotation);
     this._applyComponent(this.viewer.legend, theme.legend, ['backgroundColor', 'defaultFontColor']);
     this._applyCaptions(theme.captions);
     this._applyLegendItems(theme.legendItems);
@@ -1235,6 +1238,13 @@ export class ThemeManager {
     if (Object.keys(attributes).length) {
       component.update(attributes);
     }
+  }
+
+  _applyAnnotation(themeSection) {
+    if (this.viewer.annotation?.color === undefined) {
+      return;
+    }
+    this._applyComponent(this.viewer.annotation, themeSection, ['color'], ['color']);
   }
 
   _applyDividers(themeSection) {
