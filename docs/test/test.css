@@ -66,6 +66,23 @@ hr {
   overflow-y: auto;
   padding-right: 3px;
 }
+.theme-mode-options {
+  align-items: center;
+  display: flex;
+  font-size: 12px;
+  gap: 9px;
+  justify-content: center;
+  margin-bottom: 6px;
+}
+.theme-mode-options label {
+  align-items: center;
+  display: flex;
+  gap: 3px;
+  margin: 0;
+}
+.theme-mode-options input {
+  margin: 0;
+}
 .theme-buttons .btn {
   align-items: center;
   display: flex;
@@ -110,7 +127,7 @@ hr {
   height: 9px;
   width: 9px;
 }
-.theme-swatch-surfaces .theme-swatch {
+.theme-swatch-base .theme-swatch {
   flex-basis: 10px;
   height: 10px;
   width: 10px;

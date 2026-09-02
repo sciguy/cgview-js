@@ -1,8 +1,30 @@
 import Color from '../src/Color';
-import ThemePlugin, { ThemeManager, Themes, normalizeLegendName } from '../src/PluginTheme';
+import ThemePlugin, {
+  ThemeManager,
+  Themes,
+  normalizeLegendName,
+  themeForMode,
+} from '../src/PluginTheme';
 import Viewer from '../src/Viewer';
 
 const rgba = (color) => new Color(color).rgbaString;
+
+const relativeLuminance = (color) => {
+  const {r, g, b} = new Color(color).rgb;
+  const channels = [r, g, b].map((channel) => {
+    const normalized = channel / 255;
+    return normalized <= 0.04045
+      ? normalized / 12.92
+      : ((normalized + 0.055) / 1.055) ** 2.4;
+  });
+  return (0.2126 * channels[0]) + (0.7152 * channels[1]) + (0.0722 * channels[2]);
+};
+
+const contrastRatio = (first, second) => {
+  const luminances = [relativeLuminance(first), relativeLuminance(second)]
+    .sort((a, b) => b - a);
+  return (luminances[0] + 0.05) / (luminances[1] + 0.05);
+};
 
 const genomeArtistryThemeNames = [
   'arctic',
@@ -54,8 +76,8 @@ describe('ThemePlugin', () => {
   test('includes and applies all Genome Artistry themes', () => {
     expect(Object.keys(Themes)).toEqual([
       'classic',
-      'light',
-      'dark',
+      'modern',
+      'vibrant',
       'colorblind',
       ...genomeArtistryThemeNames,
     ]);
@@ -81,6 +103,60 @@ describe('ThemePlugin', () => {
       expect(theme.legendItems.colors.cds).not.toBe(theme.backbone.color);
       expect(cds.swatchColor.rgbaString).toBe(rgba(theme.legendItems.colors.cds));
     });
+  });
+
+  test('adapts Genome Artistry themes to opposite light and dark modes', () => {
+    const modes = ['light', 'dark'];
+
+    genomeArtistryThemeNames.forEach((name) => {
+      const source = Themes[name];
+      modes.forEach((mode) => {
+        const theme = themeForMode(source, mode);
+        const backgrounds = [theme.settings.backgroundColor, theme.legend.backgroundColor];
+
+        expect(theme.name).toBe(name);
+        expect(themeForMode(source, 'native')).toBe(source);
+        expect(theme.legendItems.colors.cds).toBe(theme.legendItems.palette[0]);
+        expect(theme.legendItems.colors.cds).not.toBe(theme.backbone.color);
+        expect(new Set(theme.legendItems.palette).size).toBe(theme.legendItems.palette.length);
+
+        if (theme !== source) {
+          expect(theme.settings.backgroundColor).toBe(mode === 'light' ? '#ffffff' : '#111827');
+          expect(theme.ruler.color).toBe(mode === 'light' ? '#172033' : '#f3f4f6');
+          [
+            ...theme.legendItems.palette,
+            ...Object.values(theme.legendItems.colors),
+            theme.backbone.color,
+          ].forEach((color) => {
+            backgrounds.forEach((background) => {
+              expect(contrastRatio(color, background)).toBeGreaterThanOrEqual(3);
+            });
+          });
+        }
+      });
+    });
+  });
+
+  test('tracks and reports the applied mode without changing native behavior', () => {
+    const updates = [];
+    cgv.on('theme-update.mode-test', (event) => updates.push(event));
+
+    const lightAurora = cgv.theme.apply('aurora', {draw: false, mode: 'light'});
+
+    expect(lightAurora).not.toBe(Themes.aurora);
+    expect(cgv.theme.current).toBe(lightAurora);
+    expect(cgv.theme.currentName).toBe('aurora');
+    expect(cgv.theme.currentMode).toBe('light');
+    expect(cgv.settings.backgroundColor.rgbaString).toBe(rgba('#ffffff'));
+    expect(updates.at(-1)).toEqual(expect.objectContaining({
+      name: 'aurora',
+      mode: 'light',
+      restored: false,
+    }));
+
+    const nativeAurora = cgv.theme.apply('aurora', {draw: false});
+    expect(nativeAurora).toBe(Themes.aurora);
+    expect(cgv.theme.currentMode).toBe('native');
   });
 
   test.each([
@@ -372,27 +448,32 @@ describe('ThemePlugin', () => {
     const originalSwatch = item.swatchColor.rgbaString;
     const originalFont = item.fontColor.rgbaString;
 
-    cgv.theme.apply('dark', {draw: false});
+    cgv.theme.apply('vibrant', {draw: false});
     expect(cgv.theme.restore({draw: false})).toBe(true);
 
     expect(cgv.settings.backgroundColor.rgbaString).toBe(originalBackground);
     expect(item.swatchColor.rgbaString).toBe(originalSwatch);
     expect(item.fontColor.rgbaString).toBe(originalFont);
     expect(cgv.theme.current).toBeUndefined();
+    expect(cgv.theme.currentMode).toBeUndefined();
     expect(cgv.theme.restore({draw: false})).toBe(false);
   });
 
   test('redraws by default and can skip drawing', () => {
     const draw = jest.spyOn(cgv, 'draw').mockImplementation(() => {});
 
-    cgv.theme.apply('light');
+    cgv.theme.apply('modern');
     expect(draw).toHaveBeenCalledTimes(1);
 
-    cgv.theme.apply('dark', {draw: false});
+    cgv.theme.apply('vibrant', {draw: false});
     expect(draw).toHaveBeenCalledTimes(1);
   });
 
   test('rejects unknown theme names', () => {
     expect(() => cgv.theme.apply('missing-theme')).toThrow(/Unknown theme/);
+  });
+
+  test('rejects unknown theme modes', () => {
+    expect(() => cgv.theme.apply('modern', {mode: 'paper'})).toThrow(/Unknown theme mode/);
   });
 });

@@ -117,35 +117,35 @@ const svgModeCheckbox = document.getElementById('option-show-svg');
 svgModeCheckbox.checked = showSVGTest;
 
 // Theme Testing
-// This custom theme extends the built-in light theme and overrides a few
-// surface and semantic legend colors as an example for plugin consumers.
+// This custom theme extends the built-in modern theme and overrides a few
+// base and semantic legend colors as an example for plugin consumers.
 const customTestTheme = {
-  ...CGView.Themes.light,
+  ...CGView.Themes.modern,
   name: 'custom',
   settings: {
-    ...CGView.Themes.light.settings,
+    ...CGView.Themes.modern.settings,
     backgroundColor: '#fff7ed',
     borderColor: '#431407',
   },
   backbone: {
-    ...CGView.Themes.light.backbone,
+    ...CGView.Themes.modern.backbone,
     color: '#9a3412',
     colorAlternate: '#fed7aa',
   },
   legend: {
-    ...CGView.Themes.light.legend,
+    ...CGView.Themes.modern.legend,
     backgroundColor: '#ffedd5',
     defaultFontColor: '#431407',
   },
   captions: {
-    ...CGView.Themes.light.captions,
+    ...CGView.Themes.modern.captions,
     backgroundColor: '#ffedd5',
     fontColor: '#431407',
   },
   legendItems: {
-    ...CGView.Themes.light.legendItems,
+    ...CGView.Themes.modern.legendItems,
     colors: {
-      ...CGView.Themes.light.legendItems.colors,
+      ...CGView.Themes.modern.legendItems.colors,
       cds: '#c2410c',
       trna: '#7c3aed',
       rrna: '#0891b2',
@@ -156,6 +156,7 @@ const customTestTheme = {
 
 const themeButtonsContainer = document.getElementById('theme-buttons');
 const customThemeButton = themeButtonsContainer.querySelector('[data-theme="custom"]');
+const themeModeRadios = Array.from(document.querySelectorAll('[name="theme-mode"]'));
 
 function themeDisplayName(name) {
   return name
@@ -205,7 +206,16 @@ function createThemeSwatch(color, label) {
   return swatch;
 }
 
-function renderThemeButton(button, name, theme) {
+function selectedThemeMode() {
+  return themeModeRadios.find((radio) => radio.checked)?.value || 'native';
+}
+
+function testTheme(name) {
+  return name === 'custom' ? customTestTheme : CGView.Themes[name];
+}
+
+function renderThemeButton(button, name, sourceTheme, mode = selectedThemeMode()) {
+  const theme = CGView.themeForMode(sourceTheme, mode);
   const nameElement = document.createElement('span');
   nameElement.className = 'theme-name';
   nameElement.textContent = themeDisplayName(name);
@@ -214,9 +224,9 @@ function renderThemeButton(button, name, theme) {
   swatchesElement.className = 'theme-swatches';
   swatchesElement.setAttribute('aria-hidden', 'true');
 
-  const surfaceSwatches = document.createElement('span');
-  surfaceSwatches.className = 'theme-swatch-group theme-swatch-surfaces';
-  surfaceSwatches.append(
+  const baseSwatches = document.createElement('span');
+  baseSwatches.className = 'theme-swatch-group theme-swatch-base';
+  baseSwatches.append(
     createThemeSwatch(theme.settings.backgroundColor, 'Background'),
     createThemeSwatch(theme.ruler.color, 'Foreground'),
   );
@@ -230,9 +240,9 @@ function renderThemeButton(button, name, theme) {
     paletteSwatches.append(createThemeSwatch(color, label));
   });
 
-  swatchesElement.append(surfaceSwatches, paletteSwatches);
+  swatchesElement.append(baseSwatches, paletteSwatches);
   button.replaceChildren(nameElement, swatchesElement);
-  button.title = theme.description;
+  button.title = `${theme.description} (${themeDisplayName(mode)} mode preview)`;
 }
 
 Object.entries(CGView.Themes).forEach(([name, theme]) => {
@@ -249,22 +259,49 @@ const themeButtons = Array.from(document.querySelectorAll('[data-theme]'));
 const originalThemeButton = document.getElementById('theme-original');
 const themeStatus = document.getElementById('theme-status');
 
-function updateThemeControls(themeName, themeApplied = Boolean(themeName)) {
+function renderThemePreviews(mode = selectedThemeMode()) {
+  themeButtons.forEach((button) => {
+    renderThemeButton(button, button.dataset.theme, testTheme(button.dataset.theme), mode);
+  });
+}
+
+function updateThemeControls(
+  themeName,
+  themeApplied = Boolean(themeName),
+  mode = selectedThemeMode(),
+) {
   themeButtons.forEach((button) => {
     button.classList.toggle('active', button.dataset.theme === themeName);
   });
   originalThemeButton.classList.toggle('active', !themeApplied);
   originalThemeButton.disabled = !themeApplied;
   const activeButton = themeButtons.find((button) => button.dataset.theme === themeName);
+  const activeName = activeButton?.querySelector('.theme-name')?.textContent;
   themeStatus.textContent = activeButton
-    ? `${activeButton.textContent} theme applied`
+    ? `${activeName} theme applied (${themeDisplayName(mode)} mode)`
     : themeApplied ? 'Custom theme applied' : 'Original map colors';
 }
 
+function applyTestTheme(themeName) {
+  const theme = themeName === 'custom' ? customTestTheme : themeName;
+  cgv.theme.apply(theme, {mode: selectedThemeMode()});
+}
+
 themeButtons.forEach((button) => {
-  button.addEventListener('click', () => {
-    const themeName = button.dataset.theme;
-    cgv.theme.apply(themeName === 'custom' ? customTestTheme : themeName);
+  button.addEventListener('click', () => applyTestTheme(button.dataset.theme));
+});
+
+themeModeRadios.forEach((radio) => {
+  radio.addEventListener('change', () => {
+    if (!radio.checked) {
+      return;
+    }
+    renderThemePreviews(radio.value);
+    if (cgv.theme.current && cgv.theme.currentName) {
+      applyTestTheme(cgv.theme.currentName);
+    } else {
+      updateThemeControls(undefined, false, radio.value);
+    }
   });
 });
 
@@ -272,8 +309,14 @@ originalThemeButton.addEventListener('click', () => {
   cgv.theme.restore();
 });
 
-cgv.on('theme-update.theme-controls', ({name, theme}) => {
-  updateThemeControls(name, Boolean(theme));
+cgv.on('theme-update.theme-controls', ({name, theme, mode}) => {
+  if (theme && mode) {
+    themeModeRadios.forEach((radio) => {
+      radio.checked = radio.value === mode;
+    });
+    renderThemePreviews(mode);
+  }
+  updateThemeControls(name, Boolean(theme), mode || selectedThemeMode());
 });
 cgv.on('cgv-json-load.theme-controls', () => {
   updateThemeControls();

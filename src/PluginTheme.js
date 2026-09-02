@@ -317,12 +317,12 @@ const classicPalette = [
   '#a6cee3', '#b2df8a', '#fb9a99', '#fdbf6f', '#cab2d6', '#ffff99',
 ];
 
-const lightPalette = [
+const modernPalette = [
   '#4e79a7', '#f28e2b', '#e15759', '#76b7b2', '#59a14f',
   '#edc948', '#b07aa1', '#ff9da7', '#9c755f', '#7f8c8d',
 ];
 
-const darkPalette = [
+const vibrantPalette = [
   '#4cc9f0', '#f72585', '#80ed99', '#ffd166', '#b8c0ff',
   '#ff9f1c', '#c77dff', '#72efdd', '#ff758f', '#a7c957',
 ];
@@ -665,27 +665,27 @@ export const Themes = {
       'gc skew-': '#990099',
     },
   }),
-  light: createTheme({
-    name: 'light',
-    description: 'A light neutral map with a modern categorical palette.',
+  modern: createTheme({
+    name: 'modern',
+    description: 'A modern neutral map with a balanced categorical palette.',
     backgroundColor: '#f8fafc',
     panelColor: '#ffffff',
     foregroundColor: '#172033',
     mutedColor: '#94a3b8',
     backboneColor: '#64748b',
     backboneAlternateColor: '#cbd5e1',
-    palette: lightPalette,
+    palette: modernPalette,
   }),
-  dark: createTheme({
-    name: 'dark',
-    description: 'A dark map with bright, high-contrast feature colors.',
+  vibrant: createTheme({
+    name: 'vibrant',
+    description: 'A vibrant map with bright, high-contrast feature colors.',
     backgroundColor: '#111827',
     panelColor: '#1f2937',
     foregroundColor: '#f3f4f6',
     mutedColor: '#6b7280',
     backboneColor: '#9ca3af',
     backboneAlternateColor: '#4b5563',
-    palette: darkPalette,
+    palette: vibrantPalette,
   }),
   colorblind: createTheme({
     name: 'colorblind',
@@ -699,6 +699,163 @@ export const Themes = {
     palette: colorblindPalette,
   }),
   ...genomeArtistryThemes,
+};
+
+const themeModes = ['native', 'light', 'dark'];
+
+const themeModeColors = {
+  light: {
+    background: '#ffffff',
+    panel: '#f8fafc',
+    foreground: '#172033',
+    muted: '#64748b',
+  },
+  dark: {
+    background: '#111827',
+    panel: '#1f2937',
+    foreground: '#f3f4f6',
+    muted: '#94a3b8',
+  },
+};
+
+const nativeThemeMode = (theme) => {
+  const background = theme.settings?.backgroundColor;
+  if (!parsedColor(background)) {
+    return undefined;
+  }
+  return contrastRatio(background, '#111111') >= contrastRatio(background, '#ffffff')
+    ? 'light'
+    : 'dark';
+};
+
+const displayableHclColor = (source, lightness) => {
+  const hcl = d3Hcl(source);
+  const hue = Number.isFinite(hcl.h) ? hcl.h : 0;
+  const chroma = Number.isFinite(hcl.c) ? hcl.c : 0;
+
+  for (let scale = 1; scale >= 0; scale -= 0.05) {
+    const candidate = d3Hcl(hue, chroma * scale, lightness).rgb();
+    if (candidate.displayable()) {
+      return candidate.formatHex();
+    }
+  }
+  return d3Hcl(0, 0, lightness).rgb().formatHex();
+};
+
+const colorForThemeMode = (value, mode, backgrounds, targetContrast = 3) => {
+  const color = parsedColor(value);
+  if (!color || minimumContrast(color, backgrounds) >= targetContrast) {
+    return colorValue(value);
+  }
+
+  const original = d3Hcl(color);
+  const startingLightness = Number.isFinite(original.l) ? original.l : d3Lab(color).l;
+  const direction = mode === 'light' ? -1 : 1;
+
+  for (let step = 1; step <= 100; step++) {
+    const lightness = Math.max(0, Math.min(100, startingLightness + (direction * step)));
+    const candidate = displayableHclColor(color, lightness);
+    if (minimumContrast(candidate, backgrounds) >= targetContrast) {
+      return candidate;
+    }
+    if (lightness === 0 || lightness === 100) {
+      break;
+    }
+  }
+  return mode === 'light' ? '#000000' : '#ffffff';
+};
+
+/**
+ * Return a theme adapted to a light or dark mode while preserving its
+ * categorical hues. A native request, or a request matching the theme's
+ * existing mode, returns the original theme without mutation.
+ *
+ * @param {Object} theme - Theme definition to adapt.
+ * @param {'native'|'light'|'dark'} [mode='native'] - Requested mode.
+ * @returns {Object} Original theme or a mode-adjusted copy.
+ * @throws {Error} If the theme or mode value is invalid.
+ * @example
+ * const lightAurora = themeForMode(Themes.aurora, 'light');
+ */
+export const themeForMode = (theme, mode = 'native') => {
+  if (!theme || typeof theme !== 'object' || Array.isArray(theme)) {
+    throw new Error('Theme must be an object.');
+  }
+  if (!themeModes.includes(mode)) {
+    throw new Error(`Unknown theme mode '${mode}'. Available modes: ${themeModes.join(', ')}.`);
+  }
+  if (mode === 'native' || nativeThemeMode(theme) === mode) {
+    return theme;
+  }
+
+  const modeColors = themeModeColors[mode];
+  const backgrounds = [modeColors.background, modeColors.panel];
+  const nativeMuted = theme.dividers?.color ?? theme.centerLine?.color;
+  const categoricalColor = (color) => colorForThemeMode(color, mode, backgrounds);
+  const semanticColor = (color) => (
+    nativeMuted !== undefined && colorKey(color) === colorKey(nativeMuted)
+      ? modeColors.muted
+      : categoricalColor(color)
+  );
+  const backboneSource = theme.backbone?.color
+    ?? theme.settings?.borderColor
+    ?? modeColors.muted;
+  const borderSource = theme.settings?.borderColor ?? backboneSource;
+  const dividers = {
+    ...(theme.dividers || {}),
+    color: modeColors.muted,
+    ...(theme.dividers?.track && {
+      track: {...theme.dividers.track, color: modeColors.muted},
+    }),
+    ...(theme.dividers?.slot && {
+      slot: {...theme.dividers.slot, color: modeColors.muted},
+    }),
+  };
+  const legendItems = theme.legendItems && {
+    ...theme.legendItems,
+    colors: Object.fromEntries(
+      Object.entries(theme.legendItems.colors || {})
+        .map(([name, color]) => [name, semanticColor(color)]),
+    ),
+    palette: uniqueColors(
+      (Array.isArray(theme.legendItems.palette) ? theme.legendItems.palette : [])
+        .map((color) => categoricalColor(color)),
+    ),
+  };
+
+  if (legendItems && hasOwn(legendItems, 'fontColor') && legendItems.fontColor !== null) {
+    legendItems.fontColor = modeColors.foreground;
+  }
+
+  return {
+    ...theme,
+    settings: {
+      ...(theme.settings || {}),
+      backgroundColor: modeColors.background,
+      borderColor: categoricalColor(borderSource),
+    },
+    backbone: {
+      ...(theme.backbone || {}),
+      color: categoricalColor(backboneSource),
+      colorAlternate: modeColors.muted,
+    },
+    ruler: {...(theme.ruler || {}), color: modeColors.foreground},
+    dividers,
+    centerLine: {...(theme.centerLine || {}), color: modeColors.muted},
+    sequence: {...(theme.sequence || {}), color: modeColors.foreground},
+    annotation: {...(theme.annotation || {}), color: modeColors.foreground},
+    legend: {
+      ...(theme.legend || {}),
+      backgroundColor: modeColors.panel,
+      defaultFontColor: modeColors.foreground,
+    },
+    captions: {
+      ...(theme.captions || {}),
+      backgroundColor: modeColors.panel,
+      fontColor: modeColors.foreground,
+    },
+    ...(legendItems && {legendItems}),
+  };
 };
 
 const stableHash = (name) => {
@@ -720,7 +877,7 @@ const colorAttributes = (record, keys) => keys.reduce((attributes, key) => {
  * Applying a theme updates the map's actual color properties and redraws by
  * default, so themed colors are included in JSON, SVG, and image exports.
  *
- * Built-in themes include `classic`, `light`, `dark`, and `colorblind`, plus
+ * Built-in themes include `classic`, `modern`, `vibrant`, and `colorblind`, plus
  * 25 themes adapted from
  * [Genome Artistry](https://github.com/paulstothard/genome-artistry):
  * `arctic`, `aurora`, `bioluminescence`, `blueprint`, `botanical`, `copper`,
@@ -745,7 +902,10 @@ const colorAttributes = (record, keys) => keys.reduce((attributes, key) => {
  *
  * @example
  * // Apply a built-in theme.
- * cgv.theme.apply('dark');
+ * cgv.theme.apply('vibrant');
+ *
+ * // Adapt a theme to a publication-friendly light mode.
+ * cgv.theme.apply('aurora', {mode: 'light'});
  *
  * // Return to the colors from before the first theme was applied.
  * cgv.theme.restore();
@@ -789,12 +949,14 @@ export class ThemeManager {
     this._themes = Object.assign(Object.create(null), Themes);
     this._currentTheme = undefined;
     this._currentName = undefined;
+    this._currentMode = undefined;
     this._original = undefined;
     this._legendColorState = undefined;
 
     viewer.on(`cgv-json-load.${pluginID}`, () => {
       this._currentTheme = undefined;
       this._currentName = undefined;
+      this._currentMode = undefined;
       this._original = undefined;
       this._resetLegendColorState();
     });
@@ -830,6 +992,11 @@ export class ThemeManager {
   /** @returns {String|undefined} Name of the currently applied theme. */
   get currentName() {
     return this._currentName;
+  }
+
+  /** @returns {'native'|'light'|'dark'|undefined} Mode used by the current theme. */
+  get currentMode() {
+    return this._currentMode;
   }
 
   /**
@@ -871,6 +1038,7 @@ export class ThemeManager {
    * @param {String|Object} themeOrName - Registered name or custom definition.
    * @param {Object} [options] - Application options.
    * @param {Boolean} [options.draw=true] - Redraw after updating colors.
+   * @param {'native'|'light'|'dark'} [options.mode='native'] - Appearance mode.
    * @returns {Object} Applied theme definition.
    * @example
    * cgv.theme.apply({
@@ -882,8 +1050,8 @@ export class ThemeManager {
    *   }
    * });
    */
-  apply(themeOrName, {draw = true} = {}) {
-    const theme = this._resolveTheme(themeOrName);
+  apply(themeOrName, {draw = true, mode = 'native'} = {}) {
+    const theme = themeForMode(this._resolveTheme(themeOrName), mode);
     if (!this._original) {
       this.capture();
     }
@@ -892,9 +1060,11 @@ export class ThemeManager {
     this._applyTheme(theme);
     this._currentTheme = theme;
     this._currentName = typeof themeOrName === 'string' ? themeOrName : theme.name;
+    this._currentMode = mode;
     this.viewer.trigger('theme-update', {
       theme,
       name: this._currentName,
+      mode,
       restored: false,
     });
     if (draw) {
@@ -928,10 +1098,12 @@ export class ThemeManager {
     this._original = undefined;
     this._currentTheme = undefined;
     this._currentName = undefined;
+    this._currentMode = undefined;
     this._resetLegendColorState();
     this.viewer.trigger('theme-update', {
       theme: undefined,
       name: undefined,
+      mode: undefined,
       restored: true,
     });
     if (draw) {
