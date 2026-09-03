@@ -16,6 +16,7 @@
 - Added configurable ruler label positions and horizontal or curved presentations.
 - Added built-in and custom themes with native, light, and dark modes, JSON persistence, and mode-aware legend item color overrides.
 - Added `showTrackLabels` for compact feature and plot track identification at close zoom in circular and linear maps. Feature slots include strand, reading-frame, type, or legend details, based on work by @paulstothard.
+- Added `Annotation.labelPosition` modes for outside, inline, and automatic feature labels, with automatic placement as the default. Inline labels include smooth bounded font shrinking, optional ellipsis truncation, internal padding, contrast-aware colors, collision handling, and circular or linear text rendering, based on work by @paulstothard.
 - Fixed unnamed feature popovers showing `undefined`.
 - Kept hover highlights below legends and captions.
 - Cleared transient hover state when the pointer leaves the viewer.
