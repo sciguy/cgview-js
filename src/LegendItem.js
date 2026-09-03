@@ -78,6 +78,9 @@ class LegendItem extends CGObject {
     this.minArcLength = options.minArcLength;
     this.decoration = options.decoration;
     this._drawSwatch = utils.defaultFor(options.drawSwatch, true);
+    // ThemeManager uses this creation-time intent to distinguish an explicit
+    // map override from the LegendItem default color.
+    this._swatchColorExplicit = options.swatchColor !== undefined;
     this._swatchColor = new Color( utils.defaultFor(options.swatchColor, 'black') );
     this._initializationComplete = true;
     this.refresh();
@@ -115,7 +118,8 @@ class LegendItem extends CGObject {
 
   /**
    * @member {String} - Get or set the name. The name is the text shown for the legendItem.
-   * When setting a name, if it's not unique it will be appended with a number.
+   * Names are case-insensitive. When setting a name, if it's not unique it
+   * will be appended with a number.
    * For example, if 'my_name' already exists, it will be changed to 'my_name-2'.
    */
   get name() {
@@ -124,8 +128,16 @@ class LegendItem extends CGObject {
 
   set name(value) {
     const valueString = `${value}`;
-    const allNames = this.legend._items.map( i => i.name);
-    this._name = utils.uniqueName(valueString, allNames)
+    const allNames = this.legend._items
+      .filter((item) => item !== this)
+      .map((item) => item.name.toLowerCase());
+    let suffix = 1;
+    let uniqueName = valueString;
+    while (allNames.includes(uniqueName.toLowerCase())) {
+      suffix += 1;
+      uniqueName = `${valueString}-${suffix}`;
+    }
+    this._name = uniqueName;
     if (this._name !== valueString) {
       console.log(`LegendItem with name '${valueString}' already exists, using name '${this._name}' instead.`)
     }

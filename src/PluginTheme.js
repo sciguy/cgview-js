@@ -22,6 +22,7 @@
 import {color as d3Color, hcl as d3Hcl, lab as d3Lab} from 'd3';
 
 const pluginID = 'pluginTheme';
+const themeSchemaVersion = 1;
 
 // Ordered by common usage in Proksee. The order gives each name a stable
 // semantic position in every built-in palette.
@@ -61,6 +62,57 @@ const commonLegendNames = [
 
 const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
 const colorValue = (color) => color?.toString() === 'Color' ? color.rgbaString : color;
+
+const copyThemeValue = (value) => {
+  if (value && typeof value.toString === 'function' && value.toString() === 'Color') {
+    return value.rgbaString;
+  }
+  if (Array.isArray(value)) {
+    return value.map((entry) => copyThemeValue(entry));
+  }
+  if (value && typeof value === 'object') {
+    return Object.entries(value).reduce((copy, [key, entry]) => {
+      if (entry !== undefined && typeof entry !== 'function') {
+        copy[key] = copyThemeValue(entry);
+      }
+      return copy;
+    }, {});
+  }
+  return value;
+};
+
+const themeSectionNames = [
+  'settings',
+  'backbone',
+  'ruler',
+  'dividers',
+  'centerLine',
+  'sequence',
+  'annotation',
+  'legend',
+  'captions',
+  'legendItems',
+];
+
+const mergeThemeValues = (base, override) => {
+  if (override === undefined) {
+    return copyThemeValue(base);
+  }
+  if (
+    base && typeof base === 'object' && !Array.isArray(base)
+    && override && typeof override === 'object' && !Array.isArray(override)
+  ) {
+    const keys = new Set([...Object.keys(base), ...Object.keys(override)]);
+    return Array.from(keys).reduce((merged, key) => {
+      const value = mergeThemeValues(base[key], override[key]);
+      if (value !== undefined) {
+        merged[key] = value;
+      }
+      return merged;
+    }, {});
+  }
+  return copyThemeValue(override);
+};
 
 const parsedColor = (value) => d3Color(colorValue(value));
 
@@ -261,6 +313,11 @@ export const normalizeLegendName = (name) => {
 
   return `${normalized}${direction}`;
 };
+
+// Override identity follows CGArray legend lookup: full names are preserved,
+// but comparisons are case-insensitive. Unlike semantic theme matching, this
+// deliberately does not collapse duplicate suffixes such as "-2".
+const legendItemNameKey = (name) => `${name ?? ''}`.toLowerCase();
 
 const normalizedLegendColors = (overrides = {}) => {
   const colors = {};
@@ -804,6 +861,10 @@ const colorForThemeMode = (value, mode, backgrounds, targetContrast = 3) => {
     return colorValue(value);
   }
 
+  const withSourceOpacity = (adjustedColor) => (
+    color.opacity === 1 ? adjustedColor : colorWithOpacity(adjustedColor, color.opacity)
+  );
+
   const original = d3Hcl(color);
   const startingLightness = Number.isFinite(original.l) ? original.l : d3Lab(color).l;
   const direction = mode === 'light' ? -1 : 1;
@@ -812,13 +873,13 @@ const colorForThemeMode = (value, mode, backgrounds, targetContrast = 3) => {
     const lightness = Math.max(0, Math.min(100, startingLightness + (direction * step)));
     const candidate = displayableHclColor(color, lightness);
     if (minimumContrast(candidate, backgrounds) >= targetContrast) {
-      return candidate;
+      return withSourceOpacity(candidate);
     }
     if (lightness === 0 || lightness === 100) {
       break;
     }
   }
-  return mode === 'light' ? '#000000' : '#ffffff';
+  return withSourceOpacity(mode === 'light' ? '#000000' : '#ffffff');
 };
 
 /**
@@ -945,8 +1006,10 @@ const colorAttributes = (record, keys) => keys.reduce((attributes, key) => {
  * `ink`, `iron_oxide`, `lava_flow`, `magma_ocean`, `neon_cyber`, `obsidian`,
  * `quantum`, `radiant_ocean`, `sepia`, `solar_flare`, and `supernova`.
  * Definitions are exported as {@link Themes}, which makes them convenient
- * bases for custom themes. The original colors are captured before the first
- * theme is applied and can be restored with {@link ThemeManager#restore|restore()}.
+ * bases for custom themes. New viewers begin with `classic` as their base
+ * theme. The original colors and prior theme state are captured before the
+ * first replacement theme is applied and can be restored with
+ * {@link ThemeManager#restore|restore()}.
  * Each definition has a stable `id` used for lookup, a human-readable `name`
  * used for display, and a `mode` describing its native light or dark
  * appearance. Built-in theme keys match their IDs.
@@ -960,9 +1023,12 @@ const colorAttributes = (record, keys) => keys.reduce((attributes, key) => {
  * Legend and caption background colors retain their existing opacity when
  * their themed RGB values are applied.
  *
- * Legend names are matched case-insensitively after normalizing separators and
- * duplicate suffixes, so a `cds` theme entry also matches names such as
- * `CDS-2`. `legendItems.colors` supplies authoritative named colors,
+ * Semantic legend names are matched case-insensitively after normalizing
+ * separators and duplicate suffixes, so a `cds` theme entry also matches names
+ * such as `CDS-2`. Map-specific overrides instead use the full
+ * case-insensitive item name, allowing `CDS` and `CDS-2` to diverge while
+ * treating `CDS` and `cds` as the same item identity.
+ * `legendItems.colors` supplies authoritative named colors,
  * `legendItems.colorOrder` reserves stable palette positions, and
  * `legendItems.palette` supplies seed colors. Seed colors are assigned without
  * replacement and expanded with contrasting HCL colors when necessary.
@@ -973,6 +1039,7 @@ const colorAttributes = (record, keys) => keys.reduce((attributes, key) => {
  *
  * // Adapt a theme to a publication-friendly light mode.
  * cgv.theme.apply('aurora', {mode: 'light'});
+ * cgv.theme.setMode('dark');
  *
  * // Return to the colors from before the first theme was applied.
  * cgv.theme.restore();
@@ -1016,31 +1083,42 @@ export class ThemeManager {
   constructor(viewer) {
     this.viewer = viewer;
     this._themes = Object.assign(Object.create(null), Themes);
+    this._currentDefinition = undefined;
     this._currentTheme = undefined;
     this._currentId = undefined;
     this._currentMode = undefined;
     this._original = undefined;
     this._legendColorState = undefined;
+    this._legendItemNames = new Map();
+    this._overrides = this._emptyOverrides();
+    this._suppressOverrideTracking = 0;
+    this._themeHasPainted = false;
 
     viewer.on(`cgv-json-load.${pluginID}`, () => {
-      this._currentTheme = undefined;
-      this._currentId = undefined;
-      this._currentMode = undefined;
-      this._original = undefined;
-      this._resetLegendColorState();
+      this._clearCurrentTheme();
+    });
+    viewer.on(`cgv-json-loaded.${pluginID}`, (data) => {
+      this._loadTheme(data?.theme);
     });
     viewer.on(`legendItems-add.${pluginID}`, (items) => {
-      if (this._currentTheme?.legendItems) {
-        this._captureAddedLegendItems(items);
-        this._applyLegendItems(this._currentTheme.legendItems, items);
-      }
+      this._handleLegendItemsAdded(items);
+    });
+    viewer.on(`legendItems-update.${pluginID}`, (event) => {
+      this._handleLegendItemsUpdated(event);
+    });
+    viewer.on(`legendItems-remove.${pluginID}`, (items) => {
+      this._handleLegendItemsRemoved(items);
     });
     viewer.on(`captions-add.${pluginID}`, (captions) => {
-      if (this._currentTheme?.captions) {
+      if (this._themeHasPainted && this._currentTheme?.captions) {
         this._captureAddedCaptions(captions);
-        this._applyCaptions(this._currentTheme.captions, captions);
+        this._withInternalUpdates(() => {
+          this._applyCaptions(this._currentTheme.captions, captions);
+        });
       }
     });
+
+    this._associateDefaultTheme();
   }
 
   /** @returns {Array<String>} IDs of available registered themes. */
@@ -1058,6 +1136,11 @@ export class ThemeManager {
     return this._currentTheme;
   }
 
+  /** @returns {Object|undefined} Native definition of the active theme. */
+  get definition() {
+    return this._currentDefinition;
+  }
+
   /** @returns {String|undefined} ID of the currently applied theme. */
   get currentId() {
     return this._currentId;
@@ -1066,6 +1149,21 @@ export class ThemeManager {
   /** @returns {'native'|'light'|'dark'|undefined} Mode used by the current theme. */
   get currentMode() {
     return this._currentMode;
+  }
+
+  /** @returns {Boolean} Whether the active map has theme-specific overrides. */
+  get customized() {
+    return Object.keys(this._overrides.legendItems).length > 0;
+  }
+
+  /** @returns {Boolean} Whether colors captured before theme application can be restored. */
+  get canRestore() {
+    return Boolean(this._original);
+  }
+
+  /** @returns {Object} Copy of the active map's theme overrides. */
+  get overrides() {
+    return copyThemeValue(this._overrides);
   }
 
   /**
@@ -1109,7 +1207,11 @@ export class ThemeManager {
    * legendItems. `legendItems.colors` maps normalized names to authoritative
    * colors, `legendItems.colorOrder` reserves stable positions, and
    * `legendItems.palette` supplies seeds for deterministic, non-repeating
-   * generated colors.
+   * generated colors. Missing custom sections are captured from the current
+   * appearance so the persisted base definition remains stable across later
+   * mode changes. Applying a theme replaces the base definition and clears
+   * current overrides. Use {@link ThemeManager#setMode|setMode()} to change
+   * modes while preserving overrides.
    *
    * @param {String|Object} themeOrId - Registered ID or custom definition.
    * @param {Object} [options] - Application options.
@@ -1130,16 +1232,26 @@ export class ThemeManager {
    * });
    */
   apply(themeOrId, {draw = true, mode = 'native'} = {}) {
-    const theme = themeForMode(this._resolveTheme(themeOrId), mode);
+    const requestedTheme = this._resolveTheme(themeOrId);
+    const definition = this._materializeThemeDefinition(requestedTheme);
+    const theme = themeForMode(definition, mode);
+    const requestedThemeForMode = themeForMode(requestedTheme, mode);
+    const applicationTheme = requestedThemeForMode === requestedTheme
+      ? requestedTheme
+      : theme;
     if (!this._original) {
       this.capture();
     }
 
-    this._resetLegendColorState();
-    this._applyTheme(theme);
+    this._currentDefinition = definition;
     this._currentTheme = theme;
-    this._currentId = typeof themeOrId === 'string' ? themeOrId : theme.id;
+    this._currentId = typeof themeOrId === 'string' ? themeOrId : definition.id;
     this._currentMode = mode;
+    this._overrides = this._emptyOverrides();
+    this._themeHasPainted = true;
+    this._resetLegendColorState();
+    this._withInternalUpdates(() => this._applyTheme(applicationTheme));
+    this._rememberLegendItemNames();
     this.viewer.trigger('theme-update', {
       theme,
       id: this._currentId,
@@ -1153,11 +1265,73 @@ export class ThemeManager {
   }
 
   /**
+   * Change the active theme's appearance mode without replacing its native
+   * definition or clearing map-specific overrides.
+   *
+   * @param {'native'|'light'|'dark'} mode - Appearance mode to apply.
+   * @param {Object} [options] - Mode options.
+   * @param {Boolean} [options.draw=true] - Redraw after updating colors.
+   * @returns {Object} Mode-resolved active theme.
+   * @throws {Error} If no theme is active or the mode is invalid.
+   * @example
+   * cgv.theme.setMode('dark');
+   */
+  setMode(mode, {draw = true} = {}) {
+    if (!this._currentDefinition) {
+      throw new Error('No active theme is available for a mode change.');
+    }
+    const theme = themeForMode(this._currentDefinition, mode);
+    this._currentTheme = theme;
+    this._currentMode = mode;
+    this._themeHasPainted = true;
+    this._resetLegendColorState();
+    this._withInternalUpdates(() => this._applyTheme(theme));
+    this._rememberLegendItemNames();
+    this.viewer.trigger('theme-update', {
+      theme,
+      id: this._currentId,
+      mode,
+      restored: false,
+    });
+    if (draw) {
+      this.viewer.draw();
+    }
+    return theme;
+  }
+
+  /**
+   * Return JSON-safe metadata for the active theme and map overrides.
+   * Concrete rendered colors remain serialized by their owning components.
+   *
+   * @returns {Object|undefined} Theme metadata, or undefined for an
+   *   unassociated legacy map.
+   */
+  toJSON() {
+    if (!this._currentDefinition) {
+      return undefined;
+    }
+    const legendItems = Object.fromEntries(
+      Object.entries(this._overrides.legendItems)
+        .sort(([first], [second]) => first.localeCompare(second))
+        .map(([name, override]) => [name, copyThemeValue(override)]),
+    );
+    return {
+      schemaVersion: themeSchemaVersion,
+      appliedMode: this._currentMode,
+      definition: copyThemeValue(this._currentDefinition),
+      overrides: {legendItems},
+    };
+  }
+
+  /**
    * Capture the current colors as the restore point.
    * @returns {ThemeManager} This manager for chaining.
    */
   capture() {
-    this._original = this._captureColors();
+    this._original = {
+      colors: this._captureColors(),
+      theme: this._captureThemeState(),
+    };
     return this;
   }
 
@@ -1173,16 +1347,15 @@ export class ThemeManager {
     }
 
     const original = this._original;
-    this._applySnapshot(original);
+    this._withInternalUpdates(() => this._applySnapshot(original.colors));
+    this._restoreThemeState(original.theme);
     this._original = undefined;
-    this._currentTheme = undefined;
-    this._currentId = undefined;
-    this._currentMode = undefined;
     this._resetLegendColorState();
+    this._rememberLegendItemNames();
     this.viewer.trigger('theme-update', {
-      theme: undefined,
-      id: undefined,
-      mode: undefined,
+      theme: this._currentTheme,
+      id: this._currentId,
+      mode: this._currentMode,
       restored: true,
     });
     if (draw) {
@@ -1194,6 +1367,333 @@ export class ThemeManager {
   /** Remove event handlers owned by the manager. */
   destroy() {
     this.viewer.off(`.${pluginID}`);
+  }
+
+  _emptyOverrides() {
+    return {legendItems: Object.create(null)};
+  }
+
+  _clearCurrentTheme() {
+    this._currentDefinition = undefined;
+    this._currentTheme = undefined;
+    this._currentId = undefined;
+    this._currentMode = undefined;
+    this._original = undefined;
+    this._overrides = this._emptyOverrides();
+    this._themeHasPainted = false;
+    this._legendItemNames.clear();
+    this._resetLegendColorState();
+  }
+
+  _associateDefaultTheme() {
+    this._currentDefinition = Themes.classic;
+    this._currentTheme = Themes.classic;
+    this._currentId = Themes.classic.id;
+    this._currentMode = 'native';
+    this._themeHasPainted = false;
+    this._rememberLegendItemNames();
+
+    this.viewer.legend.items().forEach((item) => {
+      if (item._swatchColorExplicit) {
+        this._setLegendItemOverride(item.name, item.swatchColor);
+      }
+    });
+    this._withInternalUpdates(() => {
+      this._applyLegendItems(this._currentTheme.legendItems);
+    });
+  }
+
+  _captureThemeState() {
+    if (!this._currentDefinition) {
+      return undefined;
+    }
+    return {
+      definition: this._currentDefinition,
+      id: this._currentId,
+      mode: this._currentMode,
+      overrides: copyThemeValue(this._overrides),
+      themeHasPainted: this._themeHasPainted,
+    };
+  }
+
+  _restoreThemeState(state) {
+    if (!state) {
+      this._currentDefinition = undefined;
+      this._currentTheme = undefined;
+      this._currentId = undefined;
+      this._currentMode = undefined;
+      this._overrides = this._emptyOverrides();
+      this._themeHasPainted = false;
+      return;
+    }
+    this._currentDefinition = state.definition;
+    this._currentTheme = themeForMode(state.definition, state.mode);
+    this._currentId = state.id;
+    this._currentMode = state.mode;
+    this._overrides = this._deserializeOverrides(state.overrides);
+    this._themeHasPainted = state.themeHasPainted;
+  }
+
+  _loadTheme(data) {
+    if (data === undefined) {
+      return;
+    }
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      throw new Error('Theme metadata must be an object.');
+    }
+    if (data.schemaVersion !== themeSchemaVersion) {
+      throw new Error(
+        `Unknown theme schema version '${data.schemaVersion}'. Expected ${themeSchemaVersion}.`,
+      );
+    }
+    if (!data.definition || typeof data.definition !== 'object' || Array.isArray(data.definition)) {
+      throw new Error('Theme metadata must include a definition object.');
+    }
+
+    const requestedDefinition = this._resolveTheme(copyThemeValue(data.definition));
+    const definition = this._materializeThemeDefinition(requestedDefinition);
+    const mode = data.appliedMode ?? 'native';
+    const theme = themeForMode(definition, mode);
+    this._currentDefinition = definition;
+    this._currentTheme = theme;
+    this._currentId = definition.id;
+    this._currentMode = mode;
+    this._overrides = this._deserializeOverrides(data.overrides);
+    this._themeHasPainted = true;
+    this._original = undefined;
+    this._resetLegendColorState();
+    this._rememberLegendItemNames();
+
+    if (this._currentId && !hasOwn(this._themes, this._currentId)) {
+      this._themes[this._currentId] = definition;
+    }
+    this.viewer.trigger('theme-update', {
+      theme,
+      id: this._currentId,
+      mode,
+      restored: false,
+      loaded: true,
+    });
+  }
+
+  _deserializeOverrides(overrides) {
+    const deserialized = this._emptyOverrides();
+    if (overrides === undefined) {
+      return deserialized;
+    }
+    if (!overrides || typeof overrides !== 'object' || Array.isArray(overrides)) {
+      throw new Error('Theme overrides must be an object.');
+    }
+    const legendItems = overrides.legendItems;
+    if (legendItems === undefined) {
+      return deserialized;
+    }
+    if (!legendItems || typeof legendItems !== 'object' || Array.isArray(legendItems)) {
+      throw new Error('Theme legend item overrides must be an object.');
+    }
+    Object.entries(legendItems).forEach(([name, override]) => {
+      if (!override || typeof override !== 'object' || Array.isArray(override)) {
+        throw new Error(`Theme override for legend item '${name}' must be an object.`);
+      }
+      if (!parsedColor(override.color)) {
+        throw new Error(`Theme override for legend item '${name}' has an invalid color.`);
+      }
+      if (!appearanceModes.includes(override.authoredMode)) {
+        throw new Error(
+          `Theme override for legend item '${name}' must have a light or dark authoredMode.`,
+        );
+      }
+      deserialized.legendItems[legendItemNameKey(name)] = {
+        color: colorValue(override.color),
+        authoredMode: override.authoredMode,
+      };
+    });
+    return deserialized;
+  }
+
+  _withInternalUpdates(callback) {
+    this._suppressOverrideTracking += 1;
+    try {
+      return callback();
+    } finally {
+      this._suppressOverrideTracking -= 1;
+    }
+  }
+
+  _currentAppearanceMode() {
+    if (appearanceModes.includes(this._currentMode)) {
+      return this._currentMode;
+    }
+    const definitionMode = this._currentDefinition && nativeThemeMode(this._currentDefinition);
+    if (definitionMode) {
+      return definitionMode;
+    }
+    return nativeThemeMode({
+      settings: {backgroundColor: colorValue(this.viewer.settings.backgroundColor)},
+    }) || 'light';
+  }
+
+  _rememberLegendItemNames(items = this.viewer.legend.items()) {
+    Array.from(items || []).forEach((item) => {
+      this._legendItemNames.set(item.cgvID, legendItemNameKey(item.name));
+    });
+  }
+
+  _legendItemEventAttributes(event, item) {
+    if (event?.updates && hasOwn(event.updates, item.cgvID)) {
+      return event.updates[item.cgvID] || {};
+    }
+    return event?.attributes || {};
+  }
+
+  _handleLegendItemsAdded(items) {
+    if (!this._currentTheme) {
+      return;
+    }
+    this._captureAddedLegendItems(items);
+    this._rememberLegendItemNames(items);
+    Array.from(items || []).forEach((item) => {
+      if (item._swatchColorExplicit) {
+        this._setLegendItemOverride(item.name, item.swatchColor);
+      }
+    });
+    if (this._currentTheme.legendItems) {
+      this._withInternalUpdates(() => {
+        this._applyLegendItems(this._currentTheme.legendItems, items);
+      });
+    }
+  }
+
+  _handleLegendItemsUpdated(event) {
+    if (this._suppressOverrideTracking || !this._currentTheme) {
+      return;
+    }
+    const itemsToRetheme = [];
+    Array.from(event?.items || []).forEach((item) => {
+      const attributes = this._legendItemEventAttributes(event, item);
+      const previousName = this._legendItemNames.get(item.cgvID)
+        ?? legendItemNameKey(item.name);
+      const currentName = legendItemNameKey(item.name);
+      const nameChanged = hasOwn(attributes, 'name');
+      const colorChanged = hasOwn(attributes, 'swatchColor');
+
+      if (nameChanged && previousName !== currentName) {
+        const existingOverride = this._overrides.legendItems[previousName];
+        if (existingOverride) {
+          delete this._overrides.legendItems[previousName];
+          this._overrides.legendItems[currentName] = existingOverride;
+        }
+      }
+      this._legendItemNames.set(item.cgvID, currentName);
+
+      if (colorChanged) {
+        this._setLegendItemOverride(item.name, item.swatchColor);
+      } else if (nameChanged) {
+        itemsToRetheme.push(item);
+      }
+    });
+
+    if (itemsToRetheme.length && this._currentTheme.legendItems) {
+      this._withInternalUpdates(() => {
+        this._applyLegendItems(this._currentTheme.legendItems, itemsToRetheme);
+      });
+    }
+  }
+
+  _handleLegendItemsRemoved(items) {
+    Array.from(items || []).forEach((item) => {
+      const name = this._legendItemNames.get(item.cgvID) ?? legendItemNameKey(item.name);
+      delete this._overrides.legendItems[name];
+      this._legendItemNames.delete(item.cgvID);
+    });
+  }
+
+  _setLegendItemOverride(name, color) {
+    const value = colorValue(color);
+    if (!parsedColor(value)) {
+      return;
+    }
+    this._overrides.legendItems[legendItemNameKey(name)] = {
+      color: value,
+      authoredMode: this._currentAppearanceMode(),
+    };
+    if (this._legendColorState) {
+      this._legendColorState.usedColors.add(colorKey(value));
+    }
+  }
+
+  _resolvedLegendItemOverride(name) {
+    const override = this._overrides.legendItems[legendItemNameKey(name)];
+    if (!override) {
+      return undefined;
+    }
+    const targetMode = this._currentAppearanceMode();
+    if (targetMode === override.authoredMode) {
+      return override.color;
+    }
+    const backgrounds = [
+      this._currentTheme?.settings?.backgroundColor
+        ?? colorValue(this.viewer.settings.backgroundColor),
+      this._currentTheme?.legend?.backgroundColor
+        ?? colorValue(this.viewer.legend.backgroundColor),
+    ];
+    return colorForThemeMode(override.color, targetMode, backgrounds);
+  }
+
+  _themeDefinitionFromViewer() {
+    const firstCaption = this.viewer.captions()[0];
+    const currentLegendItems = this._currentTheme?.legendItems;
+    const legendPalette = uniqueColors(
+      Array.from(this.viewer.legend.items(), (item) => colorValue(item.swatchColor)),
+    );
+    return {
+      mode: this._currentAppearanceMode(),
+      settings: colorAttributes(this.viewer.settings, ['backgroundColor', 'borderColor']),
+      backbone: colorAttributes(this.viewer.backbone, ['color', 'colorAlternate']),
+      ruler: colorAttributes(this.viewer.ruler, ['color']),
+      dividers: {
+        track: colorAttributes(this.viewer.dividers.track, ['color']),
+        slot: colorAttributes(this.viewer.dividers.slot, ['color']),
+      },
+      centerLine: colorAttributes(this.viewer.centerLine, ['color']),
+      sequence: colorAttributes(this.viewer.sequence, ['color']),
+      annotation: colorAttributes(this.viewer.annotation, ['color']),
+      legend: colorAttributes(this.viewer.legend, ['backgroundColor', 'defaultFontColor']),
+      captions: firstCaption
+        ? colorAttributes(firstCaption, ['backgroundColor', 'fontColor'])
+        : copyThemeValue(this._currentTheme?.captions || {
+          backgroundColor: colorValue(this.viewer.legend.backgroundColor),
+          fontColor: colorValue(this.viewer.legend.defaultFontColor),
+        }),
+      legendItems: currentLegendItems
+        ? copyThemeValue(currentLegendItems)
+        : {
+          colors: {},
+          colorOrder: [],
+          palette: legendPalette,
+          fontColor: null,
+        },
+    };
+  }
+
+  _materializeThemeDefinition(theme) {
+    const complete = appearanceModes.includes(theme.mode)
+      && themeSectionNames.every((section) => hasOwn(theme, section));
+    if (complete) {
+      return theme;
+    }
+
+    const mode = nativeThemeMode(theme) ?? this._currentAppearanceMode();
+    const viewerDefinition = this._themeDefinitionFromViewer();
+    const baseDefinition = viewerDefinition.mode === mode
+      ? viewerDefinition
+      : themeForMode(viewerDefinition, mode);
+    const baseSections = Object.fromEntries(
+      themeSectionNames.map((section) => [section, baseDefinition[section]]),
+    );
+    const definition = mergeThemeValues(baseSections, theme);
+    definition.mode = mode;
+    return definition;
   }
 
   _resolveTheme(themeOrId) {
@@ -1353,6 +1853,12 @@ export class ThemeManager {
         state.usedColors.add(colorKey(color));
       }
     });
+    Object.keys(this._overrides.legendItems).forEach((name) => {
+      const color = this._resolvedLegendItemOverride(name);
+      if (color !== undefined && color !== null) {
+        state.usedColors.add(colorKey(color));
+      }
+    });
     this._legendColorState = state;
 
     state.colorOrder = Array.from(new Set(
@@ -1470,10 +1976,14 @@ export class ThemeManager {
       return;
     }
 
-    const state = this._legendColorState?.themeSection === themeSection
+    const hasCurrentState = this._legendColorState?.themeSection === themeSection;
+    const state = hasCurrentState
       ? this._legendColorState
       : this._createLegendColorState(themeSection);
-    const itemNames = Array.from(new Set(items.map((item) => normalizeLegendName(item.name))));
+    const assignmentItems = hasCurrentState ? items : this.viewer.legend.items();
+    const itemNames = Array.from(new Set(
+      assignmentItems.map((item) => normalizeLegendName(item.name)),
+    ));
     this._assignOrderedLegendNames(itemNames);
     const namesToAssign = itemNames
       .filter((name) => !hasOwn(state.colors, name) && !state.assignments.has(name))
@@ -1483,9 +1993,12 @@ export class ThemeManager {
     items.forEach((item) => {
       const attributes = {};
       const normalizedName = normalizeLegendName(item.name);
-      const swatchColor = hasOwn(state.colors, normalizedName)
-        ? state.colors[normalizedName]
-        : state.assignments.get(normalizedName);
+      const overrideColor = this._resolvedLegendItemOverride(item.name);
+      const swatchColor = overrideColor ?? (
+        hasOwn(state.colors, normalizedName)
+          ? state.colors[normalizedName]
+          : state.assignments.get(normalizedName)
+      );
       if (swatchColor !== undefined && swatchColor !== null) {
         attributes.swatchColor = swatchColor;
       }
@@ -1529,11 +2042,12 @@ export class ThemeManager {
     if (!this._original) {
       return;
     }
+    const originalCaptions = this._original.colors.captions;
     captions.forEach((caption) => {
-      if (this._original.captions.some((entry) => entry.cgvID === caption.cgvID)) {
+      if (originalCaptions.some((entry) => entry.cgvID === caption.cgvID)) {
         return;
       }
-      this._original.captions.push({
+      originalCaptions.push({
         cgvID: caption.cgvID,
         ...colorAttributes(caption, ['backgroundColor', 'fontColor']),
       });
@@ -1544,11 +2058,12 @@ export class ThemeManager {
     if (!this._original) {
       return;
     }
+    const originalLegendItems = this._original.colors.legendItems;
     items.forEach((item) => {
-      if (this._original.legendItems.some((entry) => entry.cgvID === item.cgvID)) {
+      if (originalLegendItems.some((entry) => entry.cgvID === item.cgvID)) {
         return;
       }
-      this._original.legendItems.push({
+      originalLegendItems.push({
         cgvID: item.cgvID,
         swatchColor: colorValue(item.swatchColor),
         fontColor: item.usingDefaultFontColor ? undefined : colorValue(item.fontColor),
@@ -1587,7 +2102,7 @@ export class ThemeManager {
 const ThemePlugin = {
   name: 'Theme',
   id: pluginID,
-  version: '0.1.0',
+  version: '0.2.0',
   type: 'General',
 
   install(cgv) {

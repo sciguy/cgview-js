@@ -551,16 +551,18 @@ class Legend extends CGObject {
       }
     }
     if (!item) {
-      if (!color) {
+      const itemData = {
+        name: name,
+        decoration: decoration
+      };
+      if (color) {
+        itemData.swatchColor = color;
+      } else if (!this.viewer.theme?.current?.legendItems) {
         const currentColors = this._items.map( i => i.swatchColor );
         // color = Color.getColor(currentColors);
-        color = Color.getColor(currentColors).rgbaString;
+        itemData.swatchColor = Color.getColor(currentColors).rgbaString;
       }
-      item = this.addItems({
-        name: name,
-        swatchColor: color,
-        decoration: decoration
-      })[0];
+      item = this.addItems(itemData)[0];
     }
     return item;
   }
@@ -699,4 +701,3 @@ class Legend extends CGObject {
 }
 
 export default Legend;
-

@@ -90,7 +90,7 @@ The example below is shown as an object literal and only shows some of the possi
 Click on a key (e.g. backbone, captions, etc) for options and defaults.
 
 The following two options are available for most sections of the JSON but are
-only present when they have non-default values (see the first [feature](#lines.102-115) for an example with non-default values):
+only present when they have non-default values (see the first [feature](#lines.133-146) for an example with non-default values):
 - _visible_ [Default: true]
 - _meta_ [Default: {}].  The _meta_ key is a place to store [user/app-defined meta data](tutorials/details-meta-data.html).
 
@@ -99,14 +99,51 @@ Ruler labels can be placed `inside`, `outside`, on `both` sides, or hidden with
 or `curved`; curved labels follow circular maps and fall back to horizontal text
 in linear maps.
 
+New maps include a top-level `theme` section. Its `definition` is the native
+theme source, `appliedMode` records whether the native, light, or dark version
+is selected, and `overrides` stores map-specific legend item colors. Rendered
+component colors remain present in their normal sections and are authoritative
+when loading. Legacy maps without `theme` remain unassociated with a theme.
+
 ```json
 {
     "cgview": {
-        "version": "1.7.0",
+        "version": "1.9.0",
         "created": "2022-08-08 13:29:07",
         "updated": "2022-08-08 13:29:07",
         "name": "My Cool Map",
         "id": "f078a696a89c4c97d526f588933ddcbafd6ba037",
+        "theme": {
+            "schemaVersion": 1,
+            "appliedMode": "light",
+            "definition": {
+                "id": "classic",
+                "name": "Classic",
+                "description": "Traditional CGView colors on a white background.",
+                "mode": "light",
+                "settings": {
+                    "backgroundColor": "#ffffff",
+                    "borderColor": "#000000"
+                },
+                "ruler": {
+                    "color": "#000000"
+                },
+                "legendItems": {
+                    "colors": {
+                        "cds": "#000099"
+                    },
+                    "palette": ["#1f78b4", "#33a02c", "#e31a1c"]
+                }
+            },
+            "overrides": {
+                "legendItems": {
+                    "cds-2": {
+                        "color": "rgba(255,165,0,1)",
+                        "authoredMode": "light"
+                    }
+                }
+            }
+        },
         "settings": {
             "format": "circular",
             "geneticCode": "11",
@@ -259,6 +296,7 @@ in linear maps.
       const convertPropertiesToLinks = (content) => {
         switch(content) {
           case '"cgview"':      return `<a class="json-link" href="api/Viewer.html">${content}</a>`;
+          case '"theme"':       return `<a class="json-link" href="api/ThemeManager.html">${content}</a>`;
           case '"settings"':    return `<a class="json-link" href="api/Settings.html">${content}</a>`;
           case '"backbone"':    return `<a class="json-link" href="api/Backbone.html">${content}</a>`;
           case '"bookmarks"':   return `<a class="json-link" href="api/Bookmark.html">${content}</a>`;
@@ -317,7 +355,7 @@ in linear maps.
 
     <script>
       // Get line number for each sidebar nav link property
-      const properties = ['settings', 'backbone', 'ruler', 'annotation', 'dividers',
+      const properties = ['theme', 'settings', 'backbone', 'ruler', 'annotation', 'dividers',
 				'captions', 'legend', 'sequence', 'bookmarks', 'features', 'plots', 'tracks',
       ];
       const json = outEl.innerHTML.replace(/[\s\S]*"cgview"/, '"cgview"')
@@ -327,21 +365,25 @@ in linear maps.
       properties.forEach( (property) => {
         pLines[property] = {};
         const re = new RegExp('(\\s*)"' + property + '": [\\{\\[]')
+        const matches = [];
         lines.forEach( (line, linenum) => {
-          if (!pLines[property].start) {
-            const match = line.match(re);
-            if (match) {
-              pLines[property].start = linenum + offset;
-              pLines[property].padding = match[1].length;
-              pLines[property].paddingRegex = new RegExp('^\\s{' + match[1].length + '}[\\}\\]]');
-            }
-          } else if (!pLines[property].stop) {
-            const paddingMatch = line.match(pLines[property].paddingRegex);
-            if (paddingMatch) {
-              pLines[property].stop = linenum + offset;
-            }
+          const match = line.match(re);
+          if (match) {
+            matches.push({linenum, padding: match[1].length});
           }
         });
+        const rootMatch = matches.sort((a, b) => a.padding - b.padding)[0];
+        if (!rootMatch) { return; }
+
+        pLines[property].start = rootMatch.linenum + offset;
+        pLines[property].padding = rootMatch.padding;
+        const paddingRegex = new RegExp('^\\s{' + rootMatch.padding + '}[\\}\\]]');
+        for (let linenum = rootMatch.linenum + 1; linenum < lines.length; linenum++) {
+          if (lines[linenum].match(paddingRegex)) {
+            pLines[property].stop = linenum + offset;
+            break;
+          }
+        }
       });
       // console.log(pLines);
       // Add line numbers to sidebar anchor links

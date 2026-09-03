@@ -308,7 +308,7 @@ function updateThemeControls(
     button.classList.toggle('active', button.dataset.themeId === themeId);
   });
   originalThemeButton.classList.toggle('active', !themeApplied);
-  originalThemeButton.disabled = !themeApplied;
+  originalThemeButton.disabled = !cgv.theme.canRestore;
   const activeButton = themeButtons.find((button) => button.dataset.themeId === themeId);
   const activeName = activeButton?.querySelector('.theme-name')?.textContent;
   themeStatus.textContent = activeButton
@@ -331,8 +331,8 @@ themeModeRadios.forEach((radio) => {
       return;
     }
     renderThemePreviews(radio.value);
-    if (cgv.theme.current && cgv.theme.currentId) {
-      applyTestTheme(cgv.theme.currentId);
+    if (cgv.theme.current) {
+      cgv.theme.setMode(radio.value);
     } else {
       updateThemeControls(undefined, false, radio.value);
     }
@@ -355,7 +355,11 @@ cgv.on('theme-update.theme-controls', ({id, theme, mode}) => {
 cgv.on('cgv-json-load.theme-controls', () => {
   updateThemeControls();
 });
-updateThemeControls();
+updateThemeControls(
+  cgv.theme.currentId,
+  Boolean(cgv.theme.current),
+  cgv.theme.currentMode || selectedThemeMode(),
+);
 
 // Load default map
 loadMapFromID(initialMap);
