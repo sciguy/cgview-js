@@ -38,7 +38,7 @@
 
     <!-- Dev Page -->
     <script src='performance.js'></script>
-    <link rel="stylesheet" href="test.css?v=theme-ids-inline-labels" />
+    <link rel="stylesheet" href="test.css?v=theme-loading-status-3" />
     <!-- Test Map Data -->
     <script src='maps.js'></script>
 
@@ -111,16 +111,19 @@
 						<button id='create-svg' type="button" class="btn btn-sm btn-outline-success">Create SVG</button>
 						<button id='download-svg' type="button" class="btn btn-sm btn-outline-success">Download SVG</button>
 					</div>
-				</div>
+      </div>
       <div class='test-sidebar'>
         <div class='map-select-section'>
-          <div class='test-heading'>Choose Map</div>
+          <div class='map-select-heading'>
+            <div class='test-heading'>Choose Map</div>
+            <div id='map-load-status' data-state='idle' role='status' aria-live='polite' aria-atomic='true'></div>
+          </div>
           <select id='map-select' class='form-select form-select-sm'></select>
         </div>
         <div id="file-section">
           <input type='file' id='file-input' />
         </div>
-        <hr />
+        <hr class='map-select-separator' />
         <div class='section-options'>
           <div class='test-heading'>Options</div>
           <div class='options-container'>
@@ -252,7 +255,7 @@
     <!-- Bootstrap JavaScript -->
     <script src="../scripts/bootstrap.min.js"></script>
 
-    <script src='test.js?v=theme-persistence-inline-labels'></script>
+    <script src='test.js?v=theme-loading-status-2'></script>
     <script src='../scripts/controls.js'></script>
 
   </body>

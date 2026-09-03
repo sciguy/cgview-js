@@ -53,6 +53,68 @@ hr {
   margin-bottom: 6px;
 }
 
+.map-select-heading {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.map-select-heading .test-heading {
+  margin-bottom: 0;
+  text-align: left;
+}
+
+#map-load-status {
+  align-items: center;
+  color: #6c757d;
+  display: flex;
+  font-size: 10px;
+  justify-content: flex-end;
+  line-height: 1;
+  min-height: 12px;
+  text-align: right;
+}
+
+#map-load-status[data-state='idle'] {
+  visibility: hidden;
+}
+
+#map-load-status[data-state='loading']::before {
+  animation: map-load-spin 0.8s linear infinite;
+  border: 2px solid #cbd3da;
+  border-radius: 50%;
+  border-top-color: #2878d0;
+  content: '';
+  display: inline-block;
+  height: 9px;
+  margin-right: 4px;
+  width: 9px;
+}
+
+#map-load-status[data-state='error'] {
+  color: #b42318;
+}
+
+@keyframes map-load-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #map-load-status[data-state='loading']::before {
+    animation: none;
+  }
+}
+
+hr.map-select-separator {
+  background-color: transparent;
+  border: 0;
+  border-top: 1px solid #bbb;
+  color: inherit;
+  height: 0;
+  opacity: 1;
+}
+
 #file-section {
   margin: 10px 0;
   font-size: 12px;

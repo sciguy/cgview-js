@@ -361,10 +361,6 @@ updateThemeControls(
   cgv.theme.currentMode || selectedThemeMode(),
 );
 
-// Load default map
-loadMapFromID(initialMap);
-
-
 ///////////////////////////////////////////////////////////////////////////////
 // Map Creation and Selection
 ///////////////////////////////////////////////////////////////////////////////
@@ -373,6 +369,10 @@ loadMapFromID(initialMap);
 // Add maps from maps.js to Select
 // Using global variable 'maps' from maps.js
 const mapSelect = document.getElementById('map-select');
+const mapSelectSection = document.querySelector('.map-select-section');
+const mapLoadStatus = document.getElementById('map-load-status');
+let activeMapRequest;
+let mapLoadSerial = 0;
 const groups = { generated: 'Generated with CGParse', labels: 'Labels', test: 'Tests', basic: 'Basic', large: 'Large', contigs: 'Contigs', version: 'Versions', bad: 'Bad' };
 const order = ['generated', 'basic', 'contigs', 'large', 'test', 'labels', 'version', 'bad'];
 const optionsByGroup = {};
@@ -410,16 +410,21 @@ mapSelect.addEventListener('change', (e) => {
   localStorage.setItem(defaultMapStorageKey, id);
   const fileSection = document.getElementById('file-section');
   if (id === 'file') {
+    cancelMapLoad();
     fileSection.style.display = 'block';
     return;
   } else {
     fileSection.style.display = 'none';
     clearFileInput();
   }
+  const mapLoad = beginMapLoad();
   setTimeout(() => {
-    loadMapFromID(id);
+    loadMapFromID(id, mapLoad);
   }, 100);
 });
+
+// Populate the selector before starting the initial load so its status is visible.
+loadMapFromID(initialMap);
 
 // Clear the file input when the file section is closed
 function clearFileInput() {
@@ -432,56 +437,76 @@ const fileInput = document.getElementById('file-input');
 fileInput.addEventListener('change', (event) => {
   var file = event.target.files[0];
   if (!file) { return; }
+  const mapLoad = beginMapLoad();
 
   // Show Log
   showLog();
 
   var reader = new FileReader();
   reader.onload = function(e) {
+    if (!isCurrentMapLoad(mapLoad)) { return; }
     var fileText = e.target.result;
-    parseFileWrapped(fileText);
+    parseFileWrapped(fileText, mapLoad);
   };
 
   reader.onerror = function(e) {
     console.error("File could not be read! Error: " + e.target.error);
+    failMapLoad(mapLoad, 'The file could not be read.');
   };
 
   reader.readAsText(file);
 });
 
 // Load local predefined map by id
-function loadMapFromID(id) {
+function loadMapFromID(id, mapLoad) {
   if (id === 'file') { return; }
   if (!maps[id]) { return; }
+  mapLoad ||= beginMapLoad();
+  if (!isCurrentMapLoad(mapLoad)) { return; }
   const map = maps[id];
   const url = map.url;
   console.log(`Loading Map: ${url}`);
-  var request = new XMLHttpRequest();
+  const request = new XMLHttpRequest();
+  activeMapRequest = request;
   request.open('GET', url, true);
   request.onload = function() {
+    if (!isCurrentMapLoad(mapLoad)) { return; }
+    if (request.status !== 0 && (request.status < 200 || request.status >= 300)) {
+      failMapLoad(mapLoad, `The map request returned HTTP ${request.status}.`);
+      return;
+    }
     if (map.format === 'genbank') {
       const logDiv = document.getElementById('log-text');
       logDiv.innerHTML = 'Parsing GenBank file with CGParse.js...';
       showLog();
       setTimeout(() => {
+        if (!isCurrentMapLoad(mapLoad)) { return; }
         try {
           const builder = createCGParseBuilder(request.responseText);
           const json = builder.toJSON();
           window.parse = {input: request.responseText, cgvJSON: json};
           logDiv.innerHTML = builder.logger.history({showIcons: true});
-          loadMapJSON(json, map.name);
+          loadMapJSON(json, map.name, mapLoad);
         } catch (error) {
           logDiv.innerHTML = `Error loading file.\n${error.message}`;
+          failMapLoad(mapLoad, error.message);
         }
       }, 100);
     } else {
-      loadMapJSON(JSON.parse(request.responseText), map.name);
+      try {
+        loadMapJSON(JSON.parse(request.responseText), map.name, mapLoad);
+      } catch (error) {
+        failMapLoad(mapLoad, error.message);
+      }
     }
+  };
+  request.onerror = function() {
+    failMapLoad(mapLoad, 'The map request failed.');
   };
   request.send();
 }
 
-function loadMapJSON(json, name) {
+function loadMapJSON(json, name, mapLoad) {
   cgv.io.loadJSON(json);
   cgv.name = name;
   setTrackLabelsEnabled(trackLabelsCheckbox.checked);
@@ -501,8 +526,71 @@ function loadMapJSON(json, name) {
 
   cgv.draw();
   setTimeout( () => {
-    cgv.resize();
+    if (!isCurrentMapLoad(mapLoad)) { return; }
+    try {
+      cgv.resize();
+      finishMapLoadAfterPaint(mapLoad);
+    } catch (error) {
+      failMapLoad(mapLoad, error.message);
+    }
   },1);
+}
+
+// Start a timed load and invalidate any request still in progress.
+function beginMapLoad() {
+  if (activeMapRequest && activeMapRequest.readyState !== XMLHttpRequest.DONE) {
+    activeMapRequest.abort();
+  }
+  activeMapRequest = undefined;
+  const mapLoad = {
+    serial: ++mapLoadSerial,
+    startedAt: performance.now(),
+  };
+  setMapLoadStatus('Loading...', 'loading');
+  return mapLoad;
+}
+
+function cancelMapLoad() {
+  mapLoadSerial += 1;
+  if (activeMapRequest && activeMapRequest.readyState !== XMLHttpRequest.DONE) {
+    activeMapRequest.abort();
+  }
+  activeMapRequest = undefined;
+  if (mapLoadStatus.dataset.state === 'loading') {
+    setMapLoadStatus('', 'idle');
+  }
+}
+
+function isCurrentMapLoad(mapLoad) {
+  return mapLoad?.serial === mapLoadSerial;
+}
+
+// Wait until the completed canvas work can be painted before stopping the timer.
+function finishMapLoadAfterPaint(mapLoad) {
+  requestAnimationFrame(() => {
+    if (!isCurrentMapLoad(mapLoad)) { return; }
+    const elapsedSeconds = ((performance.now() - mapLoad.startedAt) / 1000).toFixed(2);
+    activeMapRequest = undefined;
+    setMapLoadStatus(`Loaded in ${elapsedSeconds} s`, 'loaded');
+  });
+}
+
+function failMapLoad(mapLoad, reason) {
+  if (!isCurrentMapLoad(mapLoad)) { return; }
+  activeMapRequest = undefined;
+  setMapLoadStatus('Load failed', 'error', reason);
+  console.error(`Could not load map: ${reason}`);
+}
+
+function setMapLoadStatus(message, state, details = '') {
+  mapLoadStatus.dataset.state = state;
+  mapLoadStatus.textContent = message;
+  mapLoadStatus.title = details;
+  if (state === 'loading') {
+    mapSelectSection.setAttribute('aria-busy', 'true');
+  } else {
+    mapSelectSection.removeAttribute('aria-busy');
+  }
 }
 
 
@@ -830,14 +918,16 @@ labelsAngled.addEventListener('click', (e) => {
 ///////////////////////////////////////////////////////////////////////////////
 
 // Runs parse within a timeout, allowing for UI updates
-function parseFileWrapped(fileText) {
+function parseFileWrapped(fileText, mapLoad) {
   const logDiv = document.getElementById('log-text');
   logDiv.innerHTML = "Loading..."
   setTimeout(() => {
+    if (!isCurrentMapLoad(mapLoad)) { return; }
     try {
-      parseFile(fileText);
+      parseFile(fileText, mapLoad);
     } catch (error) {
       logDiv.innerHTML = `Error loading file.\n${error.message}`;
+      failMapLoad(mapLoad, error.message);
     }
   }, 100);
 }
@@ -846,7 +936,7 @@ function parseFileWrapped(fileText) {
 // - Fastest is going right to map (no innerHTML)
 // - When using innerHTML, it is faster when the sequence is replaced
 // - Prism.highlight is slowest step
-function parseFile(fileText) {
+function parseFile(fileText, mapLoad) {
   const logDiv = document.getElementById('log-text');
   window.parse = {}; // For debugging
 
@@ -878,6 +968,7 @@ function parseFile(fileText) {
     cgv.io.loadJSON(cgvJSON);
     cgv.draw();
     resizeAction(fullSize);
+    finishMapLoadAfterPaint(mapLoad);
   }
 }
 
