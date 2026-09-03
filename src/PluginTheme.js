@@ -64,6 +64,16 @@ const colorValue = (color) => color?.toString() === 'Color' ? color.rgbaString :
 
 const parsedColor = (value) => d3Color(colorValue(value));
 
+// Apply a themed RGB value without changing component-level transparency.
+const colorWithOpacity = (value, opacity) => {
+  const color = parsedColor(value);
+  if (!color) {
+    return colorValue(value);
+  }
+  color.opacity = opacity;
+  return color.formatRgb();
+};
+
 const colorKey = (value) => {
   const color = parsedColor(value);
   if (!color) {
@@ -947,6 +957,8 @@ const colorAttributes = (record, keys) => keys.reduce((attributes, key) => {
  * `annotation.color` is applied only when the map already has an explicit
  * annotation color. An undefined annotation color remains undefined so labels
  * continue to use their feature colors.
+ * Legend and caption background colors retain their existing opacity when
+ * their themed RGB values are applied.
  *
  * Legend names are matched case-insensitively after normalizing separators and
  * duplicate suffixes, so a `cds` theme entry also matches names such as
@@ -1218,7 +1230,7 @@ export class ThemeManager {
     this._applyComponent(this.viewer.centerLine, theme.centerLine, ['color']);
     this._applyComponent(this.viewer.sequence, theme.sequence, ['color']);
     this._applyAnnotation(theme.annotation);
-    this._applyComponent(this.viewer.legend, theme.legend, ['backgroundColor', 'defaultFontColor']);
+    this._applyLegend(theme.legend);
     this._applyCaptions(theme.captions);
     this._applyLegendItems(theme.legendItems);
   }
@@ -1245,6 +1257,25 @@ export class ThemeManager {
       return;
     }
     this._applyComponent(this.viewer.annotation, themeSection, ['color'], ['color']);
+  }
+
+  _applyLegend(themeSection) {
+    if (!themeSection || typeof themeSection !== 'object') {
+      return;
+    }
+    const attributes = {};
+    if (hasOwn(themeSection, 'backgroundColor')) {
+      attributes.backgroundColor = colorWithOpacity(
+        themeSection.backgroundColor,
+        this.viewer.legend.backgroundColor.opacity,
+      );
+    }
+    if (hasOwn(themeSection, 'defaultFontColor')) {
+      attributes.defaultFontColor = themeSection.defaultFontColor;
+    }
+    if (Object.keys(attributes).length) {
+      this.viewer.legend.update(attributes);
+    }
   }
 
   _applyDividers(themeSection) {
@@ -1275,15 +1306,24 @@ export class ThemeManager {
     if (!themeSection || typeof themeSection !== 'object' || !captions?.length) {
       return;
     }
-    const attributes = {};
-    ['backgroundColor', 'fontColor'].forEach((key) => {
-      if (hasOwn(themeSection, key)) {
-        attributes[key] = themeSection[key];
-      }
-    });
-    if (Object.keys(attributes).length) {
-      this.viewer.updateCaptions(captions, attributes);
+    const hasBackgroundColor = hasOwn(themeSection, 'backgroundColor');
+    const hasFontColor = hasOwn(themeSection, 'fontColor');
+    if (!hasBackgroundColor && !hasFontColor) {
+      return;
     }
+    const updates = {};
+    captions.forEach((caption) => {
+      updates[caption.cgvID] = {
+        ...(hasBackgroundColor && {
+          backgroundColor: colorWithOpacity(
+            themeSection.backgroundColor,
+            caption.backgroundColor.opacity,
+          ),
+        }),
+        ...(hasFontColor && {fontColor: themeSection.fontColor}),
+      };
+    });
+    this.viewer.updateCaptions(updates);
   }
 
   _resetLegendColorState() {

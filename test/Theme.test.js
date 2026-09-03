@@ -262,6 +262,34 @@ describe('ThemePlugin', () => {
     expect(cgv.annotation.color.rgbaString).toBe(rgba('#123456'));
   });
 
+  test('preserves legend and individual caption background opacities', () => {
+    cgv.legend.update({backgroundColor: 'rgba(1,2,3,0.75)'});
+    const [firstCaption, secondCaption] = cgv.addCaptions([
+      {name: 'First', backgroundColor: 'rgba(4,5,6,0.4)'},
+      {name: 'Second', backgroundColor: 'rgba(7,8,9,0.65)'},
+    ]);
+
+    cgv.theme.apply({
+      legend: {backgroundColor: '#888888'},
+      captions: {backgroundColor: '#aaaaaa'},
+    }, {draw: false});
+
+    expect(cgv.legend.backgroundColor.rgbaString)
+      .toBe(rgba('rgba(136,136,136,0.75)'));
+    expect(firstCaption.backgroundColor.rgbaString)
+      .toBe(rgba('rgba(170,170,170,0.4)'));
+    expect(secondCaption.backgroundColor.rgbaString)
+      .toBe(rgba('rgba(170,170,170,0.65)'));
+
+    expect(cgv.theme.restore({draw: false})).toBe(true);
+    expect(cgv.legend.backgroundColor.rgbaString)
+      .toBe(rgba('rgba(1,2,3,0.75)'));
+    expect(firstCaption.backgroundColor.rgbaString)
+      .toBe(rgba('rgba(4,5,6,0.4)'));
+    expect(secondCaption.backgroundColor.rgbaString)
+      .toBe(rgba('rgba(7,8,9,0.65)'));
+  });
+
   test('uses a stable fallback palette for equivalent unmatched names', () => {
     const [first, second] = cgv.legend.addItems([
       {name: 'Novel_item'},
@@ -489,15 +517,18 @@ describe('ThemePlugin', () => {
     }, {draw: false});
 
     const item = cgv.legend.addItems({name: 'CDS'})[0];
-    const caption = cgv.addCaptions({name: 'Added later'})[0];
+    const caption = cgv.addCaptions({
+      name: 'Added later',
+      backgroundColor: 'rgba(1,2,3,0.35)',
+    })[0];
 
     expect(item.swatchColor.rgbaString).toBe(rgba('#abcdef'));
-    expect(caption.backgroundColor.rgbaString).toBe(rgba('#102030'));
+    expect(caption.backgroundColor.rgbaString).toBe(rgba('rgba(16,32,48,0.35)'));
     expect(caption.fontColor.rgbaString).toBe(rgba('#ffffff'));
 
     expect(cgv.theme.restore({draw: false})).toBe(true);
     expect(item.swatchColor.rgbaString).toBe(rgba('black'));
-    expect(caption.backgroundColor.rgbaString).toBe(rgba('white'));
+    expect(caption.backgroundColor.rgbaString).toBe(rgba('rgba(1,2,3,0.35)'));
   });
 
   test('restores colors captured before the first theme application', () => {
