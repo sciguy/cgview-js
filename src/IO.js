@@ -87,6 +87,7 @@ class IO {
   toJSON(options = {}) {
     const v = this.viewer;
     const jsonInfo = v._jsonInfo || {};
+    const theme = v.theme?.toJSON();
 
     const json = {
       cgview: {
@@ -95,6 +96,7 @@ class IO {
         updated: this.formatDate(new Date()),
         id: v.id,
         name: v.name,
+        ...(theme && {theme}),
         // format: v.format,
         // geneticCode: v.geneticCode,
         settings: v.settings.toJSON(options),
@@ -283,6 +285,10 @@ class IO {
 
     // Refresh Annotations
     viewer.annotation.refresh();
+
+    // Components and their concrete colors must exist before plugins attach
+    // supplemental state such as a persisted theme definition.
+    viewer.trigger('cgv-json-loaded', data);
 
     viewer._loading = false;
     viewer.update({dataHasChanged: false});

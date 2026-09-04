@@ -21,6 +21,13 @@ describe('LegendItem', () => {
       expect(names).toEqual(['CDS', 'bob', 'CDS-2']);
     });
 
+    test('treats names as case-insensitive when creating a unique name', () => {
+      cgv.legend.addItems([{name: 'CDS'}, {name: 'cds'}, {name: 'CDS-2'}]);
+      const names = cgv.legend.items().map((item) => item.name);
+
+      expect(names).toEqual(['CDS', 'cds-2', 'CDS-2-2']);
+    });
+
     test('updating with a duplicate name will increment name', () => {
       cgv.legend.addItems([{name: 'CDS'}, {name: 'bob'}]);
       // const names = cgv.legend.items().map( i => i.name);

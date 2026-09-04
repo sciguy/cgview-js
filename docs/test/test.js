@@ -29,6 +29,7 @@ const debug = false;
 const drawRange = false;
 const selection = false;
 const showTrackLabels = true;
+const showThemesTest = false;
 const showPerformanceTest = false;
 const showLabelsTest = false;
 const showRulerTest = false;
@@ -103,6 +104,9 @@ function setTrackLabelsEnabled(enabled) {
   trackLabelsCheckbox.checked = enabled;
   cgv.settings.showTrackLabels = enabled;
 }
+// Toggle Themes
+const themesCheckbox = document.getElementById('option-show-themes');
+themesCheckbox.checked = showThemesTest;
 // Ruler Labels
 const rulerLabelPositionRadios = document.querySelectorAll('input[name="ruler-label-position"]');
 const rulerLabelOrientationRadios = document.querySelectorAll('input[name="ruler-label-orientation"]');
@@ -148,9 +152,214 @@ performanceCheckbox.checked = showPerformanceTest;
 const svgModeCheckbox = document.getElementById('option-show-svg');
 svgModeCheckbox.checked = showSVGTest;
 
-// Load default map
-loadMapFromID(initialMap);
+// Theme Testing
+// This custom theme extends the built-in modern theme and overrides a few
+// base and semantic legend colors as an example for plugin consumers.
+const customTestTheme = {
+  ...CGView.Themes.modern,
+  id: 'custom',
+  name: 'Custom',
+  settings: {
+    ...CGView.Themes.modern.settings,
+    backgroundColor: '#fff7ed',
+    borderColor: '#431407',
+  },
+  backbone: {
+    ...CGView.Themes.modern.backbone,
+    color: '#9a3412',
+    colorAlternate: '#fed7aa',
+  },
+  legend: {
+    ...CGView.Themes.modern.legend,
+    backgroundColor: '#ffedd5',
+    defaultFontColor: '#431407',
+  },
+  captions: {
+    ...CGView.Themes.modern.captions,
+    backgroundColor: '#ffedd5',
+    fontColor: '#431407',
+  },
+  legendItems: {
+    ...CGView.Themes.modern.legendItems,
+    colors: {
+      ...CGView.Themes.modern.legendItems.colors,
+      cds: '#c2410c',
+      trna: '#7c3aed',
+      rrna: '#0891b2',
+    },
+    palette: ['#c2410c', '#7c3aed', '#0891b2', '#65a30d', '#db2777'],
+  },
+};
 
+const themeButtonsContainer = document.getElementById('theme-buttons');
+const customThemeButton = themeButtonsContainer.querySelector('[data-theme-id="custom"]');
+const themeModeRadios = Array.from(document.querySelectorAll('[name="theme-mode"]'));
+
+function modeDisplayName(mode) {
+  return `${mode.charAt(0).toUpperCase()}${mode.slice(1)}`;
+}
+
+function themeColorValue(color) {
+  return color?.rgbaString || color;
+}
+
+function uniqueThemeColors(colors) {
+  const keys = new Set();
+  return colors.filter((color) => {
+    const value = themeColorValue(color);
+    if (value === undefined || value === null || value === '') {
+      return false;
+    }
+    const key = `${value}`.trim().toLowerCase();
+    if (keys.has(key)) {
+      return false;
+    }
+    keys.add(key);
+    return true;
+  });
+}
+
+function effectiveCDSColor(theme) {
+  const legendItems = theme.legendItems || {};
+  if (legendItems.colors?.cds !== undefined) {
+    return legendItems.colors.cds;
+  }
+  const palette = Array.isArray(legendItems.palette) ? legendItems.palette : [];
+  const cdsIndex = Array.isArray(legendItems.colorOrder)
+    ? legendItems.colorOrder.findIndex((name) => `${name}`.trim().toLowerCase() === 'cds')
+    : -1;
+  return palette[cdsIndex >= 0 ? cdsIndex : 0] ?? palette[0];
+}
+
+function createThemeSwatch(color, label) {
+  const value = themeColorValue(color);
+  const swatch = document.createElement('span');
+  swatch.className = 'theme-swatch';
+  swatch.style.backgroundColor = value;
+  swatch.title = `${label}: ${value}`;
+  return swatch;
+}
+
+function selectedThemeMode() {
+  return themeModeRadios.find((radio) => radio.checked)?.value || 'native';
+}
+
+function testTheme(id) {
+  return id === 'custom' ? customTestTheme : CGView.Themes[id];
+}
+
+function renderThemeButton(button, sourceTheme, mode = selectedThemeMode()) {
+  const theme = CGView.themeForMode(sourceTheme, mode);
+  const nameElement = document.createElement('span');
+  nameElement.className = 'theme-name';
+  nameElement.textContent = theme.name || theme.id;
+
+  const swatchesElement = document.createElement('span');
+  swatchesElement.className = 'theme-swatches';
+  swatchesElement.setAttribute('aria-hidden', 'true');
+
+  const baseSwatches = document.createElement('span');
+  baseSwatches.className = 'theme-swatch-group theme-swatch-base';
+  baseSwatches.append(
+    createThemeSwatch(theme.settings.backgroundColor, 'Background'),
+    createThemeSwatch(theme.ruler.color, 'Foreground'),
+  );
+
+  const paletteSwatches = document.createElement('span');
+  paletteSwatches.className = 'theme-swatch-group theme-swatch-palette';
+  const palette = Array.isArray(theme.legendItems.palette) ? theme.legendItems.palette : [];
+  const categoricalColors = uniqueThemeColors([effectiveCDSColor(theme), ...palette]);
+  categoricalColors.forEach((color, index) => {
+    const label = index === 0 ? 'CDS' : 'Palette';
+    paletteSwatches.append(createThemeSwatch(color, label));
+  });
+
+  swatchesElement.append(baseSwatches, paletteSwatches);
+  button.replaceChildren(nameElement, swatchesElement);
+  button.title = `${theme.description} (${modeDisplayName(mode)} mode preview)`;
+}
+
+Object.values(CGView.Themes).forEach((theme) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'btn btn-sm btn-outline-secondary';
+  button.dataset.themeId = theme.id;
+  renderThemeButton(button, theme);
+  themeButtonsContainer.insertBefore(button, customThemeButton);
+});
+renderThemeButton(customThemeButton, customTestTheme);
+
+const themeButtons = Array.from(document.querySelectorAll('[data-theme-id]'));
+const originalThemeButton = document.getElementById('theme-original');
+const themeStatus = document.getElementById('theme-status');
+
+function renderThemePreviews(mode = selectedThemeMode()) {
+  themeButtons.forEach((button) => {
+    renderThemeButton(button, testTheme(button.dataset.themeId), mode);
+  });
+}
+
+function updateThemeControls(
+  themeId,
+  themeApplied = Boolean(themeId),
+  mode = selectedThemeMode(),
+) {
+  themeButtons.forEach((button) => {
+    button.classList.toggle('active', button.dataset.themeId === themeId);
+  });
+  originalThemeButton.classList.toggle('active', !themeApplied);
+  originalThemeButton.disabled = !cgv.theme.canRestore;
+  const activeButton = themeButtons.find((button) => button.dataset.themeId === themeId);
+  const activeName = activeButton?.querySelector('.theme-name')?.textContent;
+  themeStatus.textContent = activeButton
+    ? `${activeName} theme applied (${modeDisplayName(mode)} mode)`
+    : themeApplied ? 'Custom theme applied' : 'Original map colors';
+}
+
+function applyTestTheme(themeId) {
+  const theme = themeId === 'custom' ? customTestTheme : themeId;
+  cgv.theme.apply(theme, {mode: selectedThemeMode()});
+}
+
+themeButtons.forEach((button) => {
+  button.addEventListener('click', () => applyTestTheme(button.dataset.themeId));
+});
+
+themeModeRadios.forEach((radio) => {
+  radio.addEventListener('change', () => {
+    if (!radio.checked) {
+      return;
+    }
+    renderThemePreviews(radio.value);
+    if (cgv.theme.current) {
+      cgv.theme.setMode(radio.value);
+    } else {
+      updateThemeControls(undefined, false, radio.value);
+    }
+  });
+});
+
+originalThemeButton.addEventListener('click', () => {
+  cgv.theme.restore();
+});
+
+cgv.on('theme-update.theme-controls', ({id, theme, mode}) => {
+  if (theme && mode) {
+    themeModeRadios.forEach((radio) => {
+      radio.checked = radio.value === mode;
+    });
+    renderThemePreviews(mode);
+  }
+  updateThemeControls(id, Boolean(theme), mode || selectedThemeMode());
+});
+cgv.on('cgv-json-load.theme-controls', () => {
+  updateThemeControls();
+});
+updateThemeControls(
+  cgv.theme.currentId,
+  Boolean(cgv.theme.current),
+  cgv.theme.currentMode || selectedThemeMode(),
+);
 
 ///////////////////////////////////////////////////////////////////////////////
 // Map Creation and Selection
@@ -160,6 +369,10 @@ loadMapFromID(initialMap);
 // Add maps from maps.js to Select
 // Using global variable 'maps' from maps.js
 const mapSelect = document.getElementById('map-select');
+const mapSelectSection = document.querySelector('.map-select-section');
+const mapLoadStatus = document.getElementById('map-load-status');
+let activeMapRequest;
+let mapLoadSerial = 0;
 const groups = { generated: 'Generated with CGParse', labels: 'Labels', test: 'Tests', basic: 'Basic', large: 'Large', contigs: 'Contigs', version: 'Versions', bad: 'Bad' };
 const order = ['generated', 'basic', 'contigs', 'large', 'test', 'labels', 'version', 'bad'];
 const optionsByGroup = {};
@@ -197,16 +410,21 @@ mapSelect.addEventListener('change', (e) => {
   localStorage.setItem(defaultMapStorageKey, id);
   const fileSection = document.getElementById('file-section');
   if (id === 'file') {
+    cancelMapLoad();
     fileSection.style.display = 'block';
     return;
   } else {
     fileSection.style.display = 'none';
     clearFileInput();
   }
+  const mapLoad = beginMapLoad();
   setTimeout(() => {
-    loadMapFromID(id);
+    loadMapFromID(id, mapLoad);
   }, 100);
 });
+
+// Populate the selector before starting the initial load so its status is visible.
+loadMapFromID(initialMap);
 
 // Clear the file input when the file section is closed
 function clearFileInput() {
@@ -219,56 +437,76 @@ const fileInput = document.getElementById('file-input');
 fileInput.addEventListener('change', (event) => {
   var file = event.target.files[0];
   if (!file) { return; }
+  const mapLoad = beginMapLoad();
 
   // Show Log
   showLog();
 
   var reader = new FileReader();
   reader.onload = function(e) {
+    if (!isCurrentMapLoad(mapLoad)) { return; }
     var fileText = e.target.result;
-    parseFileWrapped(fileText);
+    parseFileWrapped(fileText, mapLoad);
   };
 
   reader.onerror = function(e) {
     console.error("File could not be read! Error: " + e.target.error);
+    failMapLoad(mapLoad, 'The file could not be read.');
   };
 
   reader.readAsText(file);
 });
 
 // Load local predefined map by id
-function loadMapFromID(id) {
+function loadMapFromID(id, mapLoad) {
   if (id === 'file') { return; }
   if (!maps[id]) { return; }
+  mapLoad ||= beginMapLoad();
+  if (!isCurrentMapLoad(mapLoad)) { return; }
   const map = maps[id];
   const url = map.url;
   console.log(`Loading Map: ${url}`);
-  var request = new XMLHttpRequest();
+  const request = new XMLHttpRequest();
+  activeMapRequest = request;
   request.open('GET', url, true);
   request.onload = function() {
+    if (!isCurrentMapLoad(mapLoad)) { return; }
+    if (request.status !== 0 && (request.status < 200 || request.status >= 300)) {
+      failMapLoad(mapLoad, `The map request returned HTTP ${request.status}.`);
+      return;
+    }
     if (map.format === 'genbank') {
       const logDiv = document.getElementById('log-text');
       logDiv.innerHTML = 'Parsing GenBank file with CGParse.js...';
       showLog();
       setTimeout(() => {
+        if (!isCurrentMapLoad(mapLoad)) { return; }
         try {
           const builder = createCGParseBuilder(request.responseText);
           const json = builder.toJSON();
           window.parse = {input: request.responseText, cgvJSON: json};
           logDiv.innerHTML = builder.logger.history({showIcons: true});
-          loadMapJSON(json, map.name);
+          loadMapJSON(json, map.name, mapLoad);
         } catch (error) {
           logDiv.innerHTML = `Error loading file.\n${error.message}`;
+          failMapLoad(mapLoad, error.message);
         }
       }, 100);
     } else {
-      loadMapJSON(JSON.parse(request.responseText), map.name);
+      try {
+        loadMapJSON(JSON.parse(request.responseText), map.name, mapLoad);
+      } catch (error) {
+        failMapLoad(mapLoad, error.message);
+      }
     }
+  };
+  request.onerror = function() {
+    failMapLoad(mapLoad, 'The map request failed.');
   };
   request.send();
 }
 
-function loadMapJSON(json, name) {
+function loadMapJSON(json, name, mapLoad) {
   cgv.io.loadJSON(json);
   cgv.name = name;
   setTrackLabelsEnabled(trackLabelsCheckbox.checked);
@@ -288,8 +526,71 @@ function loadMapJSON(json, name) {
 
   cgv.draw();
   setTimeout( () => {
-    cgv.resize();
+    if (!isCurrentMapLoad(mapLoad)) { return; }
+    try {
+      cgv.resize();
+      finishMapLoadAfterPaint(mapLoad);
+    } catch (error) {
+      failMapLoad(mapLoad, error.message);
+    }
   },1);
+}
+
+// Start a timed load and invalidate any request still in progress.
+function beginMapLoad() {
+  if (activeMapRequest && activeMapRequest.readyState !== XMLHttpRequest.DONE) {
+    activeMapRequest.abort();
+  }
+  activeMapRequest = undefined;
+  const mapLoad = {
+    serial: ++mapLoadSerial,
+    startedAt: performance.now(),
+  };
+  setMapLoadStatus('Loading...', 'loading');
+  return mapLoad;
+}
+
+function cancelMapLoad() {
+  mapLoadSerial += 1;
+  if (activeMapRequest && activeMapRequest.readyState !== XMLHttpRequest.DONE) {
+    activeMapRequest.abort();
+  }
+  activeMapRequest = undefined;
+  if (mapLoadStatus.dataset.state === 'loading') {
+    setMapLoadStatus('', 'idle');
+  }
+}
+
+function isCurrentMapLoad(mapLoad) {
+  return mapLoad?.serial === mapLoadSerial;
+}
+
+// Wait until the completed canvas work can be painted before stopping the timer.
+function finishMapLoadAfterPaint(mapLoad) {
+  requestAnimationFrame(() => {
+    if (!isCurrentMapLoad(mapLoad)) { return; }
+    const elapsedSeconds = ((performance.now() - mapLoad.startedAt) / 1000).toFixed(2);
+    activeMapRequest = undefined;
+    setMapLoadStatus(`Loaded in ${elapsedSeconds} s`, 'loaded');
+  });
+}
+
+function failMapLoad(mapLoad, reason) {
+  if (!isCurrentMapLoad(mapLoad)) { return; }
+  activeMapRequest = undefined;
+  setMapLoadStatus('Load failed', 'error', reason);
+  console.error(`Could not load map: ${reason}`);
+}
+
+function setMapLoadStatus(message, state, details = '') {
+  mapLoadStatus.dataset.state = state;
+  mapLoadStatus.textContent = message;
+  mapLoadStatus.title = details;
+  if (state === 'loading') {
+    mapSelectSection.setAttribute('aria-busy', 'true');
+  } else {
+    mapSelectSection.removeAttribute('aria-busy');
+  }
 }
 
 
@@ -297,6 +598,9 @@ function loadMapJSON(json, name) {
 // Page Layout
 ///////////////////////////////////////////////////////////////////////////////
 
+themesCheckbox.addEventListener('click', () => {
+  updatePageLayout();
+});
 labelsCheckbox.addEventListener('click', (e) => {
   updatePageLayout();
 });
@@ -308,6 +612,9 @@ performanceCheckbox.addEventListener('click', (e) => {
 });
 
 function updatePageLayout() {
+  // Themes
+  const themesDiv = document.querySelector('.section-themes');
+  themesDiv.style.display = themesCheckbox.checked ? 'block' : 'none';
   // Labels
   const labelsDiv = document.querySelector('.section-labels');
   labelsDiv.style.display = labelsCheckbox.checked ? 'block' : 'none';
@@ -611,14 +918,16 @@ labelsAngled.addEventListener('click', (e) => {
 ///////////////////////////////////////////////////////////////////////////////
 
 // Runs parse within a timeout, allowing for UI updates
-function parseFileWrapped(fileText) {
+function parseFileWrapped(fileText, mapLoad) {
   const logDiv = document.getElementById('log-text');
   logDiv.innerHTML = "Loading..."
   setTimeout(() => {
+    if (!isCurrentMapLoad(mapLoad)) { return; }
     try {
-      parseFile(fileText);
+      parseFile(fileText, mapLoad);
     } catch (error) {
       logDiv.innerHTML = `Error loading file.\n${error.message}`;
+      failMapLoad(mapLoad, error.message);
     }
   }, 100);
 }
@@ -627,7 +936,7 @@ function parseFileWrapped(fileText) {
 // - Fastest is going right to map (no innerHTML)
 // - When using innerHTML, it is faster when the sequence is replaced
 // - Prism.highlight is slowest step
-function parseFile(fileText) {
+function parseFile(fileText, mapLoad) {
   const logDiv = document.getElementById('log-text');
   window.parse = {}; // For debugging
 
@@ -659,6 +968,7 @@ function parseFile(fileText) {
     cgv.io.loadJSON(cgvJSON);
     cgv.draw();
     resizeAction(fullSize);
+    finishMapLoadAfterPaint(mapLoad);
   }
 }
 

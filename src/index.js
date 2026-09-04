@@ -35,6 +35,12 @@ import Messenger from './Messenger';
 import NCList from './NCList';
 import Plot from './Plot';
 import CaptionTrackList from './PluginCaptionTrackList';
+import ThemePlugin, {
+  ThemeManager,
+  Themes,
+  normalizeLegendName,
+  themeForMode,
+} from './PluginTheme';
 import Plugins from './Plugins';
 // import { PluginsStandard } from './PluginsStandard';
 import { PluginsStandard } from './Plugins';
@@ -91,6 +97,11 @@ export {
   NCList,
   Plot,
   CaptionTrackList,
+  ThemeManager,
+  ThemePlugin,
+  Themes,
+  normalizeLegendName,
+  themeForMode,
   Plugins,
   PluginsStandard,
   Position,

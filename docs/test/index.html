@@ -28,7 +28,7 @@
     <script src="../scripts/svgcanvas.iife.js"></script>
     <!-- CGView -->
     <!-- <script src='../dist/cgview.min.js'></script> -->
-    <script src='../dist/cgview.js?v=inline-labels-ruler-labels'></script>
+    <script src='../dist/cgview.js?v=theme-persistence-inline-labels'></script>
 
     <link rel="stylesheet" href="../dist/cgview.css" />
     <link rel="stylesheet" href="../styles/controls.css" />
@@ -38,7 +38,7 @@
 
     <!-- Dev Page -->
     <script src='performance.js'></script>
-    <link rel="stylesheet" href="test.css?v=inline-labels-ruler-labels" />
+    <link rel="stylesheet" href="test.css?v=theme-loading-status-3" />
     <!-- Test Map Data -->
     <script src='maps.js'></script>
 
@@ -111,16 +111,19 @@
 						<button id='create-svg' type="button" class="btn btn-sm btn-outline-success">Create SVG</button>
 						<button id='download-svg' type="button" class="btn btn-sm btn-outline-success">Download SVG</button>
 					</div>
-				</div>
+      </div>
       <div class='test-sidebar'>
         <div class='map-select-section'>
-          <div class='test-heading'>Choose Map</div>
+          <div class='map-select-heading'>
+            <div class='test-heading'>Choose Map</div>
+            <div id='map-load-status' data-state='idle' role='status' aria-live='polite' aria-atomic='true'></div>
+          </div>
           <select id='map-select' class='form-select form-select-sm'></select>
         </div>
         <div id="file-section">
           <input type='file' id='file-input' />
         </div>
-        <hr />
+        <hr class='map-select-separator' />
         <div class='section-options'>
           <div class='test-heading'>Options</div>
           <div class='options-container'>
@@ -132,6 +135,7 @@
               <div><input id='option-show-track-labels' type='checkbox' /> Track Labels</div>
             </div>
             <div>
+              <div><input id='option-show-themes' type='checkbox' /> Themes</div>
               <div><input id='option-show-labels' type='checkbox' /> Labels Testing</div>
               <div><input id='option-show-ruler' type='checkbox' /> Ruler Testing</div>
               <div><input id='option-show-performance' type='checkbox' /> Performance Testing</div>
@@ -142,6 +146,21 @@
           <div id='open-proksee-div'><a href="#" id='open-in-proksee-btn'>Open in Proksee</a></div> 
 
         <hr />
+        </div>
+        <div class='section-themes'>
+          <div class='test-heading'>Theme Testing</div>
+          <div class='theme-mode-options' role='radiogroup' aria-label='Theme mode'>
+            <span>Mode:</span>
+            <label><input type='radio' name='theme-mode' value='native' checked /> Native</label>
+            <label><input type='radio' name='theme-mode' value='light' /> Light</label>
+            <label><input type='radio' name='theme-mode' value='dark' /> Dark</label>
+          </div>
+          <div id='theme-buttons' class='theme-buttons'>
+            <button id='theme-original' type='button' class='btn btn-sm btn-outline-secondary'>Original</button>
+            <button data-theme-id='custom' type='button' class='btn btn-sm btn-outline-primary'>Custom</button>
+          </div>
+          <div id='theme-status'>Original map colors</div>
+          <hr />
         </div>
         <div class='section-ruler'>
           <div class='test-heading'>Ruler Testing</div>
@@ -236,7 +255,7 @@
     <!-- Bootstrap JavaScript -->
     <script src="../scripts/bootstrap.min.js"></script>
 
-    <script src='test.js?v=inline-labels-ruler-labels'></script>
+    <script src='test.js?v=theme-loading-status-2'></script>
     <script src='../scripts/controls.js'></script>
 
   </body>
