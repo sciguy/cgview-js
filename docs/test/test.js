@@ -292,6 +292,26 @@ renderThemeButton(customThemeButton, customTestTheme);
 const themeButtons = Array.from(document.querySelectorAll('[data-theme-id]'));
 const originalThemeButton = document.getElementById('theme-original');
 const themeStatus = document.getElementById('theme-status');
+const themeDefinition = document.getElementById('theme-definition');
+const themeDefinitionJSON = document.getElementById('theme-definition-json');
+
+function renderThemeDefinition() {
+  const theme = cgv.theme.toJSON();
+  themeDefinitionJSON.textContent = theme
+    ? JSON.stringify(theme, null, 2)
+    : 'No theme metadata will be included in the map JSON.';
+}
+
+function updateThemeDefinitionVisibility(expanded) {
+  themeDefinition.hidden = !expanded;
+  themeStatus.setAttribute('aria-expanded', `${expanded}`);
+  themeStatus.title = expanded
+    ? 'Hide current theme JSON'
+    : 'Show current theme JSON';
+  if (expanded) {
+    renderThemeDefinition();
+  }
+}
 
 function renderThemePreviews(mode = selectedThemeMode()) {
   themeButtons.forEach((button) => {
@@ -311,9 +331,19 @@ function updateThemeControls(
   originalThemeButton.disabled = !cgv.theme.canRestore;
   const activeButton = themeButtons.find((button) => button.dataset.themeId === themeId);
   const activeName = activeButton?.querySelector('.theme-name')?.textContent;
-  themeStatus.textContent = activeButton
+  const status = activeButton
     ? `${activeName} theme applied (${modeDisplayName(mode)} mode)`
-    : themeApplied ? 'Custom theme applied' : 'Original map colors';
+    : themeApplied ? `Custom theme applied (${modeDisplayName(mode)} mode)` : 'Original map colors';
+  themeStatus.textContent = cgv.theme.customized ? `${status} • Customized` : status;
+  renderThemeDefinition();
+}
+
+function updateThemeControlsFromViewer() {
+  updateThemeControls(
+    cgv.theme.currentId,
+    Boolean(cgv.theme.current),
+    cgv.theme.currentMode || selectedThemeMode(),
+  );
 }
 
 function applyTestTheme(themeId) {
@@ -343,6 +373,10 @@ originalThemeButton.addEventListener('click', () => {
   cgv.theme.restore();
 });
 
+themeStatus.addEventListener('click', () => {
+  updateThemeDefinitionVisibility(themeDefinition.hidden);
+});
+
 cgv.on('theme-update.theme-controls', ({id, theme, mode}) => {
   if (theme && mode) {
     themeModeRadios.forEach((radio) => {
@@ -353,13 +387,13 @@ cgv.on('theme-update.theme-controls', ({id, theme, mode}) => {
   updateThemeControls(id, Boolean(theme), mode || selectedThemeMode());
 });
 cgv.on('cgv-json-load.theme-controls', () => {
-  updateThemeControls();
+  updateThemeControlsFromViewer();
 });
-updateThemeControls(
-  cgv.theme.currentId,
-  Boolean(cgv.theme.current),
-  cgv.theme.currentMode || selectedThemeMode(),
-);
+['legendItems-add', 'legendItems-update', 'legendItems-remove'].forEach((event) => {
+  cgv.on(`${event}.theme-controls`, updateThemeControlsFromViewer);
+});
+updateThemeDefinitionVisibility(false);
+updateThemeControlsFromViewer();
 
 ///////////////////////////////////////////////////////////////////////////////
 // Map Creation and Selection

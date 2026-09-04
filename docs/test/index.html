@@ -38,7 +38,7 @@
 
     <!-- Dev Page -->
     <script src='performance.js'></script>
-    <link rel="stylesheet" href="test.css?v=theme-loading-status-3" />
+    <link rel="stylesheet" href="test.css?v=theme-definition-panel" />
     <!-- Test Map Data -->
     <script src='maps.js'></script>
 
@@ -159,7 +159,10 @@
             <button id='theme-original' type='button' class='btn btn-sm btn-outline-secondary'>Original</button>
             <button data-theme-id='custom' type='button' class='btn btn-sm btn-outline-primary'>Custom</button>
           </div>
-          <div id='theme-status'>Original map colors</div>
+          <button id='theme-status' type='button' aria-expanded='false' aria-controls='theme-definition'>Original map colors</button>
+          <div id='theme-definition' hidden>
+            <pre id='theme-definition-json'></pre>
+          </div>
           <hr />
         </div>
         <div class='section-ruler'>
@@ -255,7 +258,7 @@
     <!-- Bootstrap JavaScript -->
     <script src="../scripts/bootstrap.min.js"></script>
 
-    <script src='test.js?v=theme-loading-status-2'></script>
+    <script src='test.js?v=theme-definition-panel'></script>
     <script src='../scripts/controls.js'></script>
 
   </body>
