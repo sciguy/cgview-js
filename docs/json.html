@@ -101,9 +101,15 @@ in linear maps.
 
 New maps include a top-level `theme` section. Its `definition` is the native
 theme source, `appliedMode` records whether the native, light, or dark version
-is selected, and `overrides` stores map-specific legend item colors. Rendered
-component colors remain present in their normal sections and are authoritative
-when loading. Legacy maps without `theme` remain unassociated with a theme.
+is selected, and `overrides` stores map-specific legend item colors and
+sequence base palettes. Rendered component colors remain present in their
+normal sections and are authoritative when loading. Legacy maps without
+`theme` remain unassociated with a theme.
+
+Detailed sequence characters use `sequence.color` by default. Set
+`baseColorMode` to `byBase` to use the active theme's semantic A, C, G, T/U,
+and ambiguous-base colors. Each contig independently selects the theme's
+`onLight` or `onDark` palette from its rendered backbone color.
 
 ```json
 {
@@ -128,6 +134,25 @@ when loading. Legacy maps without `theme` remain unassociated with a theme.
                 "ruler": {
                     "color": "#000000"
                 },
+                "sequence": {
+                    "color": "#000000",
+                    "baseColors": {
+                        "onLight": {
+                            "A": "#15803d",
+                            "C": "#a16207",
+                            "G": "#1d4ed8",
+                            "T": "#b91c1c",
+                            "ambiguous": "#475569"
+                        },
+                        "onDark": {
+                            "A": "#4ade80",
+                            "C": "#fbbf24",
+                            "G": "#60a5fa",
+                            "T": "#f87171",
+                            "ambiguous": "#cbd5e1"
+                        }
+                    }
+                },
                 "legendItems": {
                     "colors": {
                         "cds": "#000099"
@@ -140,6 +165,13 @@ when loading. Legacy maps without `theme` remain unassociated with a theme.
                     "cds-2": {
                         "color": "rgba(255,165,0,1)",
                         "authoredMode": "light"
+                    }
+                },
+                "sequence": {
+                    "baseColors": {
+                        "onDark": {
+                            "A": "#9aff9a"
+                        }
                     }
                 }
             }
@@ -223,6 +255,7 @@ when loading. Legacy maps without `theme` remain unassociated with a theme.
         "sequence": {
             "color": "rgb(0,0,0)",
             "font": "sans-serif,plain,14",
+            "baseColorMode": "byBase",
             "contigs": [
                 {
                     "name": "CP021212",

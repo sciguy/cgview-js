@@ -28,7 +28,7 @@
     <script src="../scripts/svgcanvas.iife.js"></script>
     <!-- CGView -->
     <!-- <script src='../dist/cgview.min.js'></script> -->
-    <script src='../dist/cgview.js?v=theme-persistence-inline-labels'></script>
+    <script src='../dist/cgview.js?v=base-color-mode'></script>
 
     <link rel="stylesheet" href="../dist/cgview.css" />
     <link rel="stylesheet" href="../styles/controls.css" />
@@ -38,7 +38,7 @@
 
     <!-- Dev Page -->
     <script src='performance.js'></script>
-    <link rel="stylesheet" href="test.css?v=theme-definition-panel" />
+    <link rel="stylesheet" href="test.css?v=sequence-testing" />
     <!-- Test Map Data -->
     <script src='maps.js'></script>
 
@@ -135,6 +135,7 @@
               <div><input id='option-show-track-labels' type='checkbox' /> Track Labels</div>
             </div>
             <div>
+              <div><input id='option-show-sequence' type='checkbox' /> Sequence</div>
               <div><input id='option-show-themes' type='checkbox' /> Themes</div>
               <div><input id='option-show-labels' type='checkbox' /> Labels Testing</div>
               <div><input id='option-show-ruler' type='checkbox' /> Ruler Testing</div>
@@ -146,6 +147,17 @@
           <div id='open-proksee-div'><a href="#" id='open-in-proksee-btn'>Open in Proksee</a></div> 
 
         <hr />
+        </div>
+        <div class='section-sequence'>
+          <div class='test-heading'>Sequence Testing</div>
+          <div class='sequence-options'>
+            <label for='sequence-base-color-mode'>Base coloring:</label>
+            <select id='sequence-base-color-mode' class='form-select form-select-sm'>
+              <option value='single'>Single color</option>
+              <option value='byBase'>Color by base</option>
+            </select>
+          </div>
+          <hr />
         </div>
         <div class='section-themes'>
           <div class='test-heading'>Theme Testing</div>
@@ -258,7 +270,7 @@
     <!-- Bootstrap JavaScript -->
     <script src="../scripts/bootstrap.min.js"></script>
 
-    <script src='test.js?v=theme-definition-panel'></script>
+    <script src='test.js?v=sequence-testing'></script>
     <script src='../scripts/controls.js'></script>
 
   </body>

@@ -29,6 +29,7 @@ const debug = false;
 const drawRange = false;
 const selection = false;
 const showTrackLabels = true;
+const showSequenceTest = false;
 const showThemesTest = false;
 const showPerformanceTest = false;
 const showLabelsTest = false;
@@ -104,16 +105,23 @@ function setTrackLabelsEnabled(enabled) {
   trackLabelsCheckbox.checked = enabled;
   cgv.settings.showTrackLabels = enabled;
 }
+// Toggle Sequence Testing
+const sequenceCheckbox = document.getElementById('option-show-sequence');
+sequenceCheckbox.checked = showSequenceTest;
 // Toggle Themes
 const themesCheckbox = document.getElementById('option-show-themes');
 themesCheckbox.checked = showThemesTest;
 // Ruler Labels
 const rulerLabelPositionRadios = document.querySelectorAll('input[name="ruler-label-position"]');
 const rulerLabelOrientationRadios = document.querySelectorAll('input[name="ruler-label-orientation"]');
+const baseColorModeSelect = document.getElementById('sequence-base-color-mode');
 function syncRadioGroup(radios, value) {
   radios.forEach((radio) => {
     radio.checked = radio.value === value;
   });
+}
+function syncBaseColorModeControls() {
+  baseColorModeSelect.value = cgv.sequence.baseColorMode;
 }
 function syncRulerLabelOptions() {
   syncRadioGroup(rulerLabelPositionRadios, cgv.ruler.labelPosition);
@@ -139,6 +147,16 @@ rulerLabelOrientationRadios.forEach((radio) => {
 });
 cgv.on('ruler-update.ruler-label-options', syncRulerLabelOptions);
 syncRulerLabelOptions();
+baseColorModeSelect.addEventListener('change', (e) => {
+  cgv.sequence.update({baseColorMode: e.target.value});
+  cgv.draw();
+});
+cgv.on('sequence-update.sequence-testing', () => {
+  if (!cgv.loading) {
+    syncBaseColorModeControls();
+  }
+});
+syncBaseColorModeControls();
 // Toggle Label Test
 const labelsCheckbox = document.getElementById('option-show-labels');
 labelsCheckbox.checked = showLabelsTest;
@@ -392,6 +410,7 @@ cgv.on('cgv-json-load.theme-controls', () => {
 ['legendItems-add', 'legendItems-update', 'legendItems-remove'].forEach((event) => {
   cgv.on(`${event}.theme-controls`, updateThemeControlsFromViewer);
 });
+cgv.on('sequence-update.theme-controls', updateThemeControlsFromViewer);
 updateThemeDefinitionVisibility(false);
 updateThemeControlsFromViewer();
 
@@ -545,6 +564,7 @@ function loadMapJSON(json, name, mapLoad) {
   cgv.name = name;
   setTrackLabelsEnabled(trackLabelsCheckbox.checked);
   syncRulerLabelOptions();
+  syncBaseColorModeControls();
 
   // Default label placement
   cgv.annotation.labelPlacement = labelPlacement;
@@ -632,6 +652,9 @@ function setMapLoadStatus(message, state, details = '') {
 // Page Layout
 ///////////////////////////////////////////////////////////////////////////////
 
+sequenceCheckbox.addEventListener('click', () => {
+  updatePageLayout();
+});
 themesCheckbox.addEventListener('click', () => {
   updatePageLayout();
 });
@@ -646,6 +669,9 @@ performanceCheckbox.addEventListener('click', (e) => {
 });
 
 function updatePageLayout() {
+  // Sequence
+  const sequenceDiv = document.querySelector('.section-sequence');
+  sequenceDiv.style.display = sequenceCheckbox.checked ? 'block' : 'none';
   // Themes
   const themesDiv = document.querySelector('.section-themes');
   themesDiv.style.display = themesCheckbox.checked ? 'block' : 'none';

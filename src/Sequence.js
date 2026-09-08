@@ -27,6 +27,16 @@ import SequenceExtractor from './SequenceExtractor';
 import Color from './Color';
 import Font from './Font';
 import utils from './Utils';
+import {
+  BASE_COLOR_MODES,
+  DEFAULT_BASE_COLORS,
+  colorForBase,
+  copyBaseColors,
+  hasBaseColors,
+  mergeBaseColors,
+} from './BaseColorPalette';
+
+const DARK_BACKBONE_LUMINANCE_THRESHOLD = 0.4;
 
 /**
  * The CGView Sequence represents the sequence that makes up the map.
@@ -67,6 +77,8 @@ import utils from './Utils';
  * [contigs](#contigs)<sup>iu</sup> | Array     | Array of contigs. Contigs are ignored if a seq is provided.
  * [font](#font)                    | String    | A string describing the font [Default: 'SansSerif, plain, 14']. See {@link Font} for details.
  * [color](#color)                  | String    | A string describing the sequence color [Default: 'black']. See {@link Color} for details.
+ * [baseColorMode](#baseColorMode)  | String    | Detailed base coloring: `single` or `byBase` [Default: `single`].
+ * [baseColors](#baseColors)        | Object    | Theme-controlled semantic palettes for light and dark backbone colors.
  * [visible](CGObject.html#visible) | Boolean   | Sequence sequence is visible when zoomed in enough [Default: true]
  * [meta](CGObject.html#meta)       | Object    | [Meta data](../tutorials/details-meta-data.html)
  * 
@@ -98,6 +110,16 @@ class Sequence extends CGObject {
     this._viewer = viewer;
     this.bpMargin = 2;
     this.color = utils.defaultFor(options.color, 'black');
+    this._baseColorMode = 'single';
+    this.baseColorMode = utils.defaultFor(options.baseColorMode, 'single');
+    this._baseColorVariantCache = new Map();
+    this._baseColors = copyBaseColors(DEFAULT_BASE_COLORS);
+    this._initialBaseColors = hasBaseColors(options.baseColors)
+      ? copyBaseColors(options.baseColors)
+      : undefined;
+    if (this._initialBaseColors) {
+      this.baseColors = this._initialBaseColors;
+    }
     this.font = utils.defaultFor(options.font, 'sans-serif, plain, 14');
 
     this._contigs = new CGArray();
@@ -364,6 +386,39 @@ class Sequence extends CGObject {
     } else {
       this._color = new Color(value);
     }
+  }
+
+  /**
+   * @member {'single'|'byBase'} - Get or set detailed sequence base coloring.
+   * `single` always renders every base with [color](#color). `byBase` uses the
+   * active theme's semantic base palettes and never changes `color`.
+   */
+  get baseColorMode() {
+    return this._baseColorMode;
+  }
+
+  set baseColorMode(value) {
+    if (utils.validate(value, BASE_COLOR_MODES)) {
+      this._baseColorMode = value;
+    }
+  }
+
+  /**
+   * @member {Object} - Get or update the semantic base palettes used at
+   * sequence detail. Use [update](#update) so an active theme can preserve
+   * palette changes as map-specific overrides.
+   */
+  get baseColors() {
+    return copyBaseColors(this._baseColors);
+  }
+
+  set baseColors(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      console.error('Sequence baseColors must be an object.');
+      return;
+    }
+    this._baseColors = mergeBaseColors(this._baseColors || DEFAULT_BASE_COLORS, value);
+    this._baseColorVariantCache?.clear();
   }
 
   /**
@@ -900,6 +955,47 @@ class Sequence extends CGObject {
     return Array(length + 1).join('•');
   }
 
+  /**
+   * Return the palette variant suited to the rendered backbone at a map bp.
+   * Translucent backbone colors are composited over the map background before
+   * luminance is evaluated.
+   * @param {Number} bp - Map base-pair position.
+   * @returns {'onLight'|'onDark'} Palette variant name.
+   * @private
+   */
+  _baseColorVariantForBp(bp) {
+    const mapBp = ((((Math.round(bp) - 1) % this.length) + this.length) % this.length) + 1;
+    const contig = this.hasMultipleContigs ? this.contigForBp(mapBp) : this.mapContig;
+    const backboneColor = this.viewer.backbone.colorForContig(contig);
+    const mapBackground = this.viewer.settings.backgroundColor;
+    const cacheKey = `${backboneColor.rgbaString}|${mapBackground.rgbaString}`;
+    let variant = this._baseColorVariantCache.get(cacheKey);
+    if (!variant) {
+      const renderedColor = backboneColor.opacity < 1
+        ? backboneColor.compositeOver(mapBackground)
+        : backboneColor;
+      variant = renderedColor.relativeLuminance < DARK_BACKBONE_LUMINANCE_THRESHOLD
+        ? 'onDark'
+        : 'onLight';
+      this._baseColorVariantCache.set(cacheKey, variant);
+    }
+    return variant;
+  }
+
+  /**
+   * Return the detailed-sequence text color for one base.
+   * @param {String} base - Sequence character.
+   * @param {Number} bp - Map base-pair position.
+   * @returns {*} Configured single or semantic base color.
+   * @private
+   */
+  _colorForBase(base, bp) {
+    if (this.baseColorMode === 'single') {
+      return this.color.rgbaString;
+    }
+    return colorForBase(this._baseColors, base, this._baseColorVariantForBp(bp));
+  }
+
   draw() {
     if (this.viewer.backbone.pixelsPerBp() < 1) { return; }
     if (!this.visible) { return; }
@@ -932,11 +1028,18 @@ class Sequence extends CGObject {
       const yOffset = (this.font.height * scaleFactor / 2) - 1;
       // Distance from the center of the backbone to place sequence text
       const centerOffsetDiff = ((this.bpSpacing / 2) + this.bpMargin) * scaleFactor;
+      this._baseColorVariantCache.clear();
       for (let i = 0, len = range.length; i < len; i++) {
+        if (this.baseColorMode === 'byBase') {
+          ctx.fillStyle = this._colorForBase(seq[i], bp);
+        }
         let origin = this.canvas.pointForBp(bp, centerOffset + centerOffsetDiff);
         // if (i == 0) { console.log(bp, origin)}
         // ctx.fillText(seq[i], origin.x, origin.y);
         ctx.fillText(seq[i], origin.x, origin.y + yOffset);
+        if (this.baseColorMode === 'byBase') {
+          ctx.fillStyle = this._colorForBase(complement[i], bp);
+        }
         origin = this.canvas.pointForBp(bp, centerOffset - centerOffsetDiff);
         // ctx.fillText(complement[i], origin.x, origin.y);
         ctx.fillText(complement[i], origin.x, origin.y + yOffset);
@@ -960,7 +1063,7 @@ class Sequence extends CGObject {
   update(attributes) {
     this.viewer.updateRecords(this, attributes, {
       recordClass: 'Sequence',
-      validKeys: ['color', 'font', 'visible']
+      validKeys: ['color', 'baseColorMode', 'baseColors', 'font', 'visible']
     });
     this.viewer.trigger('sequence-update', { attributes });
   }
@@ -977,6 +1080,9 @@ class Sequence extends CGObject {
     // Optionally add default values
     if (!this.visible || options.includeDefaults) {
       json.visible = this.visible;
+    }
+    if (this.baseColorMode === 'byBase') {
+      json.baseColorMode = this.baseColorMode;
     }
     return json;
   }

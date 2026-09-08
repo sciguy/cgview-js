@@ -253,6 +253,17 @@ hr.map-select-separator {
   overflow: auto;
 }
 
+.sequence-options {
+  align-items: center;
+  display: flex;
+  font-size: 14px;
+  gap: 8px;
+}
+
+#sequence-base-color-mode {
+  width: auto;
+}
+
 .ruler-options {
   display: flex;
   justify-content: space-around;
