@@ -90,26 +90,9 @@ The example below is shown as an object literal and only shows some of the possi
 Click on a key (e.g. backbone, captions, etc) for options and defaults.
 
 The following two options are available for most sections of the JSON but are
-only present when they have non-default values (see the first [feature](#lines.133-146) for an example with non-default values):
+only present when they have non-default values (see the first [feature](#lines.167-180) for an example with non-default values):
 - _visible_ [Default: true]
 - _meta_ [Default: {}].  The _meta_ key is a place to store [user/app-defined meta data](tutorials/details-meta-data.html).
-
-Ruler labels can be placed `inside`, `outside`, on `both` sides, or hidden with
-`none` while retaining the ruler ticks. Their orientation can be `horizontal`
-or `curved`; curved labels follow circular maps and fall back to horizontal text
-in linear maps.
-
-New maps include a top-level `theme` section. Its `definition` is the native
-theme source, `appliedMode` records whether the native, light, or dark version
-is selected, and `overrides` stores map-specific legend item colors and
-sequence base palettes. Rendered component colors remain present in their
-normal sections and are authoritative when loading. Legacy maps without
-`theme` remain unassociated with a theme.
-
-Detailed sequence characters use `sequence.color` by default. Set
-`baseColorMode` to `byBase` to use the active theme's semantic A, C, G, T/U,
-and ambiguous-base colors. Each contig independently selects the theme's
-`onLight` or `onDark` palette from its rendered backbone color.
 
 ```json
 {
@@ -256,6 +239,7 @@ and ambiguous-base colors. Each contig independently selects the theme's
             "color": "rgb(0,0,0)",
             "font": "sans-serif,plain,14",
             "baseColorMode": "byBase",
+            "baseTextOrientation": "curved",
             "contigs": [
                 {
                     "name": "CP021212",

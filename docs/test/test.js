@@ -115,13 +115,17 @@ themesCheckbox.checked = showThemesTest;
 const rulerLabelPositionRadios = document.querySelectorAll('input[name="ruler-label-position"]');
 const rulerLabelOrientationRadios = document.querySelectorAll('input[name="ruler-label-orientation"]');
 const baseColorModeSelect = document.getElementById('sequence-base-color-mode');
+const baseTextOrientationRadios = document.querySelectorAll(
+  'input[name="sequence-base-text-orientation"]',
+);
 function syncRadioGroup(radios, value) {
   radios.forEach((radio) => {
     radio.checked = radio.value === value;
   });
 }
-function syncBaseColorModeControls() {
+function syncSequenceControls() {
   baseColorModeSelect.value = cgv.sequence.baseColorMode;
+  syncRadioGroup(baseTextOrientationRadios, cgv.sequence.baseTextOrientation);
 }
 function syncRulerLabelOptions() {
   syncRadioGroup(rulerLabelPositionRadios, cgv.ruler.labelPosition);
@@ -153,10 +157,18 @@ baseColorModeSelect.addEventListener('change', (e) => {
 });
 cgv.on('sequence-update.sequence-testing', () => {
   if (!cgv.loading) {
-    syncBaseColorModeControls();
+    syncSequenceControls();
   }
 });
-syncBaseColorModeControls();
+baseTextOrientationRadios.forEach((radio) => {
+  radio.addEventListener('change', (e) => {
+    if (e.target.checked) {
+      cgv.sequence.update({baseTextOrientation: e.target.value});
+      cgv.draw();
+    }
+  });
+});
+syncSequenceControls();
 // Toggle Label Test
 const labelsCheckbox = document.getElementById('option-show-labels');
 labelsCheckbox.checked = showLabelsTest;
@@ -564,7 +576,7 @@ function loadMapJSON(json, name, mapLoad) {
   cgv.name = name;
   setTrackLabelsEnabled(trackLabelsCheckbox.checked);
   syncRulerLabelOptions();
-  syncBaseColorModeControls();
+  syncSequenceControls();
 
   // Default label placement
   cgv.annotation.labelPlacement = labelPlacement;

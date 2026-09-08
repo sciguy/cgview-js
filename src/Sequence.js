@@ -37,6 +37,7 @@ import {
 } from './BaseColorPalette';
 
 const DARK_BACKBONE_LUMINANCE_THRESHOLD = 0.4;
+const BASE_TEXT_ORIENTATIONS = Object.freeze(['horizontal', 'curved']);
 
 /**
  * The CGView Sequence represents the sequence that makes up the map.
@@ -59,6 +60,25 @@ const DARK_BACKBONE_LUMINANCE_THRESHOLD = 0.4;
  * and plot, positions are relative to contigs. However, when drawing we use
  * positions relative to the entire map.
  *
+ * ### Base Coloring
+ * At readable sequence zoom, [baseColorMode](#baseColorMode) controls how
+ * nucleotide characters are colored. The default `single` mode preserves the
+ * established behavior and renders every character with [color](#color). The
+ * `byBase` mode uses the active theme's semantic colors for A, C, G, T/U, and
+ * ambiguous characters. U shares the T color; all other characters use the
+ * ambiguous color.
+ *
+ * Each contig independently selects `baseColors.onLight` or
+ * `baseColors.onDark` from the luminance of its rendered backbone. A
+ * translucent backbone is first composited over the map background. Applying
+ * a theme can update [color](#color) and [baseColors](#baseColors), but does
+ * not change [baseColorMode](#baseColorMode).
+ *
+ * In JSON, a missing `baseColorMode` means `single`, and that default is
+ * omitted when saving. The value `byBase` is serialized explicitly. Palette
+ * definitions and map-specific palette overrides are persisted by the theme
+ * system rather than duplicated in the `sequence` section.
+ *
  * ### Action and Events
  *
  * Action                                  | Viewer Method                    | Sequence Method     | Event
@@ -78,6 +98,7 @@ const DARK_BACKBONE_LUMINANCE_THRESHOLD = 0.4;
  * [font](#font)                    | String    | A string describing the font [Default: 'SansSerif, plain, 14']. See {@link Font} for details.
  * [color](#color)                  | String    | A string describing the sequence color [Default: 'black']. See {@link Color} for details.
  * [baseColorMode](#baseColorMode)  | String    | Detailed base coloring: `single` or `byBase` [Default: `single`].
+ * [baseTextOrientation](#baseTextOrientation) | String | Base presentation: `horizontal` or `curved` [Default: `horizontal`].
  * [baseColors](#baseColors)        | Object    | Theme-controlled semantic palettes for light and dark backbone colors.
  * [visible](CGObject.html#visible) | Boolean   | Sequence sequence is visible when zoomed in enough [Default: true]
  * [meta](CGObject.html#meta)       | Object    | [Meta data](../tutorials/details-meta-data.html)
@@ -110,6 +131,8 @@ class Sequence extends CGObject {
     this._viewer = viewer;
     this.bpMargin = 2;
     this.color = utils.defaultFor(options.color, 'black');
+    this._baseTextOrientation = 'horizontal';
+    this.baseTextOrientation = utils.defaultFor(options.baseTextOrientation, 'horizontal');
     this._baseColorMode = 'single';
     this.baseColorMode = utils.defaultFor(options.baseColorMode, 'single');
     this._baseColorVariantCache = new Map();
@@ -391,7 +414,8 @@ class Sequence extends CGObject {
   /**
    * @member {'single'|'byBase'} - Get or set detailed sequence base coloring.
    * `single` always renders every base with [color](#color). `byBase` uses the
-   * active theme's semantic base palettes and never changes `color`.
+   * active theme's semantic base palettes and never changes `color`. Theme
+   * changes do not alter this mode.
    */
   get baseColorMode() {
     return this._baseColorMode;
@@ -404,9 +428,26 @@ class Sequence extends CGObject {
   }
 
   /**
+   * @member {'horizontal'|'curved'} - Get or set the sequence base text
+   * orientation. Curved bases follow circular-map tangents and fall back to
+   * horizontal text on linear maps.
+   */
+  get baseTextOrientation() {
+    return this._baseTextOrientation;
+  }
+
+  set baseTextOrientation(value) {
+    if (utils.validate(value, BASE_TEXT_ORIENTATIONS)) {
+      this._baseTextOrientation = value;
+    }
+  }
+
+  /**
    * @member {Object} - Get or update the semantic base palettes used at
    * sequence detail. Use [update](#update) so an active theme can preserve
-   * palette changes as map-specific overrides.
+   * palette changes as map-specific overrides in the top-level JSON `theme`
+   * section. Palettes contain `onLight` and `onDark` entries, each with A, C,
+   * G, T, and `ambiguous` colors. U uses the T color.
    */
   get baseColors() {
     return copyBaseColors(this._baseColors);
@@ -996,6 +1037,33 @@ class Sequence extends CGObject {
     return colorForBase(this._baseColors, base, this._baseColorVariantForBp(bp));
   }
 
+  /**
+   * Draw one zoom-detail base. Curved circular glyphs follow the readable
+   * local tangent; horizontal and linear glyphs retain their current baseline.
+   * @param {CanvasRenderingContext2D} ctx - Map canvas context.
+   * @param {String} base - Sequence character to draw.
+   * @param {Number} bp - Map base-pair position.
+   * @param {Number} centerOffset - Distance from the map center.
+   * @param {Number} baselineOffset - Font baseline adjustment.
+   * @param {Number} [tangentialAngle] - Reusable circular tangent angle.
+   * @private
+   */
+  _drawBase(ctx, base, bp, centerOffset, baselineOffset, tangentialAngle) {
+    const origin = this.canvas.pointForBp(bp, centerOffset);
+    if (this.baseTextOrientation === 'curved' && this.viewer.format === 'circular') {
+      const angle = tangentialAngle === undefined
+        ? this.canvas.tangentialTextOrientationForBp(bp).angle
+        : tangentialAngle;
+      ctx.save();
+      ctx.translate(origin.x, origin.y);
+      ctx.rotate(angle);
+      ctx.fillText(base, 0, baselineOffset);
+      ctx.restore();
+    } else {
+      ctx.fillText(base, origin.x, origin.y + baselineOffset);
+    }
+  }
+
   draw() {
     if (this.viewer.backbone.pixelsPerBp() < 1) { return; }
     if (!this.visible) { return; }
@@ -1030,19 +1098,31 @@ class Sequence extends CGObject {
       const centerOffsetDiff = ((this.bpSpacing / 2) + this.bpMargin) * scaleFactor;
       this._baseColorVariantCache.clear();
       for (let i = 0, len = range.length; i < len; i++) {
+        const tangentialAngle = (
+          this.baseTextOrientation === 'curved' && this.viewer.format === 'circular'
+        ) ? this.canvas.tangentialTextOrientationForBp(bp).angle : undefined;
         if (this.baseColorMode === 'byBase') {
           ctx.fillStyle = this._colorForBase(seq[i], bp);
         }
-        let origin = this.canvas.pointForBp(bp, centerOffset + centerOffsetDiff);
-        // if (i == 0) { console.log(bp, origin)}
-        // ctx.fillText(seq[i], origin.x, origin.y);
-        ctx.fillText(seq[i], origin.x, origin.y + yOffset);
+        this._drawBase(
+          ctx,
+          seq[i],
+          bp,
+          centerOffset + centerOffsetDiff,
+          yOffset,
+          tangentialAngle,
+        );
         if (this.baseColorMode === 'byBase') {
           ctx.fillStyle = this._colorForBase(complement[i], bp);
         }
-        origin = this.canvas.pointForBp(bp, centerOffset - centerOffsetDiff);
-        // ctx.fillText(complement[i], origin.x, origin.y);
-        ctx.fillText(complement[i], origin.x, origin.y + yOffset);
+        this._drawBase(
+          ctx,
+          complement[i],
+          bp,
+          centerOffset - centerOffsetDiff,
+          yOffset,
+          tangentialAngle,
+        );
         bp++;
       }
       ctx.restore();
@@ -1063,7 +1143,14 @@ class Sequence extends CGObject {
   update(attributes) {
     this.viewer.updateRecords(this, attributes, {
       recordClass: 'Sequence',
-      validKeys: ['color', 'baseColorMode', 'baseColors', 'font', 'visible']
+      validKeys: [
+        'color',
+        'baseColorMode',
+        'baseTextOrientation',
+        'baseColors',
+        'font',
+        'visible',
+      ],
     });
     this.viewer.trigger('sequence-update', { attributes });
   }
@@ -1083,6 +1170,9 @@ class Sequence extends CGObject {
     }
     if (this.baseColorMode === 'byBase') {
       json.baseColorMode = this.baseColorMode;
+    }
+    if (this.baseTextOrientation !== 'horizontal' || options.includeDefaults) {
+      json.baseTextOrientation = this.baseTextOrientation;
     }
     return json;
   }

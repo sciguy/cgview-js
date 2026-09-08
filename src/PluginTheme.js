@@ -1057,6 +1057,16 @@ const colorAttributes = (record, keys) => keys.reduce((attributes, key) => {
  * contig selects the palette independently. Map-specific palette edits are
  * retained in the same override state used for legend item colors.
  *
+ * ### JSON Persistence
+ * Active theme state is saved in the map's top-level `theme` section.
+ * `definition` embeds the native theme, `appliedMode` records the selected
+ * native, light, or dark mode, and `overrides` stores map-specific changes.
+ * Sequence palette changes are stored under
+ * `theme.overrides.sequence.baseColors`. Rendered component colors remain in
+ * their normal JSON sections and are authoritative when loading. Legacy maps
+ * without a `theme` section remain unassociated with a theme unless they opt
+ * into theme-dependent behavior.
+ *
  * Semantic legend names are matched case-insensitively after normalizing
  * separators and duplicate suffixes, so a `cds` theme entry also matches names
  * such as `CDS-2`. Map-specific overrides instead use the full
