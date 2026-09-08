@@ -29,6 +29,7 @@ const debug = false;
 const drawRange = false;
 const selection = false;
 const showTrackLabels = true;
+const showSequenceTest = false;
 const showThemesTest = false;
 const showPerformanceTest = false;
 const showLabelsTest = false;
@@ -104,16 +105,27 @@ function setTrackLabelsEnabled(enabled) {
   trackLabelsCheckbox.checked = enabled;
   cgv.settings.showTrackLabels = enabled;
 }
+// Toggle Sequence Testing
+const sequenceCheckbox = document.getElementById('option-show-sequence');
+sequenceCheckbox.checked = showSequenceTest;
 // Toggle Themes
 const themesCheckbox = document.getElementById('option-show-themes');
 themesCheckbox.checked = showThemesTest;
 // Ruler Labels
 const rulerLabelPositionRadios = document.querySelectorAll('input[name="ruler-label-position"]');
 const rulerLabelOrientationRadios = document.querySelectorAll('input[name="ruler-label-orientation"]');
+const baseColorModeSelect = document.getElementById('sequence-base-color-mode');
+const baseTextOrientationRadios = document.querySelectorAll(
+  'input[name="sequence-base-text-orientation"]',
+);
 function syncRadioGroup(radios, value) {
   radios.forEach((radio) => {
     radio.checked = radio.value === value;
   });
+}
+function syncSequenceControls() {
+  baseColorModeSelect.value = cgv.sequence.baseColorMode;
+  syncRadioGroup(baseTextOrientationRadios, cgv.sequence.baseTextOrientation);
 }
 function syncRulerLabelOptions() {
   syncRadioGroup(rulerLabelPositionRadios, cgv.ruler.labelPosition);
@@ -139,6 +151,24 @@ rulerLabelOrientationRadios.forEach((radio) => {
 });
 cgv.on('ruler-update.ruler-label-options', syncRulerLabelOptions);
 syncRulerLabelOptions();
+baseColorModeSelect.addEventListener('change', (e) => {
+  cgv.sequence.update({baseColorMode: e.target.value});
+  cgv.draw();
+});
+cgv.on('sequence-update.sequence-testing', () => {
+  if (!cgv.loading) {
+    syncSequenceControls();
+  }
+});
+baseTextOrientationRadios.forEach((radio) => {
+  radio.addEventListener('change', (e) => {
+    if (e.target.checked) {
+      cgv.sequence.update({baseTextOrientation: e.target.value});
+      cgv.draw();
+    }
+  });
+});
+syncSequenceControls();
 // Toggle Label Test
 const labelsCheckbox = document.getElementById('option-show-labels');
 labelsCheckbox.checked = showLabelsTest;
@@ -292,6 +322,26 @@ renderThemeButton(customThemeButton, customTestTheme);
 const themeButtons = Array.from(document.querySelectorAll('[data-theme-id]'));
 const originalThemeButton = document.getElementById('theme-original');
 const themeStatus = document.getElementById('theme-status');
+const themeDefinition = document.getElementById('theme-definition');
+const themeDefinitionJSON = document.getElementById('theme-definition-json');
+
+function renderThemeDefinition() {
+  const theme = cgv.theme.toJSON();
+  themeDefinitionJSON.textContent = theme
+    ? JSON.stringify(theme, null, 2)
+    : 'No theme metadata will be included in the map JSON.';
+}
+
+function updateThemeDefinitionVisibility(expanded) {
+  themeDefinition.hidden = !expanded;
+  themeStatus.setAttribute('aria-expanded', `${expanded}`);
+  themeStatus.title = expanded
+    ? 'Hide current theme JSON'
+    : 'Show current theme JSON';
+  if (expanded) {
+    renderThemeDefinition();
+  }
+}
 
 function renderThemePreviews(mode = selectedThemeMode()) {
   themeButtons.forEach((button) => {
@@ -311,9 +361,19 @@ function updateThemeControls(
   originalThemeButton.disabled = !cgv.theme.canRestore;
   const activeButton = themeButtons.find((button) => button.dataset.themeId === themeId);
   const activeName = activeButton?.querySelector('.theme-name')?.textContent;
-  themeStatus.textContent = activeButton
+  const status = activeButton
     ? `${activeName} theme applied (${modeDisplayName(mode)} mode)`
-    : themeApplied ? 'Custom theme applied' : 'Original map colors';
+    : themeApplied ? `Custom theme applied (${modeDisplayName(mode)} mode)` : 'Original map colors';
+  themeStatus.textContent = cgv.theme.customized ? `${status} • Customized` : status;
+  renderThemeDefinition();
+}
+
+function updateThemeControlsFromViewer() {
+  updateThemeControls(
+    cgv.theme.currentId,
+    Boolean(cgv.theme.current),
+    cgv.theme.currentMode || selectedThemeMode(),
+  );
 }
 
 function applyTestTheme(themeId) {
@@ -343,6 +403,10 @@ originalThemeButton.addEventListener('click', () => {
   cgv.theme.restore();
 });
 
+themeStatus.addEventListener('click', () => {
+  updateThemeDefinitionVisibility(themeDefinition.hidden);
+});
+
 cgv.on('theme-update.theme-controls', ({id, theme, mode}) => {
   if (theme && mode) {
     themeModeRadios.forEach((radio) => {
@@ -353,13 +417,14 @@ cgv.on('theme-update.theme-controls', ({id, theme, mode}) => {
   updateThemeControls(id, Boolean(theme), mode || selectedThemeMode());
 });
 cgv.on('cgv-json-load.theme-controls', () => {
-  updateThemeControls();
+  updateThemeControlsFromViewer();
 });
-updateThemeControls(
-  cgv.theme.currentId,
-  Boolean(cgv.theme.current),
-  cgv.theme.currentMode || selectedThemeMode(),
-);
+['legendItems-add', 'legendItems-update', 'legendItems-remove'].forEach((event) => {
+  cgv.on(`${event}.theme-controls`, updateThemeControlsFromViewer);
+});
+cgv.on('sequence-update.theme-controls', updateThemeControlsFromViewer);
+updateThemeDefinitionVisibility(false);
+updateThemeControlsFromViewer();
 
 ///////////////////////////////////////////////////////////////////////////////
 // Map Creation and Selection
@@ -511,6 +576,7 @@ function loadMapJSON(json, name, mapLoad) {
   cgv.name = name;
   setTrackLabelsEnabled(trackLabelsCheckbox.checked);
   syncRulerLabelOptions();
+  syncSequenceControls();
 
   // Default label placement
   cgv.annotation.labelPlacement = labelPlacement;
@@ -598,6 +664,9 @@ function setMapLoadStatus(message, state, details = '') {
 // Page Layout
 ///////////////////////////////////////////////////////////////////////////////
 
+sequenceCheckbox.addEventListener('click', () => {
+  updatePageLayout();
+});
 themesCheckbox.addEventListener('click', () => {
   updatePageLayout();
 });
@@ -612,6 +681,9 @@ performanceCheckbox.addEventListener('click', (e) => {
 });
 
 function updatePageLayout() {
+  // Sequence
+  const sequenceDiv = document.querySelector('.section-sequence');
+  sequenceDiv.style.display = sequenceCheckbox.checked ? 'block' : 'none';
   // Themes
   const themesDiv = document.querySelector('.section-themes');
   themesDiv.style.display = themesCheckbox.checked ? 'block' : 'none';

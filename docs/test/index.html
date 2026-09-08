@@ -28,7 +28,7 @@
     <script src="../scripts/svgcanvas.iife.js"></script>
     <!-- CGView -->
     <!-- <script src='../dist/cgview.min.js'></script> -->
-    <script src='../dist/cgview.js?v=theme-persistence-inline-labels'></script>
+    <script src='../dist/cgview.js?v=sequence-orientation'></script>
 
     <link rel="stylesheet" href="../dist/cgview.css" />
     <link rel="stylesheet" href="../styles/controls.css" />
@@ -38,7 +38,7 @@
 
     <!-- Dev Page -->
     <script src='performance.js'></script>
-    <link rel="stylesheet" href="test.css?v=theme-loading-status-3" />
+    <link rel="stylesheet" href="test.css?v=sequence-orientation" />
     <!-- Test Map Data -->
     <script src='maps.js'></script>
 
@@ -135,6 +135,7 @@
               <div><input id='option-show-track-labels' type='checkbox' /> Track Labels</div>
             </div>
             <div>
+              <div><input id='option-show-sequence' type='checkbox' /> Sequence</div>
               <div><input id='option-show-themes' type='checkbox' /> Themes</div>
               <div><input id='option-show-labels' type='checkbox' /> Labels Testing</div>
               <div><input id='option-show-ruler' type='checkbox' /> Ruler Testing</div>
@@ -146,6 +147,22 @@
           <div id='open-proksee-div'><a href="#" id='open-in-proksee-btn'>Open in Proksee</a></div> 
 
         <hr />
+        </div>
+        <div class='section-sequence'>
+          <div class='test-heading'>Sequence Testing</div>
+          <div class='sequence-options'>
+            <label for='sequence-base-color-mode'>Base coloring:</label>
+            <select id='sequence-base-color-mode' class='form-select form-select-sm'>
+              <option value='single'>Single color</option>
+              <option value='byBase'>Color by base</option>
+            </select>
+          </div>
+          <fieldset class='sequence-orientation-options'>
+            <legend>Base orientation:</legend>
+            <label><input type='radio' name='sequence-base-text-orientation' value='horizontal' /> Horizontal</label>
+            <label><input type='radio' name='sequence-base-text-orientation' value='curved' /> Curved</label>
+          </fieldset>
+          <hr />
         </div>
         <div class='section-themes'>
           <div class='test-heading'>Theme Testing</div>
@@ -159,7 +176,10 @@
             <button id='theme-original' type='button' class='btn btn-sm btn-outline-secondary'>Original</button>
             <button data-theme-id='custom' type='button' class='btn btn-sm btn-outline-primary'>Custom</button>
           </div>
-          <div id='theme-status'>Original map colors</div>
+          <button id='theme-status' type='button' aria-expanded='false' aria-controls='theme-definition'>Original map colors</button>
+          <div id='theme-definition' hidden>
+            <pre id='theme-definition-json'></pre>
+          </div>
           <hr />
         </div>
         <div class='section-ruler'>
@@ -255,7 +275,7 @@
     <!-- Bootstrap JavaScript -->
     <script src="../scripts/bootstrap.min.js"></script>
 
-    <script src='test.js?v=theme-loading-status-2'></script>
+    <script src='test.js?v=sequence-orientation'></script>
     <script src='../scripts/controls.js'></script>
 
   </body>
