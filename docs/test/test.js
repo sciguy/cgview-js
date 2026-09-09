@@ -29,6 +29,7 @@ const debug = false;
 const drawRange = false;
 const selection = false;
 const showTrackLabels = true;
+const showPlotsSettings = false;
 const showSequenceTest = false;
 const showThemesTest = false;
 const showPerformanceTest = false;
@@ -105,6 +106,9 @@ function setTrackLabelsEnabled(enabled) {
   trackLabelsCheckbox.checked = enabled;
   cgv.settings.showTrackLabels = enabled;
 }
+// Toggle Plots Settings
+const plotsCheckbox = document.getElementById('option-show-plots');
+plotsCheckbox.checked = showPlotsSettings;
 // Toggle Sequence Testing
 const sequenceCheckbox = document.getElementById('option-show-sequence');
 sequenceCheckbox.checked = showSequenceTest;
@@ -683,6 +687,9 @@ function setMapLoadStatus(message, state, details = '') {
 // Page Layout
 ///////////////////////////////////////////////////////////////////////////////
 
+plotsCheckbox.addEventListener('click', () => {
+  updatePageLayout();
+});
 sequenceCheckbox.addEventListener('click', () => {
   updatePageLayout();
 });
@@ -700,6 +707,9 @@ performanceCheckbox.addEventListener('click', (e) => {
 });
 
 function updatePageLayout() {
+  // Plots
+  const plotsDiv = document.querySelector('.section-plots');
+  plotsDiv.style.display = plotsCheckbox.checked ? 'block' : 'none';
   // Sequence
   const sequenceDiv = document.querySelector('.section-sequence');
   sequenceDiv.style.display = sequenceCheckbox.checked ? 'block' : 'none';
