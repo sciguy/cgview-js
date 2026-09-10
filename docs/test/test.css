@@ -25,7 +25,7 @@ main {
   overflow-y: auto;
 }
 
-#track-sizing {
+.track-sizing-controls {
   font-size: 12px;
 }
 
@@ -65,13 +65,6 @@ main {
 
 #track-sizing-status:empty {
   display: none;
-}
-
-.dev-title {
-  color: white;
-  font-weight: bold;
-  position: absolute;
-  right: 20px;
 }
 
 .map-area {

@@ -32,6 +32,7 @@ const showTrackLabels = true;
 const showPlotsSettings = false;
 const showSequenceTest = false;
 const showThemesTest = false;
+const showTrackSizingTest = false;
 const showPerformanceTest = false;
 const showLabelsTest = false;
 const showRulerTest = false;
@@ -191,6 +192,9 @@ baseTextOrientationRadios.forEach((radio) => {
   });
 });
 syncSequenceControls();
+// Toggle Track Sizing Test
+const trackSizingCheckbox = document.getElementById('option-show-track-sizing');
+trackSizingCheckbox.checked = showTrackSizingTest;
 // Toggle Label Test
 const labelsCheckbox = document.getElementById('option-show-labels');
 labelsCheckbox.checked = showLabelsTest;
@@ -690,6 +694,9 @@ sequenceCheckbox.addEventListener('click', () => {
 themesCheckbox.addEventListener('click', () => {
   updatePageLayout();
 });
+trackSizingCheckbox.addEventListener('click', () => {
+  updatePageLayout();
+});
 labelsCheckbox.addEventListener('click', (e) => {
   updatePageLayout();
 });
@@ -710,6 +717,9 @@ function updatePageLayout() {
   // Themes
   const themesDiv = document.querySelector('.section-themes');
   themesDiv.style.display = themesCheckbox.checked ? 'block' : 'none';
+  // Track Sizing
+  const trackSizingDiv = document.querySelector('.section-track-sizing');
+  trackSizingDiv.style.display = trackSizingCheckbox.checked ? 'block' : 'none';
   // Labels
   const labelsDiv = document.querySelector('.section-labels');
   labelsDiv.style.display = labelsCheckbox.checked ? 'block' : 'none';

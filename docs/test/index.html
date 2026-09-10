@@ -1,12 +1,13 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <script src="../scripts/theme.js"></script>
     <!-- Required meta tags -->
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
     <!-- Icon -->
-    <link rel="shortcut icon" type="../image/png" href="images/logo-tab.png">
+    <link rel="shortcut icon" type="../image/png" href="../images/logo-tab.png">
 
     <!-- CG Apps Logo -->
     <script src='../scripts/logo.js'></script>
@@ -20,7 +21,6 @@
 
     <!-- <link rel="stylesheet" href="styles/tables.css" /> -->
     <link rel="stylesheet" href="../styles/general.css" />
-    <script src='../scripts/marked.min.js'></script>
     <script src='../scripts/general.js'></script>
 
     <!-- D3 -->
@@ -38,7 +38,7 @@
 
     <!-- Dev Page -->
     <script src='performance.js'></script>
-    <link rel="stylesheet" href="test.css?v=theme-track-sizing" />
+    <link rel="stylesheet" href="test.css?v=theme-track-sizing-sections" />
     <!-- Test Map Data -->
     <script src='maps.js'></script>
 
@@ -69,7 +69,7 @@
           <a class="navbar-brand" href="../index.html">CGView.js</a>
         </div>
 
-        <button class="btn sidebar-toggle d-sm-none collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar-nav" aria-controls="cgv-docs-nav" aria-expanded="false" aria-label="Toggle docs navigation">
+        <button class="btn sidebar-toggle d-sm-none collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar-nav" aria-controls="sidebar-nav" aria-expanded="false" aria-label="Toggle docs navigation">
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" class="bi bi-expand" fill="currentColor" viewBox="0 0 16 16"> <title>Expand</title> <path fill-rule="evenodd" d="M1 8a.5.5 0 0 1 .5-.5h13a.5.5 0 0 1 0 1h-13A.5.5 0 0 1 1 8zM7.646.146a.5.5 0 0 1 .708 0l2 2a.5.5 0 0 1-.708.708L8.5 1.707V5.5a.5.5 0 0 1-1 0V1.707L6.354 2.854a.5.5 0 1 1-.708-.708l2-2zM8 10a.5.5 0 0 1 .5.5v3.793l1.146-1.147a.5.5 0 0 1 .708.708l-2 2a.5.5 0 0 1-.708 0l-2-2a.5.5 0 0 1 .708-.708L7.5 14.293V10.5A.5.5 0 0 1 8 10z"></path> </svg>
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" class="bi bi-collapse" fill="currentColor" viewBox="0 0 16 16"> <title>Collapse</title> <path fill-rule="evenodd" d="M1 8a.5.5 0 0 1 .5-.5h13a.5.5 0 0 1 0 1h-13A.5.5 0 0 1 1 8zm7-8a.5.5 0 0 1 .5.5v3.793l1.146-1.147a.5.5 0 0 1 .708.708l-2 2a.5.5 0 0 1-.708 0l-2-2a.5.5 0 1 1 .708-.708L7.5 4.293V.5A.5.5 0 0 1 8 0zm-.5 11.707l-1.146 1.147a.5.5 0 0 1-.708-.708l2-2a.5.5 0 0 1 .708 0l2 2a.5.5 0 0 1-.708.708L8.5 11.707V15.5a.5.5 0 0 1-1 0v-3.793z"></path> </svg>
         </button>
@@ -83,7 +83,6 @@
             <a class="nav-link active" aria-current="page"  href="index.html">Test</a>
             <a class="nav-link github-logo" href="https://github.com/sciguy/cgview-js"><img src='../images/GitHub-Mark-Light-64px.png' /></a>
           </div>
-          <div class='dev-title'>TEST PAGE</div>
         </div>
       </div>
     </nav>
@@ -133,9 +132,10 @@
               <div><label><input id='test-draw-range' type='checkbox' /> Test Draw Range</label></div>
               <div><label><input id='option-selection' type='checkbox' /> Selection</label></div>
               <div><label><input id='option-show-track-labels' type='checkbox' /> Track Labels</label></div>
-              <div><label><input id='option-show-plots' type='checkbox' /> Plots</label></div>
+              <div><label><input id='option-show-track-sizing' type='checkbox' aria-controls='track-sizing' /> Track Sizing</label></div>
             </div>
             <div>
+              <div><label><input id='option-show-plots' type='checkbox' /> Plots</label></div>
               <div><label><input id='option-show-sequence' type='checkbox' /> Sequence</label></div>
               <div><label><input id='option-show-themes' type='checkbox' /> Themes</label></div>
               <div><label><input id='option-show-labels' type='checkbox' /> Labels Testing</label></div>
@@ -198,31 +198,33 @@
           </div>
           <hr />
         </div>
-        <section id='track-sizing' aria-labelledby='track-sizing-heading'>
+        <section id='track-sizing' class='section-track-sizing' aria-labelledby='track-sizing-heading'>
           <div class='test-heading' id='track-sizing-heading'>Track Sizing</div>
-          <label for='track-sizing-track'>Track</label>
-          <select id='track-sizing-track' class='form-select form-select-sm'></select>
-          <div class='track-sizing-inputs'>
-            <div>
-              <label for='track-sizing-mode'>Mode</label>
-              <select id='track-sizing-mode' class='form-select form-select-sm'>
-                <option value='pixels'>Pixels at overview</option>
-                <option value='ratio'>Relative ratio</option>
-              </select>
+          <div class='track-sizing-controls'>
+            <label for='track-sizing-track'>Track</label>
+            <select id='track-sizing-track' class='form-select form-select-sm'></select>
+            <div class='track-sizing-inputs'>
+              <div>
+                <label for='track-sizing-mode'>Mode</label>
+                <select id='track-sizing-mode' class='form-select form-select-sm'>
+                  <option value='pixels'>Pixels at overview</option>
+                  <option value='ratio'>Relative ratio</option>
+                </select>
+              </div>
+              <div>
+                <label for='track-sizing-value' id='track-sizing-value-label'>Pixels per slot</label>
+                <input id='track-sizing-value' type='number' min='0' step='any' class='form-control form-control-sm' aria-describedby='track-sizing-help track-sizing-status' />
+              </div>
             </div>
-            <div>
-              <label for='track-sizing-value' id='track-sizing-value-label'>Pixels per slot</label>
-              <input id='track-sizing-value' type='number' min='0' step='any' class='form-control form-control-sm' aria-describedby='track-sizing-help track-sizing-status' />
+            <input id='track-sizing-slider' type='range' min='0.1' max='100' step='any' aria-label='Pixels per slot' aria-describedby='track-sizing-help track-sizing-status' />
+            <div class='track-sizing-readout'>
+              <span>Overview: <output id='track-sizing-overview'>n/a</output> px/slot</span>
+              <span>Rendered: <output id='track-sizing-rendered'>n/a</output> px/slot</span>
+              <span>Visible slots: <output id='track-sizing-count'>0</output></span>
             </div>
+            <p id='track-sizing-help'></p>
+            <p id='track-sizing-status' role='status' aria-live='polite'></p>
           </div>
-          <input id='track-sizing-slider' type='range' min='0.1' max='100' step='any' aria-label='Pixels per slot' aria-describedby='track-sizing-help track-sizing-status' />
-          <div class='track-sizing-readout'>
-            <span>Overview: <output id='track-sizing-overview'>n/a</output> px/slot</span>
-            <span>Rendered: <output id='track-sizing-rendered'>n/a</output> px/slot</span>
-            <span>Visible slots: <output id='track-sizing-count'>0</output></span>
-          </div>
-          <p id='track-sizing-help'></p>
-          <p id='track-sizing-status' role='status' aria-live='polite'></p>
           <hr />
         </section>
         <div class='section-ruler'>
@@ -318,7 +320,7 @@
     <!-- Bootstrap JavaScript -->
     <script src="../scripts/bootstrap.min.js"></script>
 
-    <script src='test.js?v=theme-track-sizing'></script>
+    <script src='test.js?v=theme-track-sizing-sections'></script>
     <script src='track-sizing.js?v=3'></script>
     <script src='../scripts/controls.js'></script>
 
