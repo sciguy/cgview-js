@@ -25,6 +25,22 @@ describe('IO', () => {
       expect(cgv.sequence.length).toBe(1234);
     });
 
+    test('leaves the center line unchanged when loading JSON without a theme', () => {
+      cgv.centerLine.update({color: '#123456', visible: true, thickness: 3, dashes: [4, 2]});
+      const centerLine = cgv.centerLine;
+      const before = centerLine.toJSON();
+
+      cgv.io.loadJSON({cgview: {
+        version: '1.9.0',
+        sequence: {length: 1234},
+        centerLine: {color: '#ff0000', visible: false, thickness: 9, dashes: []},
+      }});
+
+      expect(cgv.centerLine).toBe(centerLine);
+      expect(cgv.centerLine.toJSON()).toEqual(before);
+      expect(cgv.io.toJSON({includeDefaults: true}).cgview).not.toHaveProperty('centerLine');
+    });
+
     test('throws an error if no "cgview" property present', () => {
       const json = { sequence: { length: 1234 } };
       expect( () => cgv.io.loadJSON(json) ).toThrow("No 'cgview' property found in JSON.");;

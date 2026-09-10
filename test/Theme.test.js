@@ -75,15 +75,14 @@ describe('ThemePlugin', () => {
     expect(cgv.theme.current).toBe(Themes.classic);
     expect(cgv.theme.definition).toBe(Themes.classic);
     expect(cgv.theme.currentId).toBe('classic');
-    expect(cgv.theme.currentMode).toBe('native');
+    expect(cgv.theme.currentMode).toBe('default');
     expect(cgv.theme.customized).toBe(false);
-    expect(cgv.theme.canRestore).toBe(false);
   });
 
   test('serializes Classic as the base theme for a new map', () => {
     expect(cgv.io.toJSON().cgview.theme).toEqual({
       schemaVersion: 1,
-      appliedMode: 'native',
+      appliedMode: 'default',
       definition: Themes.classic,
       overrides: {legendItems: {}},
     });
@@ -160,7 +159,7 @@ describe('ThemePlugin', () => {
         expect(theme.id).toBe(id);
         expect(theme.name).toBe(source.name);
         expect(theme.mode).toBe(mode);
-        expect(themeForMode(source, 'native')).toBe(source);
+        expect(themeForMode(source, 'default')).toBe(source);
         expect(theme.legendItems.colors.cds).toBe(theme.legendItems.palette[0]);
         expect(theme.legendItems.colors.cds).not.toBe(theme.backbone.color);
         expect(new Set(theme.legendItems.palette).size).toBe(theme.legendItems.palette.length);
@@ -182,7 +181,7 @@ describe('ThemePlugin', () => {
     });
   });
 
-  test('tracks and reports the applied mode without changing native behavior', () => {
+  test('tracks and reports the applied mode while default uses the preset appearance', () => {
     const updates = [];
     cgv.on('theme-update.mode-test', (event) => updates.push(event));
 
@@ -197,13 +196,16 @@ describe('ThemePlugin', () => {
     expect(updates.at(-1)).toEqual(expect.objectContaining({
       id: 'aurora',
       mode: 'light',
-      restored: false,
     }));
 
-    const nativeAurora = cgv.theme.apply('aurora', {draw: false});
-    expect(nativeAurora).toBe(Themes.aurora);
-    expect(nativeAurora.mode).toBe('dark');
-    expect(cgv.theme.currentMode).toBe('native');
+    const defaultAurora = cgv.theme.apply('aurora', {draw: false, mode: 'default'});
+    expect(defaultAurora).toBe(Themes.aurora);
+    expect(defaultAurora.mode).toBe('dark');
+    expect(cgv.theme.currentMode).toBe('default');
+    expect(updates.at(-1)).toEqual(expect.objectContaining({
+      id: 'aurora',
+      mode: 'default',
+    }));
   });
 
   test('changes mode from the base definition without clearing item overrides', () => {
@@ -321,14 +323,13 @@ describe('ThemePlugin', () => {
       .toBe(rgba('#123456'));
   });
 
-  test('themes and restores an explicit annotation color', () => {
+  test('applying a preset replaces an explicit annotation color', () => {
     cgv.annotation.update({color: '#123456'});
 
     cgv.theme.apply('vibrant', {draw: false});
     expect(cgv.annotation.color.rgbaString).toBe(rgba(Themes.vibrant.annotation.color));
 
-    expect(cgv.theme.restore({draw: false})).toBe(true);
-    expect(cgv.annotation.color.rgbaString).toBe(rgba('#123456'));
+    expect(cgv.theme.customized).toBe(false);
   });
 
   test('preserves legend and individual caption background opacities', () => {
@@ -350,13 +351,11 @@ describe('ThemePlugin', () => {
     expect(secondCaption.backgroundColor.rgbaString)
       .toBe(rgba('rgba(170,170,170,0.65)'));
 
-    expect(cgv.theme.restore({draw: false})).toBe(true);
-    expect(cgv.legend.backgroundColor.rgbaString)
-      .toBe(rgba('rgba(1,2,3,0.75)'));
-    expect(firstCaption.backgroundColor.rgbaString)
-      .toBe(rgba('rgba(4,5,6,0.4)'));
-    expect(secondCaption.backgroundColor.rgbaString)
-      .toBe(rgba('rgba(7,8,9,0.65)'));
+    cgv.theme.setMode('dark', {draw: false});
+    cgv.theme.setMode('light', {draw: false});
+    expect(cgv.legend.backgroundColor.rgbaString).toBe(rgba('rgba(136,136,136,0.75)'));
+    expect(firstCaption.backgroundColor.opacity).toBe(0.4);
+    expect(secondCaption.backgroundColor.opacity).toBe(0.65);
   });
 
   test('uses a stable fallback palette for equivalent unmatched names', () => {
@@ -603,7 +602,7 @@ describe('ThemePlugin', () => {
     expect(reversedAssignments).toEqual(firstAssignments);
   });
 
-  test('leaves omitted custom theme sections unchanged', () => {
+  test('fills omitted custom theme sections from Classic', () => {
     const originalBackbone = cgv.backbone.color.rgbaString;
     const item = cgv.legend.addItems({name: 'CDS', swatchColor: '#000000'})[0];
 
@@ -615,7 +614,7 @@ describe('ThemePlugin', () => {
     expect(cgv.backbone.color.rgbaString).toBe(originalBackbone);
   });
 
-  test('materializes optional custom sections for stable future mode changes', () => {
+  test('materializes partial presets independently of existing custom colors', () => {
     cgv.backbone.update({color: '#223344'});
 
     cgv.theme.apply({
@@ -625,8 +624,8 @@ describe('ThemePlugin', () => {
       legendItems: {colors: {cds: '#abcdef'}},
     }, {draw: false});
 
-    expect(cgv.backbone.color.rgbaString).toBe(rgba('#223344'));
-    expect(cgv.theme.definition.backbone.color).toBe(rgba('#223344'));
+    expect(cgv.backbone.color.rgbaString).toBe(rgba(Themes.classic.backbone.color));
+    expect(cgv.theme.definition.backbone.color).toBe(Themes.classic.backbone.color);
     expect(cgv.theme.definition).toEqual(expect.objectContaining(
       Object.fromEntries([
         'settings',
@@ -643,9 +642,8 @@ describe('ThemePlugin', () => {
     ));
 
     cgv.theme.setMode('dark', {draw: false});
-    expect(cgv.backbone.color.rgbaString).not.toBe(rgba('#223344'));
     cgv.theme.setMode('light', {draw: false});
-    expect(cgv.backbone.color.rgbaString).toBe(rgba('#223344'));
+    expect(cgv.backbone.color.rgbaString).toBe(rgba(Themes.classic.backbone.color));
   });
 
   test('registers and applies an identified custom theme', () => {
@@ -739,9 +737,13 @@ describe('ThemePlugin', () => {
     expect(loadedViewer.settings.backgroundColor.rgbaString).toBe(rgba('#fff4cc'));
     expect(loadedViewer.legend.items('CDS').swatchColor.rgbaString).toBe(rgba('#ff00ff'));
     expect(loadedViewer.theme.overrides.legendItems.cds).toEqual({
-      color: rgba('#222222'),
+      color: rgba('#ff00ff'),
       authoredMode: 'light',
     });
+    loadedViewer.theme.setMode('dark', {draw: false});
+    loadedViewer.theme.setMode('light', {draw: false});
+    expect(loadedViewer.legend.items('CDS').swatchColor.rgbaString).toBe(rgba('#ff00ff'));
+    expect(loadedViewer.settings.backgroundColor.rgbaString).toBe(rgba('#fff4cc'));
   });
 
   test('loads legacy JSON without assigning a theme', () => {
@@ -773,38 +775,23 @@ describe('ThemePlugin', () => {
     })[0];
 
     expect(item.swatchColor.rgbaString).toBe(rgba('#abcdef'));
-    expect(caption.backgroundColor.rgbaString).toBe(rgba('rgba(16,32,48,0.35)'));
+    expect(caption.backgroundColor.rgbaString).toBe(rgba('rgba(1,2,3,0.35)'));
     expect(caption.fontColor.rgbaString).toBe(rgba('#ffffff'));
 
-    expect(cgv.theme.restore({draw: false})).toBe(true);
-    expect(item.swatchColor.rgbaString).toBe(rgba('black'));
-    expect(caption.backgroundColor.rgbaString).toBe(rgba('rgba(1,2,3,0.35)'));
+
   });
 
-  test('restores colors captured before the first theme application', () => {
-    const item = cgv.legend.addItems({
-      name: 'CDS',
-      swatchColor: '#123123',
-      fontColor: '#456456',
-    })[0];
-    const originalBackground = cgv.settings.backgroundColor.rgbaString;
-    const originalSwatch = item.swatchColor.rgbaString;
-    const originalFont = item.fontColor.rgbaString;
+  test('reapplying the preset resets custom colors without a restore lifecycle', () => {
+    cgv.theme.apply('modern', {draw: false, mode: 'dark'});
+    const item = cgv.legend.addItems({name: 'CDS'})[0];
+    item.update({swatchColor: '#ffa500'});
+    cgv.backbone.update({color: '#abcdef'});
+    expect(cgv.theme.customized).toBe(true);
 
-    cgv.theme.apply('vibrant', {draw: false});
-    expect(cgv.theme.restore({draw: false})).toBe(true);
-
-    expect(cgv.settings.backgroundColor.rgbaString).toBe(originalBackground);
-    expect(item.swatchColor.rgbaString).toBe(originalSwatch);
-    expect(item.fontColor.rgbaString).toBe(originalFont);
-    expect(cgv.theme.current).toBe(Themes.classic);
-    expect(cgv.theme.currentId).toBe('classic');
-    expect(cgv.theme.currentMode).toBe('native');
-    expect(cgv.theme.overrides.legendItems.cds).toEqual({
-      color: originalSwatch,
-      authoredMode: 'light',
-    });
-    expect(cgv.theme.restore({draw: false})).toBe(false);
+    cgv.theme.apply('modern', {draw: false});
+    expect(cgv.theme.customized).toBe(false);
+    expect(cgv.theme.currentMode).toBe('dark');
+    expect(cgv.backbone.color.rgbaString).toBe(rgba(themeForMode(Themes.modern, 'dark').backbone.color));
   });
 
   test('redraws by default and can skip drawing', () => {

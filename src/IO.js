@@ -237,6 +237,7 @@ class IO {
     // Slot Dividers
     // viewer.slotDivider = new Divider(viewer, settings.dividers.slot);
     viewer._dividers = new Dividers(viewer, data.dividers);
+    // CenterLine is viewer state and is not saved or loaded with map JSON.
     // Highlighter
     // NOTE: The only option we kinda support (in toJSON) is 'visible' but 
     // it's more of a manual override thing. Let's skip this for now.
