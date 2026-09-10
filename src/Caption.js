@@ -73,6 +73,9 @@ class Caption extends CGObject {
     super(viewer, options, meta);
     this.viewer = viewer;
     this._name = utils.defaultFor(options.name, '');
+    // Preserve creation-time color choices when an active theme supplies defaults.
+    this._explicitColors = ['backgroundColor', 'fontColor']
+      .filter((key) => options[key] !== undefined);
     this.backgroundColor = options.backgroundColor;
     // this.backgroundColor = 'black';
     this.fontColor = utils.defaultFor(options.fontColor, 'black');
@@ -461,5 +464,4 @@ class Caption extends CGObject {
 }
 
 export default Caption;
-
 

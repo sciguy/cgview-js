@@ -1161,7 +1161,7 @@ class Sequence extends CGObject {
   toJSON(options = {}) {
     const json = {
       font: this.font.string,
-      color: this.color.rgbString,
+      color: this.color.rgbaString,
       contigs: this._contigs.map( c => c.toJSON(options) )
     };
     // Optionally add default values

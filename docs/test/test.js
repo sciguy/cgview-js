@@ -248,6 +248,7 @@ const customThemeButton = themeButtonsContainer.querySelector('[data-theme-id="c
 const themeModeRadios = Array.from(document.querySelectorAll('[name="theme-mode"]'));
 
 function modeDisplayName(mode) {
+  if (mode === 'default') return 'Theme default';
   return `${mode.charAt(0).toUpperCase()}${mode.slice(1)}`;
 }
 
@@ -293,7 +294,7 @@ function createThemeSwatch(color, label) {
 }
 
 function selectedThemeMode() {
-  return themeModeRadios.find((radio) => radio.checked)?.value || 'native';
+  return themeModeRadios.find((radio) => radio.checked)?.value || 'default';
 }
 
 function testTheme(id) {
@@ -342,7 +343,6 @@ Object.values(CGView.Themes).forEach((theme) => {
 renderThemeButton(customThemeButton, customTestTheme);
 
 const themeButtons = Array.from(document.querySelectorAll('[data-theme-id]'));
-const originalThemeButton = document.getElementById('theme-original');
 const themeStatus = document.getElementById('theme-status');
 const themeDefinition = document.getElementById('theme-definition');
 const themeDefinitionJSON = document.getElementById('theme-definition-json');
@@ -379,14 +379,12 @@ function updateThemeControls(
   themeButtons.forEach((button) => {
     button.classList.toggle('active', button.dataset.themeId === themeId);
   });
-  originalThemeButton.classList.toggle('active', !themeApplied);
-  originalThemeButton.disabled = !cgv.theme.canRestore;
   const activeButton = themeButtons.find((button) => button.dataset.themeId === themeId);
   const activeName = activeButton?.querySelector('.theme-name')?.textContent;
   const status = activeButton
     ? `${activeName} theme applied (${modeDisplayName(mode)} mode)`
-    : themeApplied ? `Custom theme applied (${modeDisplayName(mode)} mode)` : 'Original map colors';
-  themeStatus.textContent = cgv.theme.customized ? `${status} • Customized` : status;
+    : themeApplied ? `Custom theme applied (${modeDisplayName(mode)} mode)` : 'No theme applied';
+  themeStatus.textContent = cgv.theme.customized ? `${status} • Modified` : status;
   renderThemeDefinition();
 }
 
@@ -419,10 +417,6 @@ themeModeRadios.forEach((radio) => {
       updateThemeControls(undefined, false, radio.value);
     }
   });
-});
-
-originalThemeButton.addEventListener('click', () => {
-  cgv.theme.restore();
 });
 
 themeStatus.addEventListener('click', () => {
