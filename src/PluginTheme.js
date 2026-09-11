@@ -436,7 +436,7 @@ const colorblindPalette = [
 
 // Adapted from the MIT-licensed Genome Artistry color schemes by Paul Stothard:
 // https://github.com/paulstothard/genome-artistry
-const genomeArtistryThemeSpecs = {
+const prokseeThemeSpecs = {
   arctic: {
     label: 'Arctic',
     mode: 'light',
@@ -739,9 +739,9 @@ const genomeArtistryThemeSpecs = {
   },
 };
 
-const genomeArtistryThemes = Object.entries(genomeArtistryThemeSpecs)
+const prokseeThemes = Object.entries(prokseeThemeSpecs)
   .reduce((themes, [id, scheme]) => {
-    // Genome Artistry ramps run from low to high identity. For categorical
+    // The source ramps run from low to high identity. For categorical
     // legend items, reserve a curated defining color for CDS, then retain the
     // complementary highlight and high-contrast ramp for the remaining names.
     const palette = [
@@ -752,7 +752,7 @@ const genomeArtistryThemes = Object.entries(genomeArtistryThemeSpecs)
     themes[id] = createTheme({
       id,
       name: scheme.label,
-      description: `Inspired by Genome Artistry's ${scheme.label} color scheme.`,
+      description: `${scheme.label} theme from the Proksee Theme set.`,
       mode: scheme.mode,
       backgroundColor: scheme.background,
       panelColor: scheme.panel,
@@ -834,7 +834,7 @@ export const Themes = {
     backboneAlternateColor: '#bbbbbb',
     palette: colorblindPalette,
   }),
-  ...genomeArtistryThemes,
+  ...prokseeThemes,
 };
 
 const appearanceModes = ['light', 'dark'];
@@ -1039,8 +1039,8 @@ const sameColor = (first, second) => (
  * default, so themed colors are included in JSON, SVG, and image exports.
  *
  * Built-in themes include `classic`, `modern`, `vibrant`, and `colorblind`, plus
- * 25 themes adapted from
- * [Genome Artistry](https://github.com/paulstothard/genome-artistry):
+ * 25 additional themes from the
+ * Proksee Theme set:
  * `arctic`, `aurora`, `bioluminescence`, `blueprint`, `botanical`, `copper`,
  * `crystal`, `daylight`,
  * `deep_crimson`, `deep_ocean`, `forest`, `glacier`, `heatwave`, `infrared`,

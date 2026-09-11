@@ -27,7 +27,7 @@ const contrastRatio = (first, second) => {
   return (luminances[0] + 0.05) / (luminances[1] + 0.05);
 };
 
-const genomeArtistryThemeNames = [
+const prokseeThemeNames = [
   'arctic',
   'aurora',
   'bioluminescence',
@@ -100,13 +100,13 @@ describe('ThemePlugin', () => {
     expect(JSON.stringify(themeJSON)).not.toContain('Unused');
   });
 
-  test('includes and applies all Genome Artistry themes', () => {
+  test('includes and applies the Proksee Theme set', () => {
     expect(Object.keys(Themes)).toEqual([
       'classic',
       'modern',
       'vibrant',
       'colorblind',
-      ...genomeArtistryThemeNames,
+      ...prokseeThemeNames,
     ]);
     Object.entries(Themes).forEach(([id, theme]) => {
       expect(theme.id).toBe(id);
@@ -135,11 +135,11 @@ describe('ThemePlugin', () => {
     ]);
 
     const cds = cgv.legend.addItems({name: 'CDS'})[0];
-    genomeArtistryThemeNames.forEach((id) => {
+    prokseeThemeNames.forEach((id) => {
       const theme = Themes[id];
       cgv.theme.apply(id, {draw: false});
 
-      expect(theme.description).toMatch(/Genome Artistry/);
+      expect(theme.description).toMatch(/Proksee Theme set/);
       expect(cgv.settings.backgroundColor.rgbaString).toBe(rgba(theme.settings.backgroundColor));
       expect(theme.legendItems.colors.cds).toBe(theme.legendItems.palette[0]);
       expect(theme.legendItems.colors.cds).not.toBe(theme.backbone.color);
@@ -147,10 +147,10 @@ describe('ThemePlugin', () => {
     });
   });
 
-  test('adapts Genome Artistry themes to opposite light and dark modes', () => {
+  test('adapts the Proksee Theme set to opposite light and dark modes', () => {
     const modes = ['light', 'dark'];
 
-    genomeArtistryThemeNames.forEach((id) => {
+    prokseeThemeNames.forEach((id) => {
       const source = Themes[id];
       modes.forEach((mode) => {
         const theme = themeForMode(source, mode);
