@@ -27,8 +27,7 @@
     <script src="../scripts/d3.min.js"></script>
     <script src="../scripts/svgcanvas.iife.js"></script>
     <!-- CGView -->
-    <!-- <script src='../dist/cgview.min.js'></script> -->
-    <script src='../dist/cgview.js?v=theme-track-sizing'></script>
+    <script src='../dist/cgview.min.js?v=amino-glyph-centering-base-size'></script>
 
     <link rel="stylesheet" href="../dist/cgview.css" />
     <link rel="stylesheet" href="../styles/controls.css" />
@@ -38,7 +37,7 @@
 
     <!-- Dev Page -->
     <script src='performance.js'></script>
-    <link rel="stylesheet" href="test.css?v=theme-track-sizing-sections" />
+    <link rel="stylesheet" href="test.css?v=theme-translation-testing" />
     <!-- Test Map Data -->
     <script src='maps.js'></script>
 
@@ -137,6 +136,7 @@
             <div>
               <div><label><input id='option-show-plots' type='checkbox' /> Plots</label></div>
               <div><label><input id='option-show-sequence' type='checkbox' /> Sequence</label></div>
+              <div><label><input id='option-show-translation' type='checkbox' aria-controls='translation-testing' /> Translation</label></div>
               <div><label><input id='option-show-themes' type='checkbox' /> Themes</label></div>
               <div><label><input id='option-show-labels' type='checkbox' /> Labels Testing</label></div>
               <div><label><input id='option-show-ruler' type='checkbox' /> Ruler Testing</label></div>
@@ -180,6 +180,22 @@
           </fieldset>
           <hr />
         </div>
+        <section id='translation-testing' class='section-translation' aria-labelledby='translation-testing-heading' hidden>
+          <div class='test-heading' id='translation-testing-heading'>Translation Testing</div>
+          <div class='translation-options'>
+            <label><input id='translation-visible' type='checkbox' /> Six-frame translation</label>
+            <label><input id='translation-highlight-starts' type='checkbox' /> Highlight start codons</label>
+            <label><input id='translation-highlight-stops' type='checkbox' /> Highlight stop codons</label>
+            <label for='translation-genetic-code'>Genetic code</label>
+            <select id='translation-genetic-code' class='form-select form-select-sm'></select>
+            <div class='translation-colors'>
+              <label for='translation-start-color'>Start fill <input id='translation-start-color' type='color' /></label>
+              <label for='translation-stop-color'>Stop fill <input id='translation-stop-color' type='color' /></label>
+            </div>
+          </div>
+          <p class='translation-help'>Zoom in to see all six reading frames. Requires a map with sequence data.</p>
+          <hr />
+        </section>
         <div class='section-themes'>
           <div class='test-heading'>Theme Testing</div>
           <div class='theme-mode-options' role='radiogroup' aria-label='Theme mode'>
@@ -320,7 +336,7 @@
     <!-- Bootstrap JavaScript -->
     <script src="../scripts/bootstrap.min.js"></script>
 
-    <script src='test.js?v=theme-track-sizing-sections'></script>
+    <script src='test.js?v=theme-translation-testing'></script>
     <script src='track-sizing.js?v=3'></script>
     <script src='../scripts/controls.js'></script>
 
