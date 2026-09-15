@@ -2268,9 +2268,9 @@
 
                         <li data-name="Sequence#_baseRowCenterOffset"><a href="Sequence.html#_baseRowCenterOffset">_baseRowCenterOffset</a></li>
 
-                        <li data-name="Sequence#baseColorMode"><a href="Sequence.html#baseColorMode">baseColorMode</a></li>
-
                         <li data-name="Sequence#baseColors"><a href="Sequence.html#baseColors">baseColors</a></li>
+
+                        <li data-name="Sequence#baseDisplayMode"><a href="Sequence.html#baseDisplayMode">baseDisplayMode</a></li>
 
                         <li data-name="Sequence#baseTextOrientation"><a href="Sequence.html#baseTextOrientation">baseTextOrientation</a></li>
 
@@ -2311,7 +2311,7 @@
                     <h3 class="subtitle">Methods</h3>
                     <ul class="methods">
 
-                        <li data-name="Sequence#_singleBaseCellStyle"><a href="Sequence.html#_singleBaseCellStyle">_singleBaseCellStyle</a></li>
+                        <li data-name="Sequence#_uniformBaseCellStyle"><a href="Sequence.html#_uniformBaseCellStyle">_uniformBaseCellStyle</a></li>
 
                         <li data-name="Sequence#addContigs"><a href="Sequence.html#addContigs">addContigs</a></li>
 
@@ -2435,17 +2435,9 @@
 
                         <li data-name="SequenceTranslation#sequence"><a href="SequenceTranslation.html#sequence">sequence</a></li>
 
-                        <li data-name="SequenceTranslation#startBorderColor"><a href="SequenceTranslation.html#startBorderColor">startBorderColor</a></li>
-
                         <li data-name="SequenceTranslation#startColor"><a href="SequenceTranslation.html#startColor">startColor</a></li>
 
-                        <li data-name="SequenceTranslation#startTextColor"><a href="SequenceTranslation.html#startTextColor">startTextColor</a></li>
-
-                        <li data-name="SequenceTranslation#stopBorderColor"><a href="SequenceTranslation.html#stopBorderColor">stopBorderColor</a></li>
-
                         <li data-name="SequenceTranslation#stopColor"><a href="SequenceTranslation.html#stopColor">stopColor</a></li>
-
-                        <li data-name="SequenceTranslation#stopTextColor"><a href="SequenceTranslation.html#stopTextColor">stopTextColor</a></li>
 
                         <li data-name="SequenceTranslation#viewer"><a href="SequenceTranslation.html#viewer">viewer</a></li>
 
@@ -3049,10 +3041,12 @@ custom colors. Caption overrides use positions in the saved captions array.
 Sequence palette changes are stored under
 <code>theme.overrides.sequence.baseColors</code>. Rendered component colors remain in
 their normal JSON sections and are authoritative when loading. Differences
-from the saved theme state are retained as custom colors. Legacy maps
-without a <code>theme</code> section remain unassociated with a theme unless they opt
-into theme-dependent behavior. Center-line settings and color edits stay
-with the viewer and are not saved or restored with map JSON.</p>
+from the saved theme state are retained as custom colors. With the default
+<code>coloredBoxes</code> display, maps without a <code>theme</code> section associate with Classic
+while preserving their existing colors. Maps using <code>uniformBoxes</code> or
+<code>lettersOnly</code> remain unassociated unless they supply or edit a base palette.
+Center-line settings and color edits stay with the viewer and are not saved
+or restored with map JSON.</p>
 <p>Semantic legend names are matched case-insensitively after normalizing
 separators and duplicate suffixes, so a <code>cds</code> theme entry also matches names
 such as <code>CDS-2</code>. Map-specific overrides instead use the full
@@ -3080,7 +3074,7 @@ replacement and expanded with contrasting HCL colors when necessary.</p></div>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1145">line 1145</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1147">line 1147</a>
         </div>
 
     </div>
@@ -3608,7 +3602,7 @@ cgv.theme.apply('ocean');</p></code></pre>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1312">line 1312</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1314">line 1314</a>
         </div>
 
     </div>
@@ -3921,7 +3915,7 @@ palette: ['#0a9396', '#ca6702']
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1411">line 1411</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1413">line 1413</a>
         </div>
 
     </div>
@@ -3992,7 +3986,7 @@ palette: ['#0a9396', '#ca6702']
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1262">line 1262</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1264">line 1264</a>
         </div>
 
     </div>
@@ -4274,7 +4268,7 @@ cgv.theme.apply('ocean');</p></code></pre>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1349">line 1349</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1351">line 1351</a>
         </div>
 
     </div>
@@ -4557,7 +4551,7 @@ definition or clearing map-specific overrides.</p>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1383">line 1383</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1385">line 1385</a>
         </div>
 
     </div>
@@ -4667,7 +4661,7 @@ unassociated legacy map.</td>
 
 
         <footer>
-           <!--  Documentation generated by <a target="_blank" href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.4</a> on Tue Sep 15 2026 15:09:36 GMT+0000 (Coordinated Universal Time) -->
+           <!--  Documentation generated by <a target="_blank" href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.4</a> on Tue Sep 15 2026 19:23:53 GMT+0000 (Coordinated Universal Time) -->
            Documentation generated by <a target="_blank" href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.4</a>. See <a href='index.html'>API Home</a> for documentation generation date.
         </footer>
     </div>

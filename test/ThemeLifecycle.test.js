@@ -309,8 +309,8 @@ describe('Theme lifecycle', () => {
     expect(cgv.dividers.slot.color.rgbaString).toBe(rgba('#112233'));
   });
 
-  test('sequence palette editing can opt a legacy map into theming', () => {
-    cgv.io.loadJSON({cgview: {version: '1.9.0', sequence: {length: 1000}}});
+  test('sequence palette editing can opt a uniform-box map into theming', () => {
+    cgv.io.loadJSON({cgview: {version: '1.9.0', sequence: {length: 1000, baseDisplayMode: 'uniformBoxes'}}});
     expect(cgv.theme.current).toBeUndefined();
     cgv.sequence.update({baseColors: {onDark: {A: '#abcdef'}}});
     expect(cgv.sequence.baseColors.onDark.A).toBe('#abcdef');

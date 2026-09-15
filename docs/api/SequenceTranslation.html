@@ -2268,9 +2268,9 @@
 
                         <li data-name="Sequence#_baseRowCenterOffset"><a href="Sequence.html#_baseRowCenterOffset">_baseRowCenterOffset</a></li>
 
-                        <li data-name="Sequence#baseColorMode"><a href="Sequence.html#baseColorMode">baseColorMode</a></li>
-
                         <li data-name="Sequence#baseColors"><a href="Sequence.html#baseColors">baseColors</a></li>
+
+                        <li data-name="Sequence#baseDisplayMode"><a href="Sequence.html#baseDisplayMode">baseDisplayMode</a></li>
 
                         <li data-name="Sequence#baseTextOrientation"><a href="Sequence.html#baseTextOrientation">baseTextOrientation</a></li>
 
@@ -2311,7 +2311,7 @@
                     <h3 class="subtitle">Methods</h3>
                     <ul class="methods">
 
-                        <li data-name="Sequence#_singleBaseCellStyle"><a href="Sequence.html#_singleBaseCellStyle">_singleBaseCellStyle</a></li>
+                        <li data-name="Sequence#_uniformBaseCellStyle"><a href="Sequence.html#_uniformBaseCellStyle">_uniformBaseCellStyle</a></li>
 
                         <li data-name="Sequence#addContigs"><a href="Sequence.html#addContigs">addContigs</a></li>
 
@@ -2435,17 +2435,9 @@
 
                         <li data-name="SequenceTranslation#sequence"><a href="SequenceTranslation.html#sequence">sequence</a></li>
 
-                        <li data-name="SequenceTranslation#startBorderColor"><a href="SequenceTranslation.html#startBorderColor">startBorderColor</a></li>
-
                         <li data-name="SequenceTranslation#startColor"><a href="SequenceTranslation.html#startColor">startColor</a></li>
 
-                        <li data-name="SequenceTranslation#startTextColor"><a href="SequenceTranslation.html#startTextColor">startTextColor</a></li>
-
-                        <li data-name="SequenceTranslation#stopBorderColor"><a href="SequenceTranslation.html#stopBorderColor">stopBorderColor</a></li>
-
                         <li data-name="SequenceTranslation#stopColor"><a href="SequenceTranslation.html#stopColor">stopColor</a></li>
-
-                        <li data-name="SequenceTranslation#stopTextColor"><a href="SequenceTranslation.html#stopTextColor">stopTextColor</a></li>
 
                         <li data-name="SequenceTranslation#viewer"><a href="SequenceTranslation.html#viewer">viewer</a></li>
 
@@ -3033,7 +3025,7 @@ and opacity increase smoothly with zoom rather than switching on at a cutoff.</p
 <tr>
 <td><a href="#color">color</a></td>
 <td>String</td>
-<td>Amino-acid text color [Default: 'black']</td>
+<td>Text color for all amino acids, including starts and stops [Default: 'black']</td>
 </tr>
 <tr>
 <td><a href="#backgroundColor">backgroundColor</a></td>
@@ -3043,37 +3035,17 @@ and opacity increase smoothly with zoom rather than switching on at a cutoff.</p
 <tr>
 <td><a href="#borderColor">borderColor</a></td>
 <td>String</td>
-<td>Normal codon border color</td>
+<td>Border color for all codon boxes, including starts and stops</td>
 </tr>
 <tr>
 <td><a href="#startColor">startColor</a></td>
 <td>String</td>
-<td>Start-codon background color</td>
-</tr>
-<tr>
-<td><a href="#startBorderColor">startBorderColor</a></td>
-<td>String</td>
-<td>Start-codon border color</td>
-</tr>
-<tr>
-<td><a href="#startTextColor">startTextColor</a></td>
-<td>String</td>
-<td>Start-codon amino-acid color</td>
+<td>Start-codon background color [Default: '#00c80e']</td>
 </tr>
 <tr>
 <td><a href="#stopColor">stopColor</a></td>
 <td>String</td>
-<td>Stop-codon background color</td>
-</tr>
-<tr>
-<td><a href="#stopBorderColor">stopBorderColor</a></td>
-<td>String</td>
-<td>Stop-codon border color</td>
-</tr>
-<tr>
-<td><a href="#stopTextColor">stopTextColor</a></td>
-<td>String</td>
-<td>Stop-codon amino-acid color</td>
+<td>Stop-codon background color [Default: '#e34444']</td>
 </tr>
 <tr>
 <td><a href="#highlightStartCodons">highlightStartCodons</a></td>
@@ -3098,7 +3070,7 @@ and opacity increase smoothly with zoom rather than switching on at a cutoff.</p
 <tr>
 <td><a href="CGObject.html#visible">visible</a></td>
 <td>Boolean</td>
-<td>Show six-frame translations at sufficient zoom [Default: false]</td>
+<td>Show six-frame translations at sufficient zoom [Default: true]</td>
 </tr>
 </tbody>
 </table></div>
@@ -3120,7 +3092,7 @@ and opacity increase smoothly with zoom rather than switching on at a cutoff.</p
 
 
         <div class="tag-source">
-            <a href="SequenceTranslation.js.html">SequenceTranslation.js</a>, <a href="SequenceTranslation.js.html#line93">line 93</a>
+            <a href="SequenceTranslation.js.html">SequenceTranslation.js</a>, <a href="SequenceTranslation.js.html#line89">line 89</a>
         </div>
 
     </div>
@@ -3219,7 +3191,7 @@ cgv.draw();</p></code></pre>
 <dd>
 
     <div class="description">
-        <p>Box fill for ordinary codons.</p>
+        <p>Fill for ordinary codon boxes.</p>
     </div>
 
 
@@ -3264,7 +3236,7 @@ cgv.draw();</p></code></pre>
 <dd>
 
     <div class="description">
-        <p>Box border for ordinary codons.</p>
+        <p>Shared border color for all codon boxes.</p>
     </div>
 
 
@@ -3354,7 +3326,7 @@ cgv.draw();</p></code></pre>
 <dd>
 
     <div class="description">
-        <p>Text color for ordinary amino acids.</p>
+        <p>Shared text color for all amino acids, including starts and stops.</p>
     </div>
 
 
@@ -3445,7 +3417,7 @@ translation lane, and between the final lane and backbone edge.</p>
 <dd>
 
     <div class="description">
-        <p>Amino-acid font. Accepts a font string or Font when setting.</p>
+        <p>Amino-acid font.</p>
     </div>
 
 
@@ -3580,7 +3552,7 @@ translation lane, and between the final lane and backbone edge.</p>
 <dd>
 
     <div class="description">
-        <p>Apply start-codon fill, border, and text colors.</p>
+        <p>Highlight starts defined by the active genetic code.</p>
     </div>
 
 
@@ -3625,7 +3597,7 @@ translation lane, and between the final lane and backbone edge.</p>
 <dd>
 
     <div class="description">
-        <p>Apply stop-codon fill, border, and text colors.</p>
+        <p>Highlight stops defined by the active genetic code.</p>
     </div>
 
 
@@ -3842,51 +3814,6 @@ translation lane, and between the final lane and backbone edge.</p>
 
 <dt>
     <div class="nameContainer">
-        <h4 class="name" id="startBorderColor">startBorderColor<span class="type-signature type color"><a href="Color.html">Color</a></span> </h4>
-    </div>
-
-
-</dt>
-<dd>
-
-    <div class="description">
-        <p>Box border for highlighted start codons.</p>
-    </div>
-
-
-
-<dl class="details">
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-</dl>
-
-
-
-</dd>
-
-
-
-<dt>
-    <div class="nameContainer">
         <h4 class="name" id="startColor">startColor<span class="type-signature type color"><a href="Color.html">Color</a></span> </h4>
     </div>
 
@@ -3895,97 +3822,7 @@ translation lane, and between the final lane and backbone edge.</p>
 <dd>
 
     <div class="description">
-        <p>Box fill for highlighted start codons.</p>
-    </div>
-
-
-
-<dl class="details">
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-</dl>
-
-
-
-</dd>
-
-
-
-<dt>
-    <div class="nameContainer">
-        <h4 class="name" id="startTextColor">startTextColor<span class="type-signature type color"><a href="Color.html">Color</a></span> </h4>
-    </div>
-
-
-</dt>
-<dd>
-
-    <div class="description">
-        <p>Amino-acid text color for highlighted start codons.</p>
-    </div>
-
-
-
-<dl class="details">
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-</dl>
-
-
-
-</dd>
-
-
-
-<dt>
-    <div class="nameContainer">
-        <h4 class="name" id="stopBorderColor">stopBorderColor<span class="type-signature type color"><a href="Color.html">Color</a></span> </h4>
-    </div>
-
-
-</dt>
-<dd>
-
-    <div class="description">
-        <p>Box border for highlighted stop codons.</p>
+        <p>Fill for highlighted start codons.</p>
     </div>
 
 
@@ -4030,52 +3867,7 @@ translation lane, and between the final lane and backbone edge.</p>
 <dd>
 
     <div class="description">
-        <p>Box fill for highlighted stop codons.</p>
-    </div>
-
-
-
-<dl class="details">
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-</dl>
-
-
-
-</dd>
-
-
-
-<dt>
-    <div class="nameContainer">
-        <h4 class="name" id="stopTextColor">stopTextColor<span class="type-signature type color"><a href="Color.html">Color</a></span> </h4>
-    </div>
-
-
-</dt>
-<dd>
-
-    <div class="description">
-        <p>Asterisk text color for highlighted stop codons.</p>
+        <p>Fill for highlighted stop codons.</p>
     </div>
 
 
@@ -4215,7 +4007,7 @@ translation lane, and between the final lane and backbone edge.</p>
 
 
         <div class="tag-source">
-            <a href="SequenceTranslation.js.html">SequenceTranslation.js</a>, <a href="SequenceTranslation.js.html#line602">line 602</a>
+            <a href="SequenceTranslation.js.html">SequenceTranslation.js</a>, <a href="SequenceTranslation.js.html#line561">line 561</a>
         </div>
 
     </div>
@@ -4286,7 +4078,7 @@ translation lane, and between the final lane and backbone edge.</p>
 
 
         <div class="tag-source">
-            <a href="SequenceTranslation.js.html">SequenceTranslation.js</a>, <a href="SequenceTranslation.js.html#line597">line 597</a>
+            <a href="SequenceTranslation.js.html">SequenceTranslation.js</a>, <a href="SequenceTranslation.js.html#line556">line 556</a>
         </div>
 
     </div>
@@ -4976,7 +4768,7 @@ translation lane, and between the final lane and backbone edge.</p>
 
 
         <div class="tag-source">
-            <a href="SequenceTranslation.js.html">SequenceTranslation.js</a>, <a href="SequenceTranslation.js.html#line742">line 742</a>
+            <a href="SequenceTranslation.js.html">SequenceTranslation.js</a>, <a href="SequenceTranslation.js.html#line696">line 696</a>
         </div>
 
     </div>
@@ -5268,7 +5060,7 @@ event. Call viewer.draw() to paint the changes.</p>
 
 
         <footer>
-           <!--  Documentation generated by <a target="_blank" href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.4</a> on Tue Sep 15 2026 15:09:36 GMT+0000 (Coordinated Universal Time) -->
+           <!--  Documentation generated by <a target="_blank" href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.4</a> on Tue Sep 15 2026 19:23:53 GMT+0000 (Coordinated Universal Time) -->
            Documentation generated by <a target="_blank" href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.4</a>. See <a href='index.html'>API Home</a> for documentation generation date.
         </footer>
     </div>
