@@ -32,6 +32,7 @@ const showTrackLabels = true;
 const showPlotsSettings = false;
 const showSequenceTest = false;
 const showThemesTest = false;
+const showTranslationTest = true;
 const showTrackSizingTest = false;
 const showPerformanceTest = false;
 const showLabelsTest = false;
@@ -117,6 +118,9 @@ sequenceCheckbox.checked = showSequenceTest;
 const themesCheckbox = document.getElementById('option-show-themes');
 themesCheckbox.checked = showThemesTest;
 
+// Toggle Translation Testing
+const translationCheckbox = document.getElementById('option-show-translation');
+translationCheckbox.checked = showTranslationTest;
 // Plot rendering experiment
 const plotRendererSelect = document.getElementById('plot-renderer');
 const plotOutlineCheckbox = document.getElementById('plot-outline');
@@ -178,11 +182,6 @@ baseColorModeSelect.addEventListener('change', (e) => {
   cgv.sequence.update({baseColorMode: e.target.value});
   cgv.draw();
 });
-cgv.on('sequence-update.sequence-testing', () => {
-  if (!cgv.loading) {
-    syncSequenceControls();
-  }
-});
 baseTextOrientationRadios.forEach((radio) => {
   radio.addEventListener('change', (e) => {
     if (e.target.checked) {
@@ -191,7 +190,83 @@ baseTextOrientationRadios.forEach((radio) => {
     }
   });
 });
+cgv.on('sequence-update.sequence-testing', () => {
+  if (!cgv.loading) {
+    syncSequenceControls();
+  }
+});
 syncSequenceControls();
+// Translation detail
+const translationVisibleCheckbox = document.getElementById('translation-visible');
+const translationStartsCheckbox = document.getElementById('translation-highlight-starts');
+const translationStopsCheckbox = document.getElementById('translation-highlight-stops');
+const translationGeneticCodeSelect = document.getElementById('translation-genetic-code');
+const translationStartColorInput = document.getElementById('translation-start-color');
+const translationStopColorInput = document.getElementById('translation-stop-color');
+for (const [id, name] of Object.entries(cgv.codonTables.names())) {
+  translationGeneticCodeSelect.add(new Option(`${id}: ${name}`, id));
+}
+
+function syncTranslationControls() {
+  const translation = cgv.sequence.translation;
+  translationVisibleCheckbox.checked = translation.visible;
+  translationStartsCheckbox.checked = translation.highlightStartCodons;
+  translationStopsCheckbox.checked = translation.highlightStopCodons;
+  translationGeneticCodeSelect.value = String(cgv.geneticCode);
+  translationStartColorInput.value = `#${translation.startColor.hex}`;
+  translationStopColorInput.value = `#${translation.stopColor.hex}`;
+}
+
+// Avoid redrawing overview maps for changes that cannot affect visible detail.
+function updateTranslation(attributes) {
+  const translation = cgv.sequence.translation;
+  const pixelsPerBp = cgv.backbone.pixelsPerBp();
+  const wasDrawn = translation.scaleFactor(pixelsPerBp) > 0;
+  translation.update(attributes);
+  if (wasDrawn || translation.scaleFactor(pixelsPerBp) > 0) {
+    cgv.draw();
+  }
+}
+
+translationVisibleCheckbox.addEventListener('change', (e) => {
+  updateTranslation({visible: e.target.checked});
+});
+translationStartsCheckbox.addEventListener('change', (e) => {
+  updateTranslation({highlightStartCodons: e.target.checked});
+});
+translationStopsCheckbox.addEventListener('change', (e) => {
+  updateTranslation({highlightStopCodons: e.target.checked});
+});
+translationStartColorInput.addEventListener('input', (e) => {
+  updateTranslation({startColor: e.target.value});
+});
+translationStopColorInput.addEventListener('input', (e) => {
+  updateTranslation({stopColor: e.target.value});
+});
+translationGeneticCodeSelect.addEventListener('change', (e) => {
+  cgv.settings.update({geneticCode: Number(e.target.value)});
+  if (cgv.sequence.translation.scaleFactor(cgv.backbone.pixelsPerBp()) > 0) {
+    cgv.draw();
+  }
+});
+cgv.on('sequence-translation-update.translation-testing', () => {
+  if (!cgv.loading) { syncTranslationControls(); }
+});
+cgv.on('settings-update.translation-testing', () => {
+  if (!cgv.loading) { syncTranslationControls(); }
+});
+cgv.on('cgv-json-load.translation-testing', (data) => {
+  // This event fires before replacement records are constructed.
+  queueMicrotask(() => {
+    // Enable translation for testing while respecting saved visibility choices.
+    if (data.sequence?.translation?.visible === undefined) {
+      updateTranslation({visible: true});
+    }
+    syncTranslationControls();
+  });
+});
+updateTranslation({visible: true});
+syncTranslationControls();
 // Toggle Track Sizing Test
 const trackSizingCheckbox = document.getElementById('option-show-track-sizing');
 trackSizingCheckbox.checked = showTrackSizingTest;
@@ -598,6 +673,7 @@ function loadMapJSON(json, name, mapLoad) {
   setTrackLabelsEnabled(trackLabelsCheckbox.checked);
   syncRulerLabelOptions();
   syncSequenceControls();
+  syncTranslationControls();
 
   // Default label placement
   cgv.annotation.labelPlacement = labelPlacement;
@@ -694,6 +770,7 @@ sequenceCheckbox.addEventListener('click', () => {
 themesCheckbox.addEventListener('click', () => {
   updatePageLayout();
 });
+translationCheckbox.addEventListener('click', updatePageLayout);
 trackSizingCheckbox.addEventListener('click', () => {
   updatePageLayout();
 });
@@ -717,6 +794,8 @@ function updatePageLayout() {
   // Themes
   const themesDiv = document.querySelector('.section-themes');
   themesDiv.style.display = themesCheckbox.checked ? 'block' : 'none';
+  // Translation
+  document.getElementById('translation-testing').hidden = !translationCheckbox.checked;
   // Track Sizing
   const trackSizingDiv = document.querySelector('.section-track-sizing');
   trackSizingDiv.style.display = trackSizingCheckbox.checked ? 'block' : 'none';
