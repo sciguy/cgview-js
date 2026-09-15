@@ -1079,10 +1079,12 @@ const sameColor = (first, second) => (
  * Sequence palette changes are stored under
  * `theme.overrides.sequence.baseColors`. Rendered component colors remain in
  * their normal JSON sections and are authoritative when loading. Differences
- * from the saved theme state are retained as custom colors. Legacy maps
- * without a `theme` section remain unassociated with a theme unless they opt
- * into theme-dependent behavior. Center-line settings and color edits stay
- * with the viewer and are not saved or restored with map JSON.
+ * from the saved theme state are retained as custom colors. With the default
+ * `coloredBoxes` display, maps without a `theme` section associate with Classic
+ * while preserving their existing colors. Maps using `uniformBoxes` or
+ * `lettersOnly` remain unassociated unless they supply or edit a base palette.
+ * Center-line settings and color edits stay with the viewer and are not saved
+ * or restored with map JSON.
  *
  * Semantic legend names are matched case-insensitively after normalizing
  * separators and duplicate suffixes, so a `cds` theme entry also matches names
@@ -1447,7 +1449,7 @@ export class ThemeManager {
   _loadTheme(data) {
     if (data === undefined) {
       if (
-        this.viewer.sequence.baseColorMode === 'byBase'
+        this.viewer.sequence.baseDisplayMode === 'coloredBoxes'
         || this.viewer.sequence._initialBaseColors
       ) {
         this._associateDefaultTheme();
@@ -1810,7 +1812,7 @@ export class ThemeManager {
     }
     const attributes = event?.attributes || {};
     if (!this._currentTheme && (
-      attributes.baseColorMode === 'byBase' || hasOwn(attributes, 'baseColors')
+      attributes.baseDisplayMode === 'coloredBoxes' || hasOwn(attributes, 'baseColors')
     )) {
       if (attributes.baseColors) {
         this._setSequenceBaseColorOverrides(attributes.baseColors);

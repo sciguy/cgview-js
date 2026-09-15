@@ -746,11 +746,11 @@ describe('ThemePlugin', () => {
     expect(loadedViewer.settings.backgroundColor.rgbaString).toBe(rgba('#fff4cc'));
   });
 
-  test('loads legacy JSON without assigning a theme', () => {
+  test('loads uniform-box JSON without assigning a theme', () => {
     cgv.io.loadJSON({
       cgview: {
         version: '1.9.0',
-        sequence: {length: 1000},
+        sequence: {length: 1000, baseDisplayMode: 'uniformBoxes'},
       },
     });
 
