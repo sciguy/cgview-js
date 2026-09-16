@@ -101,11 +101,16 @@ class Dividers {
   }
 
   /**
-   * If a dividier is provided, the other divider will be mirroed to the provide one.
-   * If no divider is provided, the dividers will no longer be mirrored.
+   * Link both dividers to the supplied divider, or separate them by copying the
+   * shared divider. Repeating the current state has no effect. Emits
+   * dividers-update after a change, with {dividers, mirrored}.
+   * @param {Divider} [divider] - Divider whose settings to retain when linking.
+   *   Omit to separate the track and slot dividers.
+   * @returns {void}
    * @private
    */
   mirrorDivider(divider) {
+    if (this.dividersMirrored === Boolean(divider)) { return; }
     if (divider) {
       // Mirror other divider to the one provided
       if (this.slot === divider) {
@@ -120,6 +125,10 @@ class Dividers {
       this.slot._name = 'slot';
     }
 
+    this.viewer.trigger('dividers-update', {
+      dividers: this,
+      mirrored: this.dividersMirrored,
+    });
   }
 
   /**
@@ -200,5 +209,4 @@ class Dividers {
 }
 
 export default Dividers;
-
 

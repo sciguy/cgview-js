@@ -1185,6 +1185,23 @@ export class ThemeManager {
     viewer.on(`captions-add.${pluginID}`, (captions) => {
       this._handleCaptionsAdded(captions);
     });
+    viewer.on(`dividers-update.${pluginID}`, ({mirrored}) => {
+      if (!this._currentTheme?.dividers || this.viewer.loading || this._suppressOverrideTracking) {
+        return;
+      }
+      // Capture edits and inherit the shared source before applying theme colors.
+      const modified = this._syncColorEdits();
+      // Linking retains the selected divider's color. Only separating dividers
+      // needs their distinct theme colors, followed by any custom overrides.
+      if (!mirrored) {
+        this._withInternalUpdates(() => {
+          this._applyDividers(this._currentTheme.dividers);
+          this._applyColorOverrides([viewer.dividers.track, viewer.dividers.slot]);
+          this._rememberColors();
+        });
+      }
+      if (modified) this._notifyTheme({modified: true});
+    });
     viewer.on(`captions-remove.${pluginID}`, () => {
       this._syncColorEdits();
       this._notifyTheme({modified: true});

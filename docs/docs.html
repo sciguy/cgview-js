@@ -232,6 +232,12 @@ Theme application and mode changes batch their updates and draw once. Pass
 `{draw: false}` to leave drawing to the caller, or combine them with other
 changes inside [batchUpdates()](api/Viewer.html#batchUpdates).
 
+Separating mirrored dividers immediately applies the theme's track and slot
+colors, while retaining custom color overrides. Linking them keeps the selected
+divider's current color and settings. Subsequent theme application and mode
+changes follow the theme's shared-divider color rule: the slot color takes
+precedence while mirrored, unless a custom color overrides it.
+
 ```js
 // Apply a preset in light mode.
 cgv.theme.apply('modern', {mode: 'light'});
@@ -512,6 +518,11 @@ Reorder       | *-moved    | Object { oldIndex, newIndex }
 - <sup>3</sup>Updates: object of attributes changes for individual records (see [Updating Records](#s.updating-records)).
 
 See individual [record types](#s.details-by-record-type) for a list of event names.
+
+`dividers-update` reports a change between mirrored and separate track/slot
+dividers, with `{dividers, mirrored}`. It fires after the relationship changes;
+requesting the current relationship again has no effect. Individual divider
+updates continue to emit `divider-update`.
 
 ## On
 
