@@ -429,6 +429,10 @@ class Legend extends CGObject {
   refresh() {
     const box = this.box;
     if (!box) { return; }
+    if (this.viewer.updating) {
+      this.viewer._deferCanvasRefresh();
+      return;
+    }
     this.clear();
 
     let height = 0;
@@ -619,6 +623,10 @@ class Legend extends CGObject {
    * Clear the box containing the legend
    */
   clear() {
+    if (this.viewer.updating) {
+      this.viewer._deferCanvasRefresh();
+      return;
+    }
     this.box.clear(this.ctx);
   }
 
@@ -627,6 +635,10 @@ class Legend extends CGObject {
    * @private
    */
   draw() {
+    if (this.viewer.updating) {
+      this.viewer._deferCanvasRefresh();
+      return;
+    }
     if (!this.visible) { return; }
     const ctx = this.ctx;
 

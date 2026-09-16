@@ -163,6 +163,9 @@ class Viewer {
     this._bookmarks = new CGArray();
 
     this._loading = true;
+    this._updateBatchDepth = 0;
+    this._canvasLayerDirty = false;
+    this._pendingLayerClears = new Set();
 
     /**
      * Canvas layers and drawing helpers owned by this viewer.
@@ -546,6 +549,11 @@ class Viewer {
     return this._loading;
   }
 
+  /** @member {Boolean} - Whether a synchronous update batch is in progress. */
+  get updating() {
+    return this._updateBatchDepth > 0;
+  }
+
   /**
    * @member {Boolean} - Get or set the dataHasChanged property. This will be
    * set to false, anytime the data API (add, update, remove, reorder) is
@@ -587,6 +595,45 @@ class Viewer {
   ///////////////////////////////////////////////////////////////////////////
   // METHODS
   ///////////////////////////////////////////////////////////////////////////
+
+  /**
+   * Apply synchronous updates with one final draw. Use this as the outer
+   * wrapper around component updates and layout.batchProportionUpdates().
+   * Layout batching still controls proportion calculations and their events;
+   * other update events retain their usual timing. Legend/caption refreshes
+   * and canvas painting are deferred until drawing resumes.
+   *
+   * Nested batches use the outermost batch's draw option. If the callback
+   * throws, applied geometry changes are flushed without a final draw or
+   * rollback. Deferred canvas work is completed on the next viewer draw.
+   * @param {Function} callback - Synchronous updates to apply; do not await.
+   * @param {Object} [options] - Batch options.
+   * @param {Boolean} [options.draw=true] - Draw after a successful outer batch.
+   * @returns {*} The callback's return value.
+   * @example
+   * cgv.batchUpdates(() => {
+   *   cgv.settings.update({showShading: false});
+   *   cgv.backbone.update({showShading: false});
+   *   cgv.legend.updateItems(cgv.legend.items(), {decoration: 'arrow'});
+   * });
+   */
+  batchUpdates(callback, {draw = true} = {}) {
+    if (typeof callback !== 'function') {
+      throw new TypeError('batchUpdates requires a synchronous callback.');
+    }
+    this._updateBatchDepth += 1;
+    let completed = false;
+    try {
+      const result = this.layout.batchProportionUpdates(callback);
+      completed = true;
+      return result;
+    } finally {
+      this._updateBatchDepth -= 1;
+      if (!this.updating && !this.loading && completed && draw) {
+        this.draw();
+      }
+    }
+  }
 
   /**
    * Resizes the the Viewer
@@ -1270,6 +1317,13 @@ class Viewer {
    * Clear the viewer canvas
    */
   clear(layerName = 'map') {
+    if (this.updating) {
+      this._pendingLayerClears.add(layerName);
+      if (layerName === 'canvas' || layerName === 'all') {
+        this._deferCanvasRefresh();
+      }
+      return;
+    }
     this.canvas.clear(layerName);
   }
 
@@ -1286,14 +1340,20 @@ class Viewer {
   }
 
   drawFull() {
+    if (this.updating) { return; }
+    this._flushCanvasLayer();
     this.layout.drawFull();
   }
 
   drawFast() {
+    if (this.updating) { return; }
+    this._flushCanvasLayer();
     this.layout.drawFast();
   }
 
   drawExport() {
+    if (this.updating) { return; }
+    this._flushCanvasLayer();
     this.layout.drawExport();
   }
 
@@ -1303,6 +1363,8 @@ class Viewer {
    * @param {Boolean} fast - If true, a fast version of the map is draw. Fast drawing is best for zooming and scrolling.
    */
   draw(fast) {
+    if (this.updating) { return; }
+    this._flushCanvasLayer();
     this.layout.draw(fast);
   }
 
@@ -1327,12 +1389,40 @@ class Viewer {
   }
 
   refreshCanvasLayer() {
+    if (this.updating) {
+      this._deferCanvasRefresh();
+      return;
+    }
     for (let i = 0, len = this._captions.length; i < len; i++) {
       // if (this._captions[i].visible) {
         this._captions[i].refresh();
       // }
     }
     this.legend && this.legend.refresh();
+  }
+
+  /**
+   * Mark caption/legend sizing and painting for the next draw.
+   * @private
+   */
+  _deferCanvasRefresh() {
+    this._canvasLayerDirty = true;
+  }
+
+  /**
+   * Complete deferred clears and refresh overlays before drawing.
+   * @private
+   */
+  _flushCanvasLayer() {
+    if (this.updating) { return; }
+    this._pendingLayerClears.forEach(layerName => this.canvas.clear(layerName));
+    this._pendingLayerClears.clear();
+    if (this._canvasLayerDirty) {
+      this._canvasLayerDirty = false;
+      // Clear old positions too, including overlays removed during the batch.
+      this.canvas.clear('canvas');
+      this.refreshCanvasLayer();
+    }
   }
 
   /**

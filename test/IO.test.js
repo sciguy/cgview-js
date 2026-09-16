@@ -146,6 +146,20 @@ describe('IO', () => {
       expect(drawFull).not.toHaveBeenCalled();
     });
 
+    test('flushes batched overlay changes on live layers before exporting', () => {
+      cgv.externals.SVGContext = SVGContext;
+      cgv.addCaptions({name: 'Before', position: 'top-left'});
+      const originalLayers = cgv.canvas._layers;
+      const liveText = jest.spyOn(cgv.canvas.context('canvas'), 'fillText').mockClear();
+      cgv.batchUpdates(() => cgv.captions(1).update({name: 'After', font: 'serif, bold, 20'}), {draw: false});
+      expect(liveText).not.toHaveBeenCalled();
+
+      expect(cgv.io.getSVG()).toBe('<svg></svg>');
+      expect(cgv.canvas._layers).toBe(originalLayers);
+      expect(liveText.mock.calls.map(([label]) => label)).toContain('After');
+      expect(cgv.captions(1).box.height).toBe(40);
+    });
+
     test('restores live layers when export rendering throws', () => {
       cgv.externals.SVGContext = SVGContext;
       const originalLayers = cgv.canvas._layers;

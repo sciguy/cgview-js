@@ -1324,15 +1324,14 @@ export class ThemeManager {
     this._baseColorOverrides = {};
     this._legendAssignments = new Map();
     this._resetLegendColorState();
-    this._withInternalUpdates(() => {
-      this._applyTheme(theme);
-      this._rememberColors();
-    });
-    this._rememberLegendItemNames();
-    this._notifyTheme();
-    if (draw) {
-      this.viewer.draw();
-    }
+    this.viewer.batchUpdates(() => {
+      this._withInternalUpdates(() => {
+        this._applyTheme(theme);
+        this._rememberColors();
+      });
+      this._rememberLegendItemNames();
+      this._notifyTheme();
+    }, {draw});
     return theme;
   }
 
@@ -1362,16 +1361,15 @@ export class ThemeManager {
     this._currentTheme = theme;
     this._currentMode = mode;
     this._resetLegendColorState();
-    this._withInternalUpdates(() => {
-      this._applyTheme(theme);
-      this._applyColorOverrides();
-      this._rememberColors();
-    });
-    this._rememberLegendItemNames();
-    this._notifyTheme();
-    if (draw) {
-      this.viewer.draw();
-    }
+    this.viewer.batchUpdates(() => {
+      this._withInternalUpdates(() => {
+        this._applyTheme(theme);
+        this._applyColorOverrides();
+        this._rememberColors();
+      });
+      this._rememberLegendItemNames();
+      this._notifyTheme();
+    }, {draw});
     return theme;
   }
 

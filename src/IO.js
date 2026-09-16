@@ -476,6 +476,8 @@ class IO {
    */
   _withTemporaryExportLayers(layerNames, width, height, render) {
     const viewer = this._viewer;
+    // Finish deferred overlay sizing on the live layers before switching them.
+    viewer._flushCanvasLayer();
     const canvas = viewer.canvas;
     const origLayers = canvas._layers;
     const debug = viewer.debug;

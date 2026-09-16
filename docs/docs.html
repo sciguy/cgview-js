@@ -228,6 +228,10 @@ all available presets.
 - Changing light/dark appearance preserves custom colors and automatic legend color assignments.
 - Applying a theme keeps the selected appearance unless a `mode` is supplied.
 
+Theme application and mode changes batch their updates and draw once. Pass
+`{draw: false}` to leave drawing to the caller, or combine them with other
+changes inside [batchUpdates()](api/Viewer.html#batchUpdates).
+
 ```js
 // Apply a preset in light mode.
 cgv.theme.apply('modern', {mode: 'light'});
@@ -397,6 +401,32 @@ cgv.draw();
 
 See the [track sizing guide](test/track-sizing.md) for computed readouts,
 shared limits, unavailable tracks, events, and serialization.
+
+### Batching updates
+
+Use [batchUpdates()](api/Viewer.html#batchUpdates) as the outer wrapper when
+changing several settings together. It combines requested layout proportion
+calculations, defers legend/caption sizing and canvas painting, and draws once
+after the synchronous callback finishes.
+
+```js
+cgv.batchUpdates(() => {
+  cgv.settings.update({showShading: false});
+  cgv.backbone.update({showShading: false});
+  cgv.legend.updateItems(cgv.legend.items(), {decoration: 'arrow'});
+});
+```
+
+Existing `layout.batchProportionUpdates()` calls can remain inside this wrapper.
+Color-only updates do not request a proportion calculation. Layout-related
+update events still wait for consistent geometry; other events retain their
+usual timing. This does not combine multiple updates into a single event.
+
+Nested viewer batches use the outermost batch's `draw` option. With
+`{draw: false}`, deferred painting and overlay sizing wait for the next viewer
+draw. The callback's return value is returned unchanged. Callbacks must be
+synchronous. If one throws, changes already applied remain and pending layout
+calculations finish, but the automatic final draw is skipped.
 
 </section>
 <section id="s.reordering-records">

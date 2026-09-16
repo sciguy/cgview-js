@@ -297,6 +297,10 @@ class Caption extends CGObject {
   refresh() {
     const box = this.box;
     if (!box) { return; }
+    if (this.viewer.updating) {
+      this.viewer._deferCanvasRefresh();
+      return;
+    }
     this.clear();
 
     // Padding is half line height/font size
@@ -380,6 +384,10 @@ class Caption extends CGObject {
    * Clear the box containing this caption.
    */
   clear() {
+    if (this.viewer.updating) {
+      this.viewer._deferCanvasRefresh();
+      return;
+    }
     this.box.clear(this.ctx);
   }
 
@@ -387,6 +395,10 @@ class Caption extends CGObject {
    * Draw the caption
    */
   draw() {
+    if (this.viewer.updating) {
+      this.viewer._deferCanvasRefresh();
+      return;
+    }
     if (!this.visible) { return; }
     const ctx = this.ctx;
     const box = this.box;
@@ -464,4 +476,3 @@ class Caption extends CGObject {
 }
 
 export default Caption;
-
