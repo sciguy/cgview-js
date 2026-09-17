@@ -277,6 +277,18 @@ component update methods to edit colors; there is no separate override workflow.
 `cgv.theme.customized` indicates whether the active theme has custom RGB values.
 Changing opacity keeps the existing RGB source and authored appearance.
 
+Automatic legend assignments also retain their original source color and
+appearance. Their derived light/dark shades use the map and legend backgrounds
+after custom background colors have been applied. Editing a background through
+`update()` immediately refreshes dependent automatic colors and custom foreground
+colors derived from another appearance. Caption background edits refresh their
+derived custom text colors as well.
+
+These refreshes preserve the original sources and opacity without creating new
+custom overrides. Colors stay exact in the appearance where they were assigned
+or manually chosen. Direct property and `Color` edits are synchronized before
+saving or changing appearance, so the saved colors and theme sources agree.
+
 ## Removing a theme and inverting colors
 
 Use [detach()](api/ThemeManager.html#detach) to remove the active theme while

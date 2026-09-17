@@ -1061,6 +1061,11 @@ const sameThemeValue = (first, second) => {
  * Theme colors supply RGB only; any alpha in a theme color is ignored.
  * Opacity-only map edits do not customize the theme. Legend text can inherit
  * its default RGB while retaining individual `fontColorOpacity`.
+ * Automatic legend assignments and custom foreground colors retain their
+ * original color and authored appearance. Their derived shades use the final
+ * backgrounds, including custom backgrounds, and refresh when those change.
+ * Refreshing a derived shade preserves its source and the map color's opacity;
+ * colors in their authored appearance remain exact.
  * `sequence.color` and `sequence.baseColors` are independent sequence settings,
  * unaffected by theme application, mode changes, or customization tracking.
  * Detaching a theme preserves the current appearance and clears theme state.
@@ -1414,7 +1419,6 @@ export class ThemeManager {
     this.viewer.batchUpdates(() => {
       this._withInternalUpdates(() => {
         this._applyTheme(theme);
-        this._applyColorOverrides();
         this._rememberColors();
       });
       this._rememberLegendItemNames();
@@ -1678,6 +1682,7 @@ export class ThemeManager {
       return false;
     }
     let changed = false;
+    const changedBackgrounds = new Set();
     this._colorEntries().forEach((entry) => {
       const {record, keys, path} = entry;
       let state = this._colorState.get(record);
@@ -1697,12 +1702,50 @@ export class ThemeManager {
         if (hasOwn(state.rendered, key) && !sameColor(value, state.rendered[key])) {
           this._setColorOverride(record, key, value, entry);
           state.rendered[key] = this._recordColor(record, key);
+          if (key === 'backgroundColor') changedBackgrounds.add(record);
           changed = true;
         }
       });
     });
+    // Capture every user edit before updating dependent colors. In particular,
+    // simultaneous background and foreground edits must retain the new source.
+    if (changedBackgrounds.size) {
+      this.viewer.batchUpdates(() => {
+        this._withInternalUpdates(() => this._refreshDerivedColors(changedBackgrounds));
+      }, {draw: false});
+    }
     this._rememberColors();
     return changed;
+  }
+
+  _refreshDerivedColors(changedBackgrounds) {
+    const mapChanged = changedBackgrounds.has(this.viewer.settings);
+    const legendChanged = changedBackgrounds.has(this.viewer.legend);
+    if (mapChanged || legendChanged) {
+      this._resetLegendColorState();
+      this._prepareLegendAssignments(this._currentTheme.legendItems);
+    }
+    const mode = this._currentAppearanceMode();
+    this._colorEntries().forEach(({record, keys, path}) => {
+      const affected = mapChanged || changedBackgrounds.has(record)
+        || (legendChanged && path[0] === 'legendItems');
+      if (!affected) return;
+      const overrides = this._colorState.get(record)?.overrides || {};
+      keys.forEach((key) => {
+        if (key === 'backgroundColor') return;
+        const override = overrides[key];
+        const source = override || (path[0] === 'legendItems' && key === 'swatchColor'
+          && this._legendAssignments.get(normalizeLegendName(record.name)));
+        // The authored appearance stays exact. Only derived shades depend on
+        // changing backgrounds, and refreshing them never replaces the source.
+        if (!source || source.color === null || source.authoredMode === mode) return;
+        const value = override
+          ? this._resolveColorSource(source, record, key) : this._legendColor(record.name);
+        if (!this._sameRecordColor(this._recordColor(record, key), value, record, key)) {
+          record.update(this._colorAttributes(record, {[key]: value}));
+        }
+      });
+    });
   }
 
   _resolveColorSource(source, record, key = 'swatchColor') {
@@ -2021,6 +2064,9 @@ export class ThemeManager {
     this._applyAnnotation(theme.annotation);
     this._applyLegend(theme.legend);
     this._applyCaptions(theme.captions);
+    // Establish custom backgrounds before resolving automatic legend colors.
+    // Foreground overrides also resolve after their own backgrounds are final.
+    this._applyColorOverrides();
     this._applyLegendItems(theme.legendItems);
   }
 
@@ -2133,11 +2179,17 @@ export class ThemeManager {
 
   _createLegendColorState(themeSection) {
     const colors = normalizedLegendColors(themeSection.colors);
-    const palette = uniqueColors(Array.isArray(themeSection.palette) ? themeSection.palette : []);
     const backgrounds = [
       colorValue(this.viewer.settings.backgroundColor),
       colorValue(this.viewer.legend.backgroundColor),
     ];
+    const mode = this._currentAppearanceMode();
+    const derived = mode !== defaultThemeMode(this._currentDefinition);
+    // Adapt original seeds once, using the same backgrounds as saved sources.
+    const sourcePalette = derived ? this._currentDefinition.legendItems?.palette : themeSection.palette;
+    const seeds = Array.isArray(sourcePalette) ? sourcePalette : [];
+    const palette = uniqueColors(derived
+      ? seeds.map(color => colorForThemeMode(color, mode, backgrounds)) : seeds);
     const state = {
       themeSection,
       colors,
@@ -2339,11 +2391,12 @@ export class ThemeManager {
     this._prepareLegendAssignments(themeSection, items);
     items.forEach((item) => {
       const attributes = {};
+      const overrides = this._colorState.get(item)?.overrides || {};
       const swatchColor = this._legendColor(item.name);
-      if (swatchColor !== undefined && swatchColor !== null) {
+      if (swatchColor !== undefined && swatchColor !== null && !hasOwn(overrides, 'swatchColor')) {
         attributes.swatchColor = swatchColor;
       }
-      if (hasOwn(themeSection, 'fontColor')) {
+      if (hasOwn(themeSection, 'fontColor') && !hasOwn(overrides, 'fontColor')) {
         attributes.fontColor = themeSection.fontColor === null
           ? undefined
           : themeSection.fontColor;

@@ -138,6 +138,62 @@ try {
     assert.equal(await page.locator('#theme-buttons .active').count(), 0);
     assert.equal(await page.locator('#theme-status').textContent(), 'No theme applied');
   }
+
+  await page.evaluate(() => {
+    cgv.io.loadJSON({cgview: {
+      version: '1.9.0', sequence: {length: 2400},
+      legend: {items: [{name: 'Automatic'}, {name: 'Manual'}]},
+      features: [
+        {name: 'Automatic feature', start: 100, stop: 600, legend: 'Automatic', source: 'background-smoke'},
+        {name: 'Manual feature', start: 900, stop: 1600, legend: 'Manual', source: 'background-smoke'},
+      ],
+      tracks: [{name: 'Features', dataMethod: 'source', dataKeys: ['background-smoke']}],
+    }});
+    cgv.theme.apply({id: 'paper', name: 'Paper', mode: 'light', legendItems: {
+      colors: {manual: '#336699'}, colorOrder: [], palette: ['#222222'],
+    }}, {mode: 'light'});
+    cgv.legend.items('Automatic').swatchColor.opacity = 0.4;
+    window.backgroundSmoke = {sources: cgv.theme.toJSON().legendAssignments};
+  });
+  await page.locator('[name="theme-mode"][value="dark"]').check();
+  const beforeBackground = await page.evaluate(() => cgv.legend.items('Automatic').swatchColor.rgbaString);
+  const refreshed = await page.evaluate(() => {
+    cgv.legend.items('Manual').update({swatchColor: 'rgba(0,255,170,0.6)'});
+    cgv.settings.update({backgroundColor: '#555555'});
+    cgv.legend.update({backgroundColor: '#555555'});
+    cgv.drawFull();
+    backgroundSmoke.saved = JSON.parse(JSON.stringify(cgv.io.toJSON()));
+    return {
+      automatic: cgv.legend.items('Automatic').swatchColor.rgbaString,
+      manual: cgv.legend.items('Manual').swatchColor.rgbaString,
+      sourcesUnchanged: JSON.stringify(cgv.theme.toJSON().legendAssignments) === JSON.stringify(backgroundSmoke.sources),
+      overrideNames: Object.keys(cgv.theme.overrides.legendItems),
+    };
+  });
+  assert.notEqual(refreshed.automatic, beforeBackground);
+  assert.equal(refreshed.manual, 'rgba(0,255,170,0.6)');
+  assert.equal(refreshed.sourcesUnchanged, true);
+  assert.deepEqual(refreshed.overrideNames, ['manual']);
+  await page.waitForTimeout(100);
+  const beforeReload = await page.locator('#my-viewer canvas').evaluateAll(canvases => canvases.map(canvas => canvas.toDataURL()));
+  await page.evaluate(() => {
+    cgv.io.loadJSON(backgroundSmoke.saved);
+    cgv.drawFull();
+  });
+  await page.waitForTimeout(100);
+  const afterReload = await page.locator('#my-viewer canvas').evaluateAll(canvases => canvases.map(canvas => canvas.toDataURL()));
+  assert.ok(beforeReload.length > 0);
+  assert.deepEqual(afterReload, beforeReload);
+  for (let cycle = 0; cycle < 2; cycle++) {
+    await page.locator('[name="theme-mode"][value="light"]').check();
+    assert.equal(await page.evaluate(() => cgv.legend.items('Automatic').swatchColor.rgbaString), 'rgba(34,34,34,0.4)');
+    await page.locator('[name="theme-mode"][value="dark"]').check();
+    assert.equal(await page.evaluate(() => cgv.legend.items('Automatic').swatchColor.rgbaString), refreshed.automatic);
+    assert.equal(await page.evaluate(() => cgv.legend.items('Manual').swatchColor.rgbaString), refreshed.manual);
+  }
+  assert.deepEqual(await page.evaluate(() => cgv.theme.overrides),
+    await page.evaluate(() => backgroundSmoke.saved.cgview.theme.overrides));
+  console.log(`PASS custom backgrounds: immediate derived-color refresh, sources and opacity retained, ${beforeReload.length} identical canvas layers after reload, and repeated mode cycles`);
   assert.deepEqual(errors, []);
   console.log(`PASS detachment, unthemed and invalid-theme loads; no page errors; Chromium ${browser.version()}`);
   console.log(`Screenshot: ${path.join(artifacts, 'map-theme.png')}`);
