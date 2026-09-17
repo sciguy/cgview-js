@@ -701,7 +701,7 @@ describe('ThemePlugin', () => {
     expect(loadedViewer.theme.currentMode).toBe('light');
     expect(loadedViewer.theme.definition).toEqual(exportedTheme.definition);
     expect(loadedViewer.theme.overrides).toEqual(exportedTheme.overrides);
-    expect(loadedViewer.theme.ids).toContain('ocean');
+    expect(loadedViewer.theme.ids).not.toContain('ocean');
     expect(loadedViewer.legend.items('CDS').swatchColor.rgbaString)
       .toBe(item.swatchColor.rgbaString);
     expect(loadedViewer.io.toJSON().cgview.theme).toEqual(exportedTheme);

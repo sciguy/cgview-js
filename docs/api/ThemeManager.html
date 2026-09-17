@@ -2669,6 +2669,8 @@
 
                         <li data-name="ThemeManager#detach"><a href="ThemeManager.html#detach">detach</a></li>
 
+                        <li data-name="ThemeManager#matches"><a href="ThemeManager.html#matches">matches</a></li>
+
                         <li data-name="ThemeManager#register"><a href="ThemeManager.html#register">register</a></li>
 
                         <li data-name="ThemeManager#setMode"><a href="ThemeManager.html#setMode">setMode</a></li>
@@ -3022,7 +3024,8 @@ Definitions are exported as <a href="global.html#Themes"><code>Themes</code></a>
 bases for custom themes. New viewers begin with <code>classic</code> as their base
 theme. Applying a preset replaces custom RGB values; changing light/dark mode
 preserves their sources. Both operations preserve each map color's opacity.
-Reapply the preset to reset the map's custom RGB values.
+Reapply <code>cgv.theme.definition</code> to reset the map's custom RGB values using its
+own base theme. Applying a registered ID instead selects that preset.
 Each definition has a stable <code>id</code> used for lookup, a human-readable <code>name</code>
 used for display, and a <code>mode</code> describing its default light or dark
 appearance. Built-in theme keys match their IDs.</p>
@@ -3053,6 +3056,10 @@ authoritative when loading. RGB differences from saved theme state are
 retained as custom colors; saved source alpha does not override map opacity.
 Sequence palettes are saved in <code>sequence.baseColors</code>. Maps without a
 <code>theme</code> section remain unassociated and retain their colors.
+Loading a theme does not register it or replace existing presets. The active
+definition can differ from a registered preset with the same ID. Use
+<a href="ThemeManager.html#matches"><code>matches()</code></a> to select a matching preset in a UI;
+otherwise display the map's own definition as a separate current option.
 Invalid or unsupported theme metadata also leaves the map unthemed, with its
 saved colors and opacity intact. A console warning and <code>theme-load-warning</code>
 event report the failure; the event includes a user-facing <code>message</code> and the
@@ -3086,7 +3093,7 @@ replacement and expanded with contrasting HCL colors when necessary.</p></div>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1128">line 1128</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1144">line 1144</a>
         </div>
 
     </div>
@@ -3607,7 +3614,7 @@ cgv.theme.apply('ocean');</p></code></pre>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1307">line 1307</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1347">line 1347</a>
         </div>
 
     </div>
@@ -3628,7 +3635,9 @@ generated colors. Omitted colors inherit Classic, adapted to the declared
 mode, so partial presets are independent of the map's editing history.
 Applying a theme replaces the base definition and clears
 current RGB overrides while preserving map opacity. Use <a href="ThemeManager.html#setMode"><code>setMode()</code></a> to change
-modes while preserving overrides.</p>
+modes while preserving overrides.
+Reapply <code>cgv.theme.definition</code> to reset the active map's custom colors;
+applying its ID selects the registered preset, which may differ or be absent.</p>
     </div>
 
 
@@ -3920,7 +3929,7 @@ palette: ['#0a9396', '#ca6702']
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1421">line 1421</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1461">line 1461</a>
         </div>
 
     </div>
@@ -3991,7 +4000,7 @@ palette: ['#0a9396', '#ca6702']
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1340">line 1340</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1380">line 1380</a>
         </div>
 
     </div>
@@ -4096,6 +4105,168 @@ Calling this on an unthemed map has no effect.</p>
 
 <dt>
     <div class="nameContainer">
+        <h4 class="name" id="matches">
+
+            matches<span class="signature">(themeOrId)</span><span class="return-arrow" aria-hidden="true">➜</span><span class="type-signature returnType">{Boolean}</span>
+        </h4>
+
+
+        <div class="tag-source">
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1270">line 1270</a>
+        </div>
+
+    </div>
+
+
+</dt>
+<dd>
+
+
+    <div class="description">
+        <p>Compare the active base definition with a registered preset or theme object.
+Resolves omitted colors using the same defaults as apply() and ignores
+object key order. The selected appearance mode and map-specific overrides
+do not affect the comparison. Does not change the viewer or registry.</p>
+    </div>
+
+
+
+
+
+
+
+
+
+<table class="params">
+    <thead>
+	<tr>
+
+		<th>Name</th>
+
+
+		<th>Type</th>
+
+
+
+		<th class="last">Description</th>
+	</tr>
+	</thead>
+
+	<tbody>
+
+
+        <tr>
+
+                <td class="name"><code>themeOrId</code></td>
+
+
+            <td class="type">
+
+
+<span class="param-type">String</span>
+|
+
+<span class="param-type">Object</span>
+
+
+
+            </td>
+
+
+
+            <td class="description last">
+
+                <p>Registered ID or custom definition.</p></td>
+        </tr>
+
+
+	</tbody>
+</table>
+
+
+
+<dl class="details">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+    <h5>Returns:</h5>
+
+
+
+<table class="params">
+    <thead>
+    <tr>
+
+        <th>Type</th>
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+    <tbody>
+
+        <tr>
+
+            <td class="type">
+
+                        Boolean
+
+
+            </td>
+            <td class="description last">Whether the base definitions match; false for an unknown
+ID or when the map has no active theme.</td>
+        </tr>
+
+    </tbody>
+</table>
+
+
+
+
+
+        <h5>Example</h5>
+
+
+
+    <pre class="language-javascript"><code><p>// An embedded Modern definition may differ from the registered preset.
+const selectModernPreset = cgv.theme.matches('modern');</p></code></pre>
+
+
+
+</dd>
+
+
+
+<dt>
+    <div class="nameContainer">
         <h4 class="name" id="register">
 
             register<span class="signature">(id, theme, <span class="optional">options</span>)</span><span class="return-arrow" aria-hidden="true">➜</span><span class="type-signature returnType">{<a href="ThemeManager.html">ThemeManager</a>}</span>
@@ -4103,7 +4274,7 @@ Calling this on an unthemed map has no effect.</p>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1257">line 1257</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1295">line 1295</a>
         </div>
 
     </div>
@@ -4385,7 +4556,7 @@ cgv.theme.apply('ocean');</p></code></pre>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1360">line 1360</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1400">line 1400</a>
         </div>
 
     </div>
@@ -4668,7 +4839,7 @@ definition or clearing map-specific overrides.</p>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1393">line 1393</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1433">line 1433</a>
         </div>
 
     </div>
@@ -4778,7 +4949,7 @@ unthemed map.</td>
 
 
         <footer>
-           <!--  Documentation generated by <a target="_blank" href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.4</a> on Thu Sep 17 2026 20:06:51 GMT+0000 (Coordinated Universal Time) -->
+           <!--  Documentation generated by <a target="_blank" href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.4</a> on Thu Sep 17 2026 20:48:38 GMT+0000 (Coordinated Universal Time) -->
            Documentation generated by <a target="_blank" href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.4</a>. See <a href='index.html'>API Home</a> for documentation generation date.
         </footer>
     </div>

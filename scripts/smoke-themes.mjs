@@ -1,0 +1,148 @@
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFile, mkdir} from 'node:fs/promises';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {chromium} from '@playwright/test';
+
+// Verify the real theme controls against rebuilt docs bundles.
+// Usage: cgview-run node scripts/smoke-themes.mjs
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const docs = path.join(root, 'docs');
+const artifacts = path.join(root, '.agents', 'theme-registry-smoke');
+const mime = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
+  '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml'};
+const server = createServer(async (request, response) => {
+  try {
+    const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
+    const file = path.resolve(docs, `.${pathname.endsWith('/') ? `${pathname}index.html` : pathname}`);
+    if (!file.startsWith(`${docs}${path.sep}`)) {
+      response.writeHead(403).end();
+      return;
+    }
+    response.setHeader('Content-Type', mime[path.extname(file)] || 'application/octet-stream');
+    response.end(await readFile(file));
+  } catch {
+    response.writeHead(404).end();
+  }
+});
+await new Promise((resolve, reject) => {
+  server.once('error', reject);
+  server.listen(0, '127.0.0.1', resolve);
+});
+
+let browser;
+try {
+  browser = await chromium.launch({headless: true});
+  const page = await browser.newPage({viewport: {width: 1440, height: 1000}});
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.route('https://stats.stothardresearch.ca/**', route => route.fulfill({status: 204}));
+  await page.goto(`http://127.0.0.1:${server.address().port}/test/`);
+  await page.waitForFunction(() => window.cgv?.tracks().length > 0 && !cgv.loading);
+  await page.locator('#option-show-themes').check();
+  const mapButton = page.locator('#map-theme-button');
+  const modernButton = page.locator('[data-theme-id="modern"]');
+
+  await modernButton.click();
+  await page.evaluate(() => cgv.ruler.update({color: '#abcdef'}));
+  await page.locator('[name="theme-mode"][value="dark"]').check();
+  await page.evaluate(() => cgv.io.loadJSON(JSON.parse(JSON.stringify(cgv.io.toJSON()))));
+  assert.equal(await mapButton.isVisible(), false);
+  assert.equal(await modernButton.getAttribute('aria-pressed'), 'true');
+  assert.match(await page.locator('#theme-status').textContent(), /Modern.*Dark.*Modified/);
+  console.log('PASS matching preset stays selected across custom colors, mode changes, and reload');
+
+  // Produce ordinary saved maps using the public API, including colliding IDs.
+  await page.evaluate(() => {
+    const element = document.createElement('div');
+    element.id = 'theme-fixture-source';
+    element.hidden = true;
+    document.body.append(element);
+    const source = new CGView.Viewer('#theme-fixture-source', {
+      sequence: {length: 2400}, legend: {items: [{name: 'CDS'}]},
+    });
+    const save = definition => {
+      source.theme.apply(definition, {draw: false, mode: 'light'});
+      return JSON.parse(JSON.stringify(source.io.toJSON()));
+    };
+    window.themeFixtures = {
+      modern: save({...CGView.Themes.modern, name: 'Archived Modern', ruler: {color: '#2468ac'}}),
+      first: save({id: 'ocean', name: 'First Ocean', ruler: {color: '#123456'}}),
+      second: save({id: 'ocean', name: 'Second Ocean', ruler: {color: '#654321'}}),
+      anonymous: save({ruler: {color: '#2468ac'}}),
+      custom: save({id: 'custom', name: 'Imported Custom', ruler: {color: '#123456'}}),
+    };
+    cgv.io.loadJSON(themeFixtures.modern);
+  });
+  assert.equal(await mapButton.isVisible(), true);
+  assert.equal(await mapButton.getAttribute('aria-pressed'), 'true');
+  assert.equal(await mapButton.locator('.theme-name').textContent(), 'Archived Modern');
+  assert.equal(await mapButton.locator('.theme-origin').textContent(), 'Map theme');
+  assert.equal(await modernButton.getAttribute('aria-pressed'), 'false');
+  assert.equal(await mapButton.locator('.theme-swatch-base .theme-swatch').nth(1).evaluate(node => node.style.backgroundColor),
+    'rgb(36, 104, 172)');
+  assert.match(await page.locator('#theme-status').textContent(), /Archived Modern/);
+
+  await page.evaluate(() => cgv.ruler.update({color: 'rgba(200,100,50,0.4)'}));
+  await page.locator('[name="theme-mode"][value="dark"]').check();
+  assert.equal(await mapButton.isVisible(), true);
+  await page.locator('[name="theme-mode"][value="light"]').check();
+  assert.equal(await page.evaluate(() => cgv.ruler.color.rgbaString), 'rgba(200,100,50,0.4)');
+  await mapButton.click();
+  assert.deepEqual(await page.evaluate(() => ({
+    ruler: cgv.ruler.color.rgbaString, customized: cgv.theme.customized,
+    mode: cgv.theme.currentMode, registeredName: cgv.theme.themes.modern.name,
+  })), {ruler: 'rgba(36,104,172,0.4)', customized: false, mode: 'light', registeredName: 'Modern'});
+  assert.equal(await mapButton.isVisible(), true);
+  await mkdir(artifacts, {recursive: true});
+  await page.locator('.section-themes').screenshot({path: path.join(artifacts, 'map-theme.png')});
+
+  await modernButton.click();
+  assert.equal(await mapButton.isVisible(), false);
+  assert.equal(await modernButton.getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.evaluate(() => cgv.theme.matches('modern')), true);
+  console.log('PASS colliding built-in ID: actual name and preview, map reset, mode round trip, explicit preset selection');
+
+  for (const [fixture, name] of [['first', 'First Ocean'], ['second', 'Second Ocean'], ['anonymous', 'Custom'], ['custom', 'Imported Custom']]) {
+    await page.evaluate(fixture => cgv.io.loadJSON(themeFixtures[fixture]), fixture);
+    assert.equal(await mapButton.isVisible(), true);
+    assert.equal(await mapButton.locator('.theme-name').textContent(), name);
+    assert.equal(await page.locator('#theme-buttons .active').count(), 1);
+    assert.equal(await page.evaluate(() => cgv.theme.ids.includes('ocean')), false);
+    assert.equal(await page.locator('[data-theme-id="custom"]').getAttribute('aria-pressed'), 'false');
+    await page.evaluate(() => cgv.ruler.update({color: '#abcdef'}));
+    await mapButton.click();
+    assert.equal(await page.evaluate(fixture => cgv.ruler.color.rgbaString
+      === new CGView.Color(themeFixtures[fixture].cgview.theme.definition.ruler.color).rgbaString, fixture), true);
+    await page.evaluate(() => cgv.io.loadJSON(JSON.parse(JSON.stringify(cgv.io.toJSON()))));
+    assert.equal(await mapButton.locator('.theme-name').textContent(), name);
+  }
+  console.log('PASS successive custom maps sharing an ID, anonymous theme, custom-button collision, and reload');
+
+  await page.locator('[data-theme-id="custom"]').click();
+  assert.equal(await mapButton.isVisible(), false);
+  assert.equal(await page.locator('[data-theme-id="custom"]').getAttribute('aria-pressed'), 'true');
+  for (const action of ['detach', 'unthemed', 'invalid']) {
+    await page.evaluate(action => {
+      cgv.io.loadJSON(themeFixtures.first);
+      if (action === 'detach') cgv.theme.detach();
+      if (action === 'unthemed') cgv.io.loadJSON({cgview: {version: '1.9.0', sequence: {length: 1000}}});
+      if (action === 'invalid') {
+        const broken = structuredClone(themeFixtures.first);
+        broken.cgview.theme.schemaVersion = 2;
+        cgv.io.loadJSON(broken);
+      }
+    }, action);
+    assert.equal(await mapButton.isVisible(), false);
+    assert.equal(await page.locator('#theme-buttons .active').count(), 0);
+    assert.equal(await page.locator('#theme-status').textContent(), 'No theme applied');
+  }
+  assert.deepEqual(errors, []);
+  console.log(`PASS detachment, unthemed and invalid-theme loads; no page errors; Chromium ${browser.version()}`);
+  console.log(`Screenshot: ${path.join(artifacts, 'map-theme.png')}`);
+} finally {
+  await browser?.close();
+  server.closeAllConnections();
+  await new Promise(resolve => server.close(resolve));
+}

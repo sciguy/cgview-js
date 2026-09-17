@@ -222,7 +222,7 @@ created during installation, not on the plugin definition object.
 Themes are color presets, available through `cgv.theme`. New viewers start with
 Classic. Built-in presets include `classic`, `modern`, `vibrant`, and `colorblind`,
 plus 25 additional presets in the Proksee Theme set. Use `cgv.theme.ids` to list
-all available presets.
+registered presets. The active map can have its own unregistered definition.
 
 - Applying a theme replaces custom RGB values. Reapply the current theme to reset its RGB values.
 - Changing light/dark appearance preserves custom colors and automatic legend color assignments.
@@ -259,7 +259,7 @@ cgv.theme.setMode('dark');
 cgv.theme.setMode('light');
 
 // Reset custom colors and keep light mode selected.
-cgv.theme.apply('modern');
+cgv.theme.apply(cgv.theme.definition);
 
 // Use the preset's own light or dark appearance.
 cgv.theme.setMode('default');
@@ -312,6 +312,39 @@ cgv.theme.register('ocean', {
 });
 cgv.theme.apply('ocean');
 ```
+
+## Current theme and registered presets
+
+The active map's `cgv.theme.definition` is separate from the reusable presets in
+`cgv.theme.themes`. Loading a map uses its embedded definition without registering
+it or replacing any presets. Two maps can therefore carry different definitions
+with the same ID, including a built-in preset's ID.
+
+A theme selector should display the active definition's `name`, together with
+`currentMode` and `customized` for its status. Use
+[matches()](api/ThemeManager.html#matches) to determine whether a preset is selected:
+it compares the complete base definitions, including inherited defaults, without
+depending on JSON key order, selected appearance, or custom color overrides.
+Matching IDs alone do not establish that the definitions are the same.
+
+If no preset matches, include a separate selected **Map theme** entry using the
+active definition's name and preview. This entry belongs to the current map and
+is replaced when another map opens. With no active definition, show **No theme**.
+
+```js
+// Check whether the map uses the registered Modern definition.
+const modernIsSelected = cgv.theme.matches('modern');
+
+// Reset the active map's custom colors using its own base definition.
+if (cgv.theme.definition) cgv.theme.apply(cgv.theme.definition);
+
+// Select the registered Modern preset, even if the map's Modern differs.
+cgv.theme.apply('modern');
+```
+
+To add an embedded theme to the reusable preset list, explicitly call
+`cgv.theme.register(id, cgv.theme.definition)`. Registration rejects an existing
+ID unless `{overwrite: true}` is supplied. The theme JSON format is unchanged.
 
 ## Saving and loading
 

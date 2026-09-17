@@ -316,6 +316,7 @@ const customTestTheme = {
 };
 
 const themeButtonsContainer = document.getElementById('theme-buttons');
+const mapThemeButton = document.getElementById('map-theme-button');
 const customThemeButton = themeButtonsContainer.querySelector('[data-theme-id="custom"]');
 const themeModeRadios = Array.from(document.querySelectorAll('[name="theme-mode"]'));
 
@@ -370,14 +371,14 @@ function selectedThemeMode() {
 }
 
 function testTheme(id) {
-  return id === 'custom' ? customTestTheme : CGView.Themes[id];
+  return id === 'custom' ? customTestTheme : cgv.theme.themes[id];
 }
 
 function renderThemeButton(button, sourceTheme, mode = selectedThemeMode()) {
   const theme = CGView.themeForMode(sourceTheme, mode);
   const nameElement = document.createElement('span');
   nameElement.className = 'theme-name';
-  nameElement.textContent = theme.name || theme.id;
+  nameElement.textContent = theme.name || theme.id || 'Custom';
 
   const swatchesElement = document.createElement('span');
   swatchesElement.className = 'theme-swatches';
@@ -401,10 +402,10 @@ function renderThemeButton(button, sourceTheme, mode = selectedThemeMode()) {
 
   swatchesElement.append(baseSwatches, paletteSwatches);
   button.replaceChildren(nameElement, swatchesElement);
-  button.title = `${theme.description} (${modeDisplayName(mode)} mode preview)`;
+  button.title = `${theme.description || nameElement.textContent} (${modeDisplayName(mode)} mode preview)`;
 }
 
-Object.values(CGView.Themes).forEach((theme) => {
+Object.values(cgv.theme.themes).forEach((theme) => {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'btn btn-sm btn-outline-secondary';
@@ -443,38 +444,52 @@ function renderThemePreviews(mode = selectedThemeMode()) {
   });
 }
 
-function updateThemeControls(
-  themeId,
-  themeApplied = Boolean(themeId),
-  mode = selectedThemeMode(),
-) {
+function updateThemeControlsFromViewer() {
+  const definition = cgv.theme.definition;
+  const mode = cgv.theme.currentMode || selectedThemeMode();
+  const activeButton = definition && themeButtons.find((button) => (
+    button.dataset.themeId === cgv.theme.currentId
+    && cgv.theme.matches(testTheme(button.dataset.themeId))
+  ));
   themeButtons.forEach((button) => {
-    button.classList.toggle('active', button.dataset.themeId === themeId);
+    const selected = button === activeButton;
+    button.classList.toggle('active', selected);
+    button.setAttribute('aria-pressed', `${selected}`);
   });
-  const activeButton = themeButtons.find((button) => button.dataset.themeId === themeId);
-  const activeName = activeButton?.querySelector('.theme-name')?.textContent;
-  const status = activeButton
-    ? `${activeName} theme applied (${modeDisplayName(mode)} mode)`
-    : themeApplied ? `Custom theme applied (${modeDisplayName(mode)} mode)` : 'No theme applied';
+
+  const showMapTheme = Boolean(definition && !activeButton);
+  mapThemeButton.hidden = !showMapTheme;
+  mapThemeButton.classList.toggle('active', showMapTheme);
+  mapThemeButton.setAttribute('aria-pressed', `${showMapTheme}`);
+  if (showMapTheme) {
+    renderThemeButton(mapThemeButton, definition, mode);
+    const origin = document.createElement('span');
+    origin.className = 'theme-origin';
+    origin.textContent = 'Map theme';
+    mapThemeButton.append(origin);
+    mapThemeButton.setAttribute('aria-label', `${definition.name || definition.id || 'Custom'} (map theme)`);
+  }
+
+  const status = definition
+    ? `${definition.name || definition.id || 'Custom'} theme applied (${modeDisplayName(mode)} mode)`
+    : 'No theme applied';
   themeStatus.textContent = cgv.theme.customized ? `${status} • Modified` : status;
   renderThemeDefinition();
 }
 
-function updateThemeControlsFromViewer() {
-  updateThemeControls(
-    cgv.theme.currentId,
-    Boolean(cgv.theme.current),
-    cgv.theme.currentMode || selectedThemeMode(),
-  );
-}
-
 function applyTestTheme(themeId) {
   const theme = themeId === 'custom' ? customTestTheme : themeId;
-  cgv.theme.apply(theme, {mode: selectedThemeMode()});
+  cgv.theme.apply(cgv.theme.matches(theme) ? cgv.theme.definition : theme, {mode: selectedThemeMode()});
 }
 
 themeButtons.forEach((button) => {
   button.addEventListener('click', () => applyTestTheme(button.dataset.themeId));
+});
+
+mapThemeButton.addEventListener('click', () => {
+  if (cgv.theme.definition) {
+    cgv.theme.apply(cgv.theme.definition, {mode: selectedThemeMode()});
+  }
 });
 
 themeModeRadios.forEach((radio) => {
@@ -486,7 +501,7 @@ themeModeRadios.forEach((radio) => {
     if (cgv.theme.current) {
       cgv.theme.setMode(radio.value);
     } else {
-      updateThemeControls(undefined, false, radio.value);
+      updateThemeControlsFromViewer();
     }
   });
 });
@@ -495,14 +510,14 @@ themeStatus.addEventListener('click', () => {
   updateThemeDefinitionVisibility(themeDefinition.hidden);
 });
 
-cgv.on('theme-update.theme-controls', ({id, theme, mode}) => {
+cgv.on('theme-update.theme-controls', ({theme, mode}) => {
   if (theme && mode) {
     themeModeRadios.forEach((radio) => {
       radio.checked = radio.value === mode;
     });
     renderThemePreviews(mode);
   }
-  updateThemeControls(id, Boolean(theme), mode || selectedThemeMode());
+  updateThemeControlsFromViewer();
 });
 cgv.on('cgv-json-load.theme-controls', () => {
   updateThemeControlsFromViewer();

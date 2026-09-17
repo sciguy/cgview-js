@@ -1017,6 +1017,17 @@ const sameColor = (first, second) => (
   first === second || (first != null && second != null && colorKey(first) === colorKey(second))
 );
 
+// JSON theme objects are unordered; palette and colorOrder arrays are ordered.
+const sameThemeValue = (first, second) => {
+  if (first === second) return true;
+  if (!first || !second || typeof first !== 'object' || typeof second !== 'object'
+    || Array.isArray(first) !== Array.isArray(second)) return false;
+  if (Array.isArray(first) && first.length !== second.length) return false;
+  const keys = Object.keys(first);
+  return keys.length === Object.keys(second).length
+    && keys.every(key => hasOwn(second, key) && sameThemeValue(first[key], second[key]));
+};
+
 /**
  * Per-viewer theme API installed as `cgv.theme` by the standard ThemePlugin.
  * Applying a theme updates the map's actual color properties and redraws by
@@ -1034,7 +1045,8 @@ const sameColor = (first, second) => (
  * bases for custom themes. New viewers begin with `classic` as their base
  * theme. Applying a preset replaces custom RGB values; changing light/dark mode
  * preserves their sources. Both operations preserve each map color's opacity.
- * Reapply the preset to reset the map's custom RGB values.
+ * Reapply `cgv.theme.definition` to reset the map's custom RGB values using its
+ * own base theme. Applying a registered ID instead selects that preset.
  * Each definition has a stable `id` used for lookup, a human-readable `name`
  * used for display, and a `mode` describing its default light or dark
  * appearance. Built-in theme keys match their IDs.
@@ -1067,6 +1079,10 @@ const sameColor = (first, second) => (
  * retained as custom colors; saved source alpha does not override map opacity.
  * Sequence palettes are saved in `sequence.baseColors`. Maps without a
  * `theme` section remain unassociated and retain their colors.
+ * Loading a theme does not register it or replace existing presets. The active
+ * definition can differ from a registered preset with the same ID. Use
+ * {@link ThemeManager#matches|matches()} to select a matching preset in a UI;
+ * otherwise display the map's own definition as a separate current option.
  * Invalid or unsupported theme metadata also leaves the map unthemed, with its
  * saved colors and opacity intact. A console warning and `theme-load-warning`
  * event report the failure; the event includes a user-facing `message` and the
@@ -1196,7 +1212,7 @@ export class ThemeManager {
     this._associateDefaultTheme();
   }
 
-  /** @returns {Array<String>} IDs of available registered themes. */
+  /** @returns {Array<String>} IDs of registered presets; loading a map does not add IDs. */
   get ids() {
     return Object.keys(this._themes);
   }
@@ -1211,7 +1227,7 @@ export class ThemeManager {
     return this._currentTheme;
   }
 
-  /** @returns {Object|undefined} Original definition of the active theme. */
+  /** @returns {Object|undefined} Active map's base definition, independent of registered presets. */
   get definition() {
     return this._currentDefinition;
   }
@@ -1236,6 +1252,28 @@ export class ThemeManager {
   get overrides() {
     this._syncColorEdits();
     return this._serializeOverrides();
+  }
+
+  /**
+   * Compare the active base definition with a registered preset or theme object.
+   * Resolves omitted colors using the same defaults as apply() and ignores
+   * object key order. The selected appearance mode and map-specific overrides
+   * do not affect the comparison. Does not change the viewer or registry.
+   *
+   * @param {String|Object} themeOrId - Registered ID or custom definition.
+   * @returns {Boolean} Whether the base definitions match; false for an unknown
+   *   ID or when the map has no active theme.
+   * @example
+   * // An embedded Modern definition may differ from the registered preset.
+   * const selectModernPreset = cgv.theme.matches('modern');
+   */
+  matches(themeOrId) {
+    if (!this._currentDefinition
+      || (typeof themeOrId === 'string' && !hasOwn(this._themes, themeOrId))) {
+      return false;
+    }
+    const definition = this._materializeThemeDefinition(this._resolveTheme(themeOrId));
+    return sameThemeValue(copyThemeValue(this._currentDefinition), copyThemeValue(definition));
   }
 
   /**
@@ -1284,6 +1322,8 @@ export class ThemeManager {
    * Applying a theme replaces the base definition and clears
    * current RGB overrides while preserving map opacity. Use {@link ThemeManager#setMode|setMode()} to change
    * modes while preserving overrides.
+   * Reapply `cgv.theme.definition` to reset the active map's custom colors;
+   * applying its ID selects the registered preset, which may differ or be absent.
    *
    * @param {String|Object} themeOrId - Registered ID or custom definition.
    * @param {Object} [options] - Application options.
@@ -1497,9 +1537,6 @@ export class ThemeManager {
     this._reconcileColors();
     this._rememberColors();
 
-    if (this._currentId && !hasOwn(this._themes, this._currentId)) {
-      this._themes[this._currentId] = definition;
-    }
     this._notifyTheme({loaded: true});
   }
 

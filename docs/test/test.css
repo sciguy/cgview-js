@@ -191,6 +191,13 @@ hr.map-select-separator {
   overflow: hidden;
   padding: 5px 4px;
 }
+.theme-buttons .btn[hidden] {
+  display: none;
+}
+.theme-origin {
+  font-size: 10px;
+  line-height: 1;
+}
 .theme-name {
   display: block;
   line-height: 1.1;
