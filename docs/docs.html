@@ -327,6 +327,14 @@ the theme metadata become custom colors. Opacity comes from the component color,
 even when a saved source contains a different alpha. Maps without theme metadata
 remain unthemed and retain their colors.
 
+If theme metadata is invalid or uses an unsupported schema version, the map
+still opens with its saved colors and opacity, without an active theme. Saving
+it again omits the discarded theme metadata. A new theme can be applied normally.
+CGView logs a console warning and emits `theme-load-warning` with `{message, error}`.
+Hosting applications can use the message, "Map opened, but its theme could not be
+restored.", for a nonblocking notice and the error for diagnostic details.
+Invalid map data and unexpected implementation errors still fail the load.
+
 Sequence color and palettes are saved in `sequence.color` and `sequence.baseColors`.
 
 </section>

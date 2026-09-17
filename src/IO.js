@@ -148,6 +148,8 @@ class IO {
    * Load data from object literal or JSON string ([Format details](../json.html)).
    * The map data must be contained within a top level "cgview" property.
    * Removes any previous viewer data and overrides options that are already set.
+   * Invalid theme metadata is discarded with a theme-load-warning event while
+   * the map retains its saved colors. Other loading errors are rethrown.
    * @param {Object} data - JSON string or Object Literal
    */
   loadJSON(json) {
@@ -162,6 +164,9 @@ class IO {
       ctx.fillText(msg, 5, 15);
       // Re-throw the error so it can be caught by the caller
       throw error;
+    } finally {
+      // Component construction and load observers can fail before normal cleanup.
+      this.viewer._loading = false;
     }
   }
 

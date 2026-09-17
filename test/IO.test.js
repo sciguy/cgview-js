@@ -66,6 +66,26 @@ describe('IO', () => {
       expect( () => cgv.io.loadJSON(json) ).toThrow("No 'cgview' property found in JSON.");;
     });
 
+    test('clears loading state when a load observer throws and allows another load', () => {
+      const json = {cgview: {version: '1.9.0', sequence: {length: 1234}}};
+      const error = new Error('Load observer failed');
+      cgv.on('cgv-json-loaded.failure', () => { throw error; });
+      expect(() => cgv.io.loadJSON(json)).toThrow(error);
+      expect(cgv.loading).toBe(false);
+      cgv.off('cgv-json-loaded.failure');
+      cgv.io.loadJSON(json);
+      expect(cgv.loading).toBe(false);
+      expect(cgv.sequence.length).toBe(1234);
+    });
+
+    test('propagates invalid map data while clearing loading state', () => {
+      const json = {cgview: {version: '1.9.0', sequence: null}};
+      expect(() => cgv.io.loadJSON(json)).toThrow();
+      expect(cgv.loading).toBe(false);
+      expect(() => cgv.io.loadJSON('{')).toThrow(SyntaxError);
+      expect(cgv.loading).toBe(false);
+    });
+
     test('loads annotation JSON with automatic labels by default', () => {
       const json = {
         cgview: {

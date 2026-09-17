@@ -31,6 +31,7 @@
  * ------------------|-----------------------------------------------------
  * cgv-json-load     | Called before map components are rebuilt by [IO.loadJSON()](IO.html#loadJSON)
  * cgv-json-loaded   | Called after map components are rebuilt by [IO.loadJSON()](IO.html#loadJSON)
+ * theme-load-warning | Invalid theme metadata was discarded while loading. Receives {message, error}; the map retains its saved colors and has no active theme.
  * mousemove         | Called when mouse moves on the Viewer. Returns [event-like object](EventMonitor.html)
  * mouseleave        | Called when the pointer leaves the Viewer
  * mousedown         | Called when mouse button is pressed on the Viewer. Returns [event-like object](EventMonitor.html)

@@ -24,6 +24,9 @@ import {color as d3Color, hcl as d3Hcl, lab as d3Lab} from 'd3';
 const pluginID = 'pluginTheme';
 const themeSchemaVersion = 1;
 
+// Only explicit data-validation failures are recoverable during map loading.
+class ThemeDataError extends Error {}
+
 // Ordered by common usage in Proksee. The order gives each name a stable
 // semantic position in every built-in palette.
 const commonLegendNames = [
@@ -841,7 +844,7 @@ const themeModeColors = {
 const defaultThemeMode = (theme) => {
   if (theme.mode !== undefined) {
     if (!appearanceModes.includes(theme.mode)) {
-      throw new Error(`Unknown theme mode '${theme.mode}'. Available modes: ${appearanceModes.join(', ')}.`);
+      throw new ThemeDataError(`Unknown theme mode '${theme.mode}'. Available modes: ${appearanceModes.join(', ')}.`);
     }
     return theme.mode;
   }
@@ -910,10 +913,10 @@ const colorForThemeMode = (value, mode, backgrounds, targetContrast = 3) => {
  */
 export const themeForMode = (theme, mode = 'default') => {
   if (!theme || typeof theme !== 'object' || Array.isArray(theme)) {
-    throw new Error('Theme must be an object.');
+    throw new ThemeDataError('Theme must be an object.');
   }
   if (!themeModes.includes(mode)) {
-    throw new Error(`Unknown theme mode '${mode}'. Available modes: ${themeModes.join(', ')}.`);
+    throw new ThemeDataError(`Unknown theme mode '${mode}'. Available modes: ${themeModes.join(', ')}.`);
   }
   const sourceMode = defaultThemeMode(theme);
   if (mode === 'default' || sourceMode === mode) {
@@ -1064,6 +1067,10 @@ const sameColor = (first, second) => (
  * retained as custom colors; saved source alpha does not override map opacity.
  * Sequence palettes are saved in `sequence.baseColors`. Maps without a
  * `theme` section remain unassociated and retain their colors.
+ * Invalid or unsupported theme metadata also leaves the map unthemed, with its
+ * saved colors and opacity intact. A console warning and `theme-load-warning`
+ * event report the failure; the event includes a user-facing `message` and the
+ * original validation `error`. Saving that map omits the discarded metadata.
  * Center-line settings and color edits stay with the viewer and are not saved
  * or restored with map JSON.
  *
@@ -1445,20 +1452,37 @@ export class ThemeManager {
     if (data === undefined) {
       return;
     }
+    try {
+      this._attachTheme(data);
+    } catch (error) {
+      if (!(error instanceof ThemeDataError)) {
+        throw error;
+      }
+      // Validation may have restored some sources, but never concrete colors.
+      this._clearCurrentTheme();
+      const message = 'Map opened, but its theme could not be restored.';
+      console.warn(`[CGView] ${message}`, error);
+      this._notifyTheme({loaded: true});
+      this.viewer.trigger('theme-load-warning', {message, error});
+    }
+  }
+
+  _attachTheme(data) {
     if (!data || typeof data !== 'object' || Array.isArray(data)) {
-      throw new Error('Theme metadata must be an object.');
+      throw new ThemeDataError('Theme metadata must be an object.');
     }
     if (data.schemaVersion !== themeSchemaVersion) {
-      throw new Error(
+      throw new ThemeDataError(
         `Unknown theme schema version '${data.schemaVersion}'. Expected ${themeSchemaVersion}.`,
       );
     }
     if (!data.definition || typeof data.definition !== 'object' || Array.isArray(data.definition)) {
-      throw new Error('Theme metadata must include a definition object.');
+      throw new ThemeDataError('Theme metadata must include a definition object.');
     }
 
-    const requestedDefinition = this._resolveTheme(copyThemeValue(data.definition));
-    const definition = this._materializeThemeDefinition(requestedDefinition);
+    const requestedDefinition = copyThemeValue(data.definition);
+    this._validateThemeDefinition(requestedDefinition);
+    const definition = this._materializeThemeDefinition(this._resolveTheme(requestedDefinition));
     const mode = data.appliedMode ?? 'default';
     const theme = themeForMode(definition, mode);
     this._currentDefinition = definition;
@@ -1477,6 +1501,56 @@ export class ThemeManager {
       this._themes[this._currentId] = definition;
     }
     this._notifyTheme({loaded: true});
+  }
+
+  // Validate saved colors before mode conversion and reconciliation can use them.
+  // Unknown properties and independent sequence settings remain ignored.
+  _validateThemeDefinition(definition) {
+    const validateColor = (value, path, nullable = false) => {
+      if (!(nullable && value === null) && (typeof value !== 'string' || !parsedColor(value))) {
+        throw new ThemeDataError(`Theme ${path} must be a valid color${nullable ? ' or null' : ''}.`);
+      }
+    };
+    const sections = {
+      ...componentColorKeys,
+      dividers: ['color'],
+      captions: ['backgroundColor', 'fontColor'],
+      legendItems: ['fontColor'],
+    };
+    Object.entries(sections).forEach(([path, keys]) => {
+      const section = path.split('.').reduce((value, key) => value?.[key], definition);
+      if (section === undefined) {
+        return;
+      }
+      if (!section || typeof section !== 'object' || Array.isArray(section)) {
+        throw new ThemeDataError(`Theme ${path} must be an object.`);
+      }
+      keys.forEach((key) => {
+        if (section[key] !== undefined) {
+          const nullable = path === 'annotation' || (path === 'legendItems' && key === 'fontColor');
+          validateColor(section[key], `${path}.${key}`, nullable);
+        }
+      });
+    });
+    const {colors, palette, colorOrder} = definition.legendItems || {};
+    if (colors !== undefined) {
+      if (!colors || typeof colors !== 'object' || Array.isArray(colors)) {
+        throw new ThemeDataError('Theme legendItems.colors must be an object.');
+      }
+      Object.entries(colors).forEach(([name, value]) => {
+        validateColor(value, `legendItems.colors.${name}`, true);
+      });
+    }
+    if (palette !== undefined) {
+      if (!Array.isArray(palette)) {
+        throw new ThemeDataError('Theme legendItems.palette must be an array.');
+      }
+      palette.forEach((value, index) => validateColor(value, `legendItems.palette.${index}`));
+    }
+    if (colorOrder !== undefined && (!Array.isArray(colorOrder)
+      || colorOrder.some(name => typeof name !== 'string'))) {
+      throw new ThemeDataError('Theme legendItems.colorOrder must be an array of names.');
+    }
   }
 
   // Records are identified by object during editing. JSON uses their current
@@ -1709,16 +1783,17 @@ export class ThemeManager {
 
   _validatedColorSource(source, {nullable = false} = {}) {
     if (!source || typeof source !== 'object' || Array.isArray(source)
-      || (!(nullable && source.color === null) && !parsedColor(source.color))
+      || (!(nullable && source.color === null)
+        && (typeof source.color !== 'string' || !parsedColor(source.color)))
       || !appearanceModes.includes(source.authoredMode)) {
-      throw new Error('Theme color sources require a valid color and light or dark authoredMode.');
+      throw new ThemeDataError('Theme color sources require a valid color and light or dark authoredMode.');
     }
     return {color: colorValue(source.color), authoredMode: source.authoredMode};
   }
 
   _deserializeOverrides(overrides = {}) {
     if (!overrides || typeof overrides !== 'object' || Array.isArray(overrides)) {
-      throw new Error('Theme overrides must be an object.');
+      throw new ThemeDataError('Theme overrides must be an object.');
     }
     this._colorEntries().forEach(({record, path, keys}) => {
       if (record === this.viewer.centerLine) {
@@ -1729,7 +1804,7 @@ export class ThemeManager {
           return undefined;
         }
         if (!object || typeof object !== 'object' || Array.isArray(object)) {
-          throw new Error('Theme color overrides must be objects.');
+          throw new ThemeDataError('Theme color overrides must be objects.');
         }
         return hasOwn(object, key) ? object[key] : undefined;
       }, overrides);
@@ -1737,7 +1812,7 @@ export class ThemeManager {
         return;
       }
       if (!values || typeof values !== 'object' || Array.isArray(values)) {
-        throw new Error('Theme color overrides must be objects.');
+        throw new ThemeDataError('Theme color overrides must be objects.');
       }
       keys.forEach((key) => {
         const source = path[0] === 'legendItems' && key === 'swatchColor'
@@ -1887,7 +1962,7 @@ export class ThemeManager {
     }
     const hasId = hasOwn(themeOrId, 'id');
     if (hasId && (typeof themeOrId.id !== 'string' || !themeOrId.id.trim())) {
-      throw new Error('Theme ID must be a non-empty string.');
+      throw new ThemeDataError('Theme ID must be a non-empty string.');
     }
     const id = hasId ? themeOrId.id.trim() : undefined;
     const hasName = typeof themeOrId.name === 'string' && Boolean(themeOrId.name.trim());
@@ -2162,7 +2237,7 @@ export class ThemeManager {
   _loadLegendAssignments(assignments) {
     if (assignments !== undefined) {
       if (!assignments || typeof assignments !== 'object' || Array.isArray(assignments)) {
-        throw new Error('Theme legendAssignments must be an object.');
+        throw new ThemeDataError('Theme legendAssignments must be an object.');
       }
       Object.entries(assignments).forEach(([name, source]) => {
         this._legendAssignments.set(normalizeLegendName(name), this._validatedColorSource(source));
