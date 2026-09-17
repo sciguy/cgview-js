@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <script src="../scripts/theme.js"></script>
+    <!-- Required meta tags -->
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- Icon -->
+    <link rel="shortcut icon" type="image/png" href="../images/logo-tab.png">
+
+    <!-- CG Apps Logo -->
+    <script src='../scripts/logo.js'></script>
+    <link href="../styles/logo.css" rel="stylesheet">
+
+    <!-- Bootstrap CSS -->
+    <link href="../styles/bootstrap.min.css" rel="stylesheet">
+
+    <link rel="stylesheet" href="../styles/prism.css" />
+    <link rel="stylesheet" href="../styles/tables.css" />
+    <link rel="stylesheet" href="../styles/general.css" />
+    <script src='../scripts/markdown-it.min.js'></script>
+    <script src='../scripts/general.js'></script>
+
+    <!-- Plausible Analytics -->
+    <script defer data-domain="js.cgview.ca" src="https://stats.stothardresearch.ca/js/plausible.outbound-links.js"></script>
+
+    <title>CGView.js - Themes</title>
+  </head>
+  <body>
+    <!-- Nav Bar -->
+    <nav class="navbar navbar-expand-sm navbar-dark bg-dark fixed-top">
+      <div class="container-fluid">
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavDropdown" aria-controls="navbarNavDropdown" aria-expanded="false" aria-label="Toggle navigation">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <!-- CG Apps Logo -->
+        <div id="logo-container">
+          <div class="logo-wrap">
+            <a href="/" id="app-logo" aria-haspopup="true" aria-expanded="false">
+              <img src="../images/cgview-logo.png" alt="CG Apps" />
+            </a>
+            <div id="cg-apps" role="menu" aria-label="CG Apps">
+              <a role="menuitem" href="https://js.cgview.ca"><img src='../images/cgview-logo.png' />CGView.js</a>
+              <a role="menuitem" href="https://parse.cgview.ca"><img src='../images/cgparse-logo.png' />CGParse.js</a>
+            </div>
+          </div>
+          <a class="navbar-brand" href="../index.html">CGView.js</a>
+        </div>
+
+        <!-- Docs Toggle -->
+        <button class="btn sidebar-toggle d-sm-none collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar-nav" aria-controls="sidebar-nav" aria-expanded="false" aria-label="Toggle docs navigation">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" class="bi bi-expand" fill="currentColor" viewBox="0 0 16 16"> <title>Expand</title> <path fill-rule="evenodd" d="M1 8a.5.5 0 0 1 .5-.5h13a.5.5 0 0 1 0 1h-13A.5.5 0 0 1 1 8zM7.646.146a.5.5 0 0 1 .708 0l2 2a.5.5 0 0 1-.708.708L8.5 1.707V5.5a.5.5 0 0 1-1 0V1.707L6.354 2.854a.5.5 0 1 1-.708-.708l2-2zM8 10a.5.5 0 0 1 .5.5v3.793l1.146-1.147a.5.5 0 0 1 .708.708l-2 2a.5.5 0 0 1-.708 0l-2-2a.5.5 0 0 1 .708-.708L7.5 14.293V10.5A.5.5 0 0 1 8 10z"></path> </svg>
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" class="bi bi-collapse" fill="currentColor" viewBox="0 0 16 16"> <title>Collapse</title> <path fill-rule="evenodd" d="M1 8a.5.5 0 0 1 .5-.5h13a.5.5 0 0 1 0 1h-13A.5.5 0 0 1 1 8zm7-8a.5.5 0 0 1 .5.5v3.793l1.146-1.147a.5.5 0 0 1 .708.708l-2 2a.5.5 0 0 1-.708 0l-2-2a.5.5 0 1 1 .708-.708L7.5 4.293V.5A.5.5 0 0 1 8 0zm-.5 11.707l-1.146 1.147a.5.5 0 0 1-.708-.708l2-2a.5.5 0 0 1 .708 0l2 2a.5.5 0 0 1-.708.708L8.5 11.707V15.5a.5.5 0 0 1-1 0v-3.793z"></path> </svg>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNavDropdown">
+          <div class="navbar-nav">
+            <a class="nav-link" href="../examples/index.html">Examples</a>
+            <a class="nav-link active" aria-current="page" href="index.html">Tutorials</a>
+            <a class="nav-link" href="../docs.html">Docs</a>
+            <a class="nav-link" href="../api/index.html">API</a>
+            <a class="nav-link" href="../json.html">JSON</a>
+            <a class="nav-link" href="../test/index.html">Test</a>
+            <a class="nav-link github-logo" href="https://github.com/sciguy/cgview-js"><img src='../images/GitHub-Mark-Light-64px.png' /></a>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Side Nav -->
+    <nav id='sidebar-nav' class='collapse'>
+      <ul id='gumshoe-list' class='sidebar-list'>
+        <li><a class="side-link nav-index" href="index.html">Index</a></li>
+        <p>Tutorials</p>
+        <li><a class="side-link indent" href="tutorial-installation.html">Installation</a></li>
+        <li><a class="side-link indent" href="tutorial-basic.html">Basic Map</a></li>
+        <li><a class="side-link indent" href="tutorial-sequence.html">Sequence Map</a></li>
+        <li><a class="side-link indent" href="tutorial-json.html">JSON Map</a></li>
+        <li><a class="side-link indent" href="tutorial-cgparse.html">CGParse.js</a></li>
+        <li><a class="side-link indent" href="tutorial-controls.html">Map Controls</a></li>
+        <p>Details</p>
+        <li><a class="side-link indent" href="details-json-files.html">JSON Files</a></li>
+        <li><a class="side-link indent" href="details-meta-data.html">Meta & Qualifiers</a></li>
+        <li><a class="side-link indent" href="details-map-scales.html">Map Scales</a></li>
+        <li class='active'><a class="side-link indent" aria-current="page" href="details-themes.html">Themes</a></li>
+        <li><a class="side-link indent" href="details-plugins.html">Plugins (Beta)</a></li>
+      </ul>
+    </nav>
+
+    <main>
+      <!-- Processed Markdown will be inserted here -->
+      <div id='markdown-out'></div>
+    </main>
+
+    <div id='markdown-in' style='display:none;'>
+
+# Themes
+
+Themes are color presets, available through `cgv.theme`. New viewers start with
+Classic. Built-in presets include `classic`, `modern`, `vibrant`, and `colorblind`,
+plus 25 additional presets in the Proksee Theme set. Use `cgv.theme.ids` to list
+registered presets. The active map can have its own unregistered definition.
+
+## Themeable elements
+
+The following fields describe all nine supported sections of a theme definition.
+Paths are relative to the theme object, as shown in the
+[complete theme JSON](#complete-theme-json) below.
+
+Theme field | Element and effect
+--- | ---
+`settings.backgroundColor` | **Map background:** background behind the map.
+`settings.borderColor` | **Element borders:** feature and backbone outlines when borders are enabled.
+`backbone.color` | **Backbone:** main backbone color and one of the alternating contig colors.
+`backbone.colorAlternate` | **Alternate backbone:** the other color used when alternating between contigs. Explicit contig colors take precedence.
+`ruler.color` | **Ruler:** tick marks and base-pair labels.
+`dividers.color` | **Shared dividers:** default color for both track and slot dividers.
+`dividers.track.color` | **Track dividers:** overrides the shared divider color for separators between tracks.
+`dividers.slot.color` | **Slot dividers:** overrides the shared divider color for separators between slots within a track.
+`centerLine.color` | **Center line:** viewer center-line color. Its visibility and other settings are independent.
+`annotation.color` | **Annotation:** shared label and connector-line color, applied only when the map already uses an explicit annotation color. See the inheritance rules below.
+`legend.backgroundColor` | **Legend background:** background of the legend box.
+`legend.defaultFontColor` | **Legend default text:** text RGB used by legend items that inherit the default.
+`captions.backgroundColor` | **Caption backgrounds:** background RGB applied to captions.
+`captions.fontColor` | **Caption text:** text RGB applied to captions.
+`legendItems.colors` | **Named legend swatches:** object mapping legend item names to swatch colors. Features and positive/negative plot regions use their associated legend swatches.
+`legendItems.palette` | **Automatic legend swatches:** array of seed colors for categories without a named color. CGView generates additional distinct colors when needed.
+`legendItems.colorOrder` | **Legend color ordering:** array of names with preferred palette positions. This controls color assignment, not the display order of legend items.
+`legendItems.fontColor` | **Legend item text:** text RGB applied to all legend items. Use `null` to inherit `legend.defaultFontColor` while preserving each item's opacity.
+
+Themes change RGB values. Fonts, sizes, positions, visibility, line styles,
+feature decorations, and map layout remain ordinary map settings. Opacity is
+also a map setting: alpha in a theme color is ignored, and each component keeps
+its current opacity. Explicit contig colors and `annotation.inlineLabelColor`
+are independent color settings. Sequence `color`, `baseColors`, and display mode
+are also independent of themes.
+
+**Annotation inheritance:** when `cgv.annotation.color` is undefined, applying a
+theme leaves it undefined. Outside labels and their connector lines continue to
+follow each feature's legend color. Inline labels use `annotation.inlineLabelColor`
+when set, then the shared annotation color, otherwise automatic black or white
+for contrast. A theme's `annotation.color: null` clears an existing shared color
+in the theme's own appearance. To use a theme's shared annotation color on a map
+that currently inherits feature colors, set `cgv.annotation.color` to a color
+before applying the theme.
+
+**Divider inheritance:** `track.color` and `slot.color` take precedence over
+`dividers.color`. When track and slot dividers are linked, they share one object
+and the slot color takes precedence. A theme changes their colors without linking
+or separating them.
+
+**Captions and legend items:** these sections supply common colors for existing
+records and defaults for records added later. Explicit colors supplied when adding
+a caption or legend item are retained as custom colors. `captions` is one style
+object in a theme definition; the map's normal `captions` array stores the actual
+caption records.
+
+## Applying themes and changing appearance
+
+- Applying a theme replaces custom RGB values. Reapply the current theme to reset its RGB values.
+- Changing light/dark appearance preserves custom colors and automatic legend color assignments.
+- Applying a theme keeps the selected appearance unless a `mode` is supplied.
+- Every themed color retains its current opacity. Alpha supplied in theme colors is ignored.
+- Opacity-only edits do not mark the theme as customized.
+
+Editing sequence colors does not customize or associate a theme.
+
+Legend item text can follow the legend's default RGB while keeping its own
+[fontColorOpacity](../api/LegendItem.html#fontColorOpacity). Reapplying a theme
+preserves that opacity when it restores inherited text RGB.
+
+Theme application and mode changes batch their updates and draw once. Pass
+`{draw: false}` to leave drawing to the caller, or combine them with other
+changes inside [batchUpdates()](../api/Viewer.html#batchUpdates).
+
+Separating mirrored dividers immediately applies the theme's track and slot
+colors, while retaining custom color overrides. Linking them keeps the selected
+divider's current color and settings. Subsequent theme application and mode
+changes follow the theme's shared-divider color rule: the slot color takes
+precedence while mirrored, unless a custom color overrides it.
+
+```js
+// Apply a preset in light mode.
+cgv.theme.apply('modern', {mode: 'light'});
+
+// Customize a color using the usual component API.
+cgv.ruler.update({color: '#663399'});
+
+// Adapt colors for dark mode, then return to the chosen light-mode color.
+cgv.theme.setMode('dark');
+cgv.theme.setMode('light');
+
+// Reset custom colors and keep light mode selected.
+cgv.theme.apply(cgv.theme.definition);
+
+// Use the preset's own light or dark appearance.
+cgv.theme.setMode('default');
+```
+
+The three modes are `default` (Theme default), `light`, and `dark`. Theme default
+uses the preset's own light or dark appearance. Each custom color has one source:
+the most recent color chosen, together with the appearance in which it was chosen.
+The other appearance is derived from that source. Editing a color in dark mode
+therefore replaces its earlier light-mode choice; returning to dark mode restores
+the exact dark-mode choice.
+
+Custom color sources are tracked automatically as **overrides**. Use the usual
+component update methods to edit colors; there is no separate override workflow.
+`cgv.theme.customized` indicates whether the active theme has custom RGB values.
+Changing opacity keeps the existing RGB source and authored appearance.
+
+Automatic legend assignments also retain their original source color and
+appearance. Their derived light/dark shades use the map and legend backgrounds
+after custom background colors have been applied. Editing a background through
+`update()` immediately refreshes dependent automatic colors and custom foreground
+colors derived from another appearance. Caption background edits refresh their
+derived custom text colors as well.
+
+These refreshes preserve the original sources and opacity without creating new
+custom overrides. Colors stay exact in the appearance where they were assigned
+or manually chosen. Direct property and `Color` edits are synchronized before
+saving or changing appearance, so the saved colors and theme sources agree.
+
+## Removing a theme and inverting colors
+
+Use [detach()](../api/ThemeManager.html#detach) to remove the active theme while
+keeping the map's current colors and opacity:
+
+```js
+cgv.theme.detach();
+```
+
+[invertColors()](../api/Viewer.html#invertColors) removes the active theme before
+inverting colors. Inverting twice restores the colors and leaves the map unthemed.
+Saving and reopening the map preserves that state. Select a theme again to use
+theme-based light/dark appearance changes.
+
+```js
+cgv.invertColors();
+// Keep legend swatch colors while inverting the rest of the map.
+cgv.invertColors({excludeLegends: true});
+```
+
+## Custom themes
+
+A custom theme can be passed directly to `apply()`, or registered for later use by
+ID. Omitted color sections inherit Classic's colors, adapted to the custom theme's
+default appearance.
+
+```js
+cgv.theme.register('ocean', {
+  name: 'Ocean',
+  mode: 'light',
+  settings: {backgroundColor: '#eef8ff'},
+  ruler: {color: '#003049'}
+});
+cgv.theme.apply('ocean');
+```
+
+### Complete theme JSON
+
+This example includes every supported theme field, including optional metadata,
+separate divider colors, named legend colors, and an automatic palette. The color
+fields are described in [Themeable elements](#themeable-elements); the remaining
+rules are explained below. The example is valid JSON, with documentation outside
+the JSON so it can be copied directly into a file.
+
+[Download ocean-theme.json](../data/themes/ocean-theme.json).
+
+```json
+{
+  "id": "ocean",
+  "name": "Ocean",
+  "description": "Cool backgrounds with teal, blue, and amber feature colors.",
+  "mode": "light",
+  "settings": {
+    "backgroundColor": "#eef8ff",
+    "borderColor": "#003049"
+  },
+  "backbone": {
+    "color": "#4f6d7a",
+    "colorAlternate": "#a8c5d1"
+  },
+  "ruler": {
+    "color": "#003049"
+  },
+  "dividers": {
+    "color": "#8aa6b5",
+    "track": {
+      "color": "#617d8a"
+    },
+    "slot": {
+      "color": "#b5cbd6"
+    }
+  },
+  "centerLine": {
+    "color": "#7895a4"
+  },
+  "annotation": {
+    "color": "#003049"
+  },
+  "legend": {
+    "backgroundColor": "#ffffff",
+    "defaultFontColor": "#003049"
+  },
+  "captions": {
+    "backgroundColor": "#e0f2f7",
+    "fontColor": "#003049"
+  },
+  "legendItems": {
+    "colors": {
+      "cds": "#005f73",
+      "trna": "#9b6500",
+      "rrna": "#0a7f68",
+      "gc content": "#546e7a",
+      "gc skew+": "#2a9d8f",
+      "gc skew-": "#b85c38",
+      "other": "#667780",
+      "unknown": "#667780"
+    },
+    "colorOrder": [
+      "repeat region",
+      "regulatory",
+      "rep origin",
+      "orf"
+    ],
+    "palette": [
+      "#315f9b",
+      "#aa3377",
+      "#7a6d00",
+      "#7b4f9d",
+      "#b24d27",
+      "#16827c"
+    ],
+    "fontColor": null
+  }
+}
+```
+
+### Metadata and defaults
+
+Field | Format | Meaning
+--- | --- | ---
+`id` | String | Nonempty, stable, case-sensitive identifier. Optional when applying an object directly. `register(id, definition)` assigns its first argument as the ID.
+`name` | String | Display name for a theme selector. If omitted, an identified theme uses its ID as the name.
+`description` | String | Optional explanatory text for applications displaying theme information; it does not change rendering.
+`mode` | `"light"` or `"dark"` | Appearance in which the definition's colors were chosen. If omitted, CGView infers it from the background, falling back to light when no background is given.
+
+A definition supplies one set of colors. CGView derives the other appearance
+when requested. The selected mode passed to `apply()` or `setMode()` can also be
+`"default"`, which uses the definition's own appearance. Supplying `{mode: 'default'}`
+when applying this example ensures that its light colors are used even if the map
+previously selected dark mode.
+
+All color sections are optional. In a partial definition, omitted fields inherit
+Classic's colors adapted to the definition's appearance. Nested objects are merged,
+so a partial `legendItems.colors` object also inherits Classic's other named colors.
+Arrays such as `palette` and `colorOrder` replace their defaults as whole arrays.
+The complete example above supplies all color fields and uses exactly the named
+colors and arrays shown.
+
+Use color strings such as `"#005f73"`, `"rgb(0, 95, 115)"`, or `"teal"`. The
+example uses opaque hex values because opacity is preserved from the map.
+
+### How legend colors are assigned
+
+1. **Named colors take precedence.** `legendItems.colors` keys identify legend
+   items. A feature uses the item referenced by its `legend` property; plots use
+   their `legend`, or separate `legendPositive` and `legendNegative` items. The
+   example gives CDS, tRNA, rRNA, GC content, and the two GC skew categories
+   explicit colors. `other` and `unknown` intentionally share a muted gray.
+2. **Names are normalized for matching.** Matching ignores case, surrounding and
+   repeated whitespace, underscore/hyphen separators, and duplicate suffixes such
+   as `-2`. Thus `CDS-2` matches `cds`, and `Repeat_region` matches `repeat region`.
+   A final `+` or `-` remains significant, keeping `gc skew+` and `gc skew-` distinct.
+3. **Ordered names prefer palette positions.** With this example, `repeat region`,
+   `regulatory`, `rep origin`, and `orf` prefer the first four palette colors,
+   respectively. If a preferred color is already used by another assignment or
+   custom color, CGView chooses an unused color. Names listed here do not create
+   legend items and do not reorder the legend.
+4. **Other names receive automatic colors.** CGView assigns unused seed colors
+   deterministically and generates additional contrasting colors when the palette
+   runs out. Existing automatic assignments are retained when new items are added
+   and saved with the map. Use explicit named colors when a category must have a
+   particular RGB value across different maps.
+5. **Text can inherit independently of swatches.** `legendItems.fontColor: null`
+   makes all items use the RGB from `legend.defaultFontColor`. A color string
+   instead sets a common item text color. In both cases, existing text opacity
+   is preserved.
+
+A `null` value for an individual `legendItems.colors` entry leaves that category's
+current swatch RGB unchanged and excludes it from automatic assignment. An empty
+`palette` disables automatic assignment for categories without a named color.
+An empty `colorOrder` removes preferred name positions while keeping automatic assignment.
+
+### Loading and applying the example
+
+Save the downloaded file alongside your application's page, then load and apply it:
+
+```js
+const response = await fetch('./ocean-theme.json');
+if (!response.ok) throw new Error(`Unable to load theme: ${response.status}`);
+const oceanTheme = await response.json();
+
+// Apply the definition directly in its own light appearance.
+cgv.theme.apply(oceanTheme, {mode: 'default'});
+```
+
+The snippet uses `await`; run it in a module script or an async function. Adjust
+the URL to the file's location. To make the same definition available by ID in
+this viewer, register it once, then apply it:
+
+```js
+cgv.theme.register(oceanTheme.id, oceanTheme);
+cgv.theme.apply('ocean', {mode: 'default'});
+```
+
+Registration requires an unused ID unless `{overwrite: true}` is explicitly
+supplied. Applying the object directly does not require registration.
+
+## Current theme and registered presets
+
+The active map's `cgv.theme.definition` is separate from the reusable presets in
+`cgv.theme.themes`. Loading a map uses its embedded definition without registering
+it or replacing any presets. Two maps can therefore carry different definitions
+with the same ID, including a built-in preset's ID.
+
+A theme selector should display the active definition's `name`, together with
+`currentMode` and `customized` for its status. Use
+[matches()](../api/ThemeManager.html#matches) to determine whether a preset is selected:
+it compares the complete base definitions, including inherited defaults, without
+depending on JSON key order, selected appearance, or custom color overrides.
+Matching IDs alone do not establish that the definitions are the same.
+
+If no preset matches, include a separate selected **Map theme** entry using the
+active definition's name and preview. This entry belongs to the current map and
+is replaced when another map opens. With no active definition, show **No theme**.
+
+```js
+// Check whether the map uses the registered Modern definition.
+const modernIsSelected = cgv.theme.matches('modern');
+
+// Reset the active map's custom colors using its own base definition.
+if (cgv.theme.definition) cgv.theme.apply(cgv.theme.definition);
+
+// Select the registered Modern preset, even if the map's Modern differs.
+cgv.theme.apply('modern');
+```
+
+To add an embedded theme to the reusable preset list, explicitly call
+`cgv.theme.register(id, cgv.theme.definition)`. Registration rejects an existing
+ID unless `{overwrite: true}` is supplied. The theme JSON format is unchanged.
+
+## Saving and loading
+
+The reusable JSON example becomes `cgview.theme.definition` in an exported map.
+CGView adds the surrounding theme state automatically:
+
+```js
+const mapJSON = cgv.io.toJSON();
+const themeState = mapJSON.cgview.theme;
+
+// Reusable definition, including all resolved color defaults.
+console.log(themeState.definition);
+
+// Save the whole map, including its theme state and concrete component colors.
+const mapText = JSON.stringify(mapJSON, null, 2);
+```
+
+Saved field | Meaning
+--- | ---
+`cgview.theme.schemaVersion` | Theme persistence format version, currently `1`.
+`cgview.theme.definition` | Complete base theme definition, such as the Ocean example above.
+`cgview.theme.appliedMode` | Selected `"default"`, `"light"`, or `"dark"` appearance.
+`cgview.theme.overrides` | Map-specific custom color sources, maintained by CGView.
+`cgview.theme.legendAssignments` | Automatic category color sources, included when present.
+
+`schemaVersion`, `appliedMode`, `overrides`, and `legendAssignments` belong to the
+saved map's theme state. They are generated when saving the map; a reusable theme
+file contains only the definition shown above. Use `cgv.theme.apply()` for a theme
+definition and `cgv.io.loadJSON()` for a complete map.
+
+Map [JSON](../json.html) includes the active theme definition, selected appearance,
+and custom color sources. Automatic `legendAssignments` keep category colors
+stable when loading a map or adding items. Center-line settings and color edits
+stay with the viewer and are not saved or restored with map JSON.
+
+Within theme metadata, each custom color source has a `color` and its
+`authoredMode`. Caption sources use positions in the saved `captions` array.
+Concrete component colors remain authoritative when loading; RGB differences from
+the theme metadata become custom colors. Opacity comes from the component color,
+even when a saved source contains a different alpha. Maps without theme metadata
+remain unthemed and retain their colors.
+
+If theme metadata is invalid or uses an unsupported schema version, the map
+still opens with its saved colors and opacity, without an active theme. Saving
+it again omits the discarded theme metadata. A new theme can be applied normally.
+CGView logs a console warning and emits `theme-load-warning` with `{message, error}`.
+Hosting applications can use the message, "Map opened, but its theme could not be
+restored.", for a nonblocking notice and the error for diagnostic details.
+Invalid map data and unexpected implementation errors still fail the load.
+
+Sequence color and palettes are saved in `sequence.color` and `sequence.baseColors`.
+
+    </div> <!-- End of markdown in -->
+
+    <script>
+      tutorialMarkdown(false);
+      // autoResizeMyViewer();
+    </script>
+
+    <script src="../scripts/prism.js"></script>
+
+    <!-- Bootstrap JavaScript -->
+    <script src="../scripts/bootstrap.min.js"></script>
+
+  </body>
+</html>

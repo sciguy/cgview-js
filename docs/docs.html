@@ -25,6 +25,21 @@
     <!-- Plausible Analytics -->
     <script defer data-domain="js.cgview.ca" src="https://stats.stothardresearch.ca/js/plausible.outbound-links.js"></script>
 
+    <!-- Preserve links to the guides moved into Tutorials > Details. -->
+    <script>
+      const movedDetailPage = {
+        '#s.themes': 'tutorials/details-themes.html',
+        '#themes': 'tutorials/details-themes.html',
+        '#removing-a-theme-and-inverting-colors': 'tutorials/details-themes.html#removing-a-theme-and-inverting-colors',
+        '#custom-themes': 'tutorials/details-themes.html#custom-themes',
+        '#current-theme-and-registered-presets': 'tutorials/details-themes.html#current-theme-and-registered-presets',
+        '#saving-and-loading': 'tutorials/details-themes.html#saving-and-loading',
+        '#s.plugins': 'tutorials/details-plugins.html',
+        '#plugins': 'tutorials/details-plugins.html',
+      }[window.location.hash];
+      if (movedDetailPage) window.location.replace(movedDetailPage);
+    </script>
+
     <title>CGView.js - Docs</title>
   </head>
   <body>
@@ -74,8 +89,6 @@
         <li><a class="side-link" href="#s.setup">Setup</a></li>
         <li><a class="side-link" href="#s.overview">Overview</a></li>
         <li><a class="side-link" href="#s.components">Components</a></li>
-        <li><a class="side-link" href="#s.plugins">Plugins</a></li>
-        <li><a class="side-link" href="#s.themes">Themes</a></li>
         <li><a class="side-link" href="#s.record-actions">Record Actions</a></li>
         <li><a class="side-link indent" href="#s.adding-records">Add</a></li>
         <li><a class="side-link indent" href="#s.removing-records">Remove</a></li>
@@ -183,204 +196,6 @@ Component                        | Accessor                                   | 
 [Caption](api/Caption.html)          | [captions()](api/Viewer.html#captions)         | Returns one or more Captions.
 Feature types                        | [featureTypes()](api/Viewer.html#featureTypes) | Returns the distinct feature type strings.
 <!-- [Messenger](api/Messenger.html)      | [messenger](api/Viewer.html#messenger)         | Messenger provides an interface for showing messages. -->
-
-</section>
-<section id="s.plugins">
-
-# Plugins
-
-Custom plugins can be supplied when creating a Viewer. The `plugins` option accepts
-one plugin definition or an array of definitions. Standard CGView plugins are always
-installed first, followed by custom plugins in the order provided.
-
-```js
-const MyPlugin = {
-  name: 'MyPlugin',
-  id: 'pluginMyPlugin',
-  version: '0.1.0',
-  type: 'General',
-  install(cgv) {
-    console.log('MyPlugin installed');
-  }
-};
-
-const cgv = new CGView.Viewer('#viewer', {
-  plugins: [MyPlugin]
-});
-```
-
-Each plugin must have a unique, case-sensitive `id`. The optional `install(cgv)`
-method receives the Viewer being created. Plugin definition objects may be shared
-between Viewer instances, so store viewer-specific state on the Viewer or in closures
-created during installation, not on the plugin definition object.
-
-</section>
-<section id="s.themes">
-
-# Themes
-
-Themes are color presets, available through `cgv.theme`. New viewers start with
-Classic. Built-in presets include `classic`, `modern`, `vibrant`, and `colorblind`,
-plus 25 additional presets in the Proksee Theme set. Use `cgv.theme.ids` to list
-registered presets. The active map can have its own unregistered definition.
-
-- Applying a theme replaces custom RGB values. Reapply the current theme to reset its RGB values.
-- Changing light/dark appearance preserves custom colors and automatic legend color assignments.
-- Applying a theme keeps the selected appearance unless a `mode` is supplied.
-- Every themed color retains its current opacity. Alpha supplied in theme colors is ignored.
-- Opacity-only edits do not mark the theme as customized.
-
-Sequence `color`, `baseColors`, and display mode are independent sequence settings.
-Themes do not change them, and editing them does not customize or associate a theme.
-
-Legend item text can follow the legend's default RGB while keeping its own
-[fontColorOpacity](api/LegendItem.html#fontColorOpacity). Reapplying a theme
-preserves that opacity when it restores inherited text RGB.
-
-Theme application and mode changes batch their updates and draw once. Pass
-`{draw: false}` to leave drawing to the caller, or combine them with other
-changes inside [batchUpdates()](api/Viewer.html#batchUpdates).
-
-Separating mirrored dividers immediately applies the theme's track and slot
-colors, while retaining custom color overrides. Linking them keeps the selected
-divider's current color and settings. Subsequent theme application and mode
-changes follow the theme's shared-divider color rule: the slot color takes
-precedence while mirrored, unless a custom color overrides it.
-
-```js
-// Apply a preset in light mode.
-cgv.theme.apply('modern', {mode: 'light'});
-
-// Customize a color using the usual component API.
-cgv.ruler.update({color: '#663399'});
-
-// Adapt colors for dark mode, then return to the chosen light-mode color.
-cgv.theme.setMode('dark');
-cgv.theme.setMode('light');
-
-// Reset custom colors and keep light mode selected.
-cgv.theme.apply(cgv.theme.definition);
-
-// Use the preset's own light or dark appearance.
-cgv.theme.setMode('default');
-```
-
-The three modes are `default` (Theme default), `light`, and `dark`. Theme default
-uses the preset's own light or dark appearance. Each custom color has one source:
-the most recent color chosen, together with the appearance in which it was chosen.
-The other appearance is derived from that source. Editing a color in dark mode
-therefore replaces its earlier light-mode choice; returning to dark mode restores
-the exact dark-mode choice.
-
-Custom color sources are tracked automatically as **overrides**. Use the usual
-component update methods to edit colors; there is no separate override workflow.
-`cgv.theme.customized` indicates whether the active theme has custom RGB values.
-Changing opacity keeps the existing RGB source and authored appearance.
-
-Automatic legend assignments also retain their original source color and
-appearance. Their derived light/dark shades use the map and legend backgrounds
-after custom background colors have been applied. Editing a background through
-`update()` immediately refreshes dependent automatic colors and custom foreground
-colors derived from another appearance. Caption background edits refresh their
-derived custom text colors as well.
-
-These refreshes preserve the original sources and opacity without creating new
-custom overrides. Colors stay exact in the appearance where they were assigned
-or manually chosen. Direct property and `Color` edits are synchronized before
-saving or changing appearance, so the saved colors and theme sources agree.
-
-## Removing a theme and inverting colors
-
-Use [detach()](api/ThemeManager.html#detach) to remove the active theme while
-keeping the map's current colors and opacity:
-
-```js
-cgv.theme.detach();
-```
-
-[invertColors()](api/Viewer.html#invertColors) removes the active theme before
-inverting colors. Inverting twice restores the colors and leaves the map unthemed.
-Saving and reopening the map preserves that state. Select a theme again to use
-theme-based light/dark appearance changes.
-
-```js
-cgv.invertColors();
-// Keep legend swatch colors while inverting the rest of the map.
-cgv.invertColors({excludeLegends: true});
-```
-
-## Custom themes
-
-A custom theme can be passed directly to `apply()`, or registered for later use by
-ID. Omitted color sections inherit Classic's colors, adapted to the custom theme's
-default appearance.
-
-```js
-cgv.theme.register('ocean', {
-  name: 'Ocean',
-  mode: 'light',
-  settings: {backgroundColor: '#eef8ff'},
-  ruler: {color: '#003049'}
-});
-cgv.theme.apply('ocean');
-```
-
-## Current theme and registered presets
-
-The active map's `cgv.theme.definition` is separate from the reusable presets in
-`cgv.theme.themes`. Loading a map uses its embedded definition without registering
-it or replacing any presets. Two maps can therefore carry different definitions
-with the same ID, including a built-in preset's ID.
-
-A theme selector should display the active definition's `name`, together with
-`currentMode` and `customized` for its status. Use
-[matches()](api/ThemeManager.html#matches) to determine whether a preset is selected:
-it compares the complete base definitions, including inherited defaults, without
-depending on JSON key order, selected appearance, or custom color overrides.
-Matching IDs alone do not establish that the definitions are the same.
-
-If no preset matches, include a separate selected **Map theme** entry using the
-active definition's name and preview. This entry belongs to the current map and
-is replaced when another map opens. With no active definition, show **No theme**.
-
-```js
-// Check whether the map uses the registered Modern definition.
-const modernIsSelected = cgv.theme.matches('modern');
-
-// Reset the active map's custom colors using its own base definition.
-if (cgv.theme.definition) cgv.theme.apply(cgv.theme.definition);
-
-// Select the registered Modern preset, even if the map's Modern differs.
-cgv.theme.apply('modern');
-```
-
-To add an embedded theme to the reusable preset list, explicitly call
-`cgv.theme.register(id, cgv.theme.definition)`. Registration rejects an existing
-ID unless `{overwrite: true}` is supplied. The theme JSON format is unchanged.
-
-## Saving and loading
-
-Map [JSON](json.html) includes the active theme definition, selected appearance,
-and custom color sources. Automatic `legendAssignments` keep category colors
-stable when loading a map or adding items. Center-line settings and color edits
-stay with the viewer and are not saved or restored with map JSON.
-
-Within theme metadata, each custom color source has a `color` and its
-`authoredMode`. Caption sources use positions in the saved `captions` array.
-Concrete component colors remain authoritative when loading; RGB differences from
-the theme metadata become custom colors. Opacity comes from the component color,
-even when a saved source contains a different alpha. Maps without theme metadata
-remain unthemed and retain their colors.
-
-If theme metadata is invalid or uses an unsupported schema version, the map
-still opens with its saved colors and opacity, without an active theme. Saving
-it again omits the discarded theme metadata. A new theme can be applied normally.
-CGView logs a console warning and emits `theme-load-warning` with `{message, error}`.
-Hosting applications can use the message, "Map opened, but its theme could not be
-restored.", for a nonblocking notice and the error for diagnostic details.
-Invalid map data and unexpected implementation errors still fail the load.
-
-Sequence color and palettes are saved in `sequence.color` and `sequence.baseColors`.
 
 </section>
 <section id="s.record-actions">

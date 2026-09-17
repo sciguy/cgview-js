@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <script src="../scripts/theme.js"></script>
+    <!-- Required meta tags -->
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- Icon -->
+    <link rel="shortcut icon" type="image/png" href="../images/logo-tab.png">
+
+    <!-- CG Apps Logo -->
+    <script src='../scripts/logo.js'></script>
+    <link href="../styles/logo.css" rel="stylesheet">
+
+    <!-- Bootstrap CSS -->
+    <link href="../styles/bootstrap.min.css" rel="stylesheet">
+
+    <link rel="stylesheet" href="../styles/prism.css" />
+    <!-- <link rel="stylesheet" href="../styles/tables.css" /> -->
+    <link rel="stylesheet" href="../styles/general.css" />
+    <script src='../scripts/markdown-it.min.js'></script>
+    <script src='../scripts/general.js'></script>
+
+    <!-- Plausible Analytics -->
+    <script defer data-domain="js.cgview.ca" src="https://stats.stothardresearch.ca/js/plausible.outbound-links.js"></script>
+
+    <title>CGView.js - Plugins (Beta)</title>
+  </head>
+  <body>
+    <!-- Nav Bar -->
+    <nav class="navbar navbar-expand-sm navbar-dark bg-dark fixed-top">
+      <div class="container-fluid">
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavDropdown" aria-controls="navbarNavDropdown" aria-expanded="false" aria-label="Toggle navigation">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <!-- CG Apps Logo -->
+        <div id="logo-container">
+          <div class="logo-wrap">
+            <a href="/" id="app-logo" aria-haspopup="true" aria-expanded="false">
+              <img src="../images/cgview-logo.png" alt="CG Apps" />
+            </a>
+            <div id="cg-apps" role="menu" aria-label="CG Apps">
+              <a role="menuitem" href="https://js.cgview.ca"><img src='../images/cgview-logo.png' />CGView.js</a>
+              <a role="menuitem" href="https://parse.cgview.ca"><img src='../images/cgparse-logo.png' />CGParse.js</a>
+            </div>
+          </div>
+          <a class="navbar-brand" href="../index.html">CGView.js</a>
+        </div>
+
+        <!-- Docs Toggle -->
+        <button class="btn sidebar-toggle d-sm-none collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar-nav" aria-controls="sidebar-nav" aria-expanded="false" aria-label="Toggle docs navigation">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" class="bi bi-expand" fill="currentColor" viewBox="0 0 16 16"> <title>Expand</title> <path fill-rule="evenodd" d="M1 8a.5.5 0 0 1 .5-.5h13a.5.5 0 0 1 0 1h-13A.5.5 0 0 1 1 8zM7.646.146a.5.5 0 0 1 .708 0l2 2a.5.5 0 0 1-.708.708L8.5 1.707V5.5a.5.5 0 0 1-1 0V1.707L6.354 2.854a.5.5 0 1 1-.708-.708l2-2zM8 10a.5.5 0 0 1 .5.5v3.793l1.146-1.147a.5.5 0 0 1 .708.708l-2 2a.5.5 0 0 1-.708 0l-2-2a.5.5 0 0 1 .708-.708L7.5 14.293V10.5A.5.5 0 0 1 8 10z"></path> </svg>
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" class="bi bi-collapse" fill="currentColor" viewBox="0 0 16 16"> <title>Collapse</title> <path fill-rule="evenodd" d="M1 8a.5.5 0 0 1 .5-.5h13a.5.5 0 0 1 0 1h-13A.5.5 0 0 1 1 8zm7-8a.5.5 0 0 1 .5.5v3.793l1.146-1.147a.5.5 0 0 1 .708.708l-2 2a.5.5 0 0 1-.708 0l-2-2a.5.5 0 1 1 .708-.708L7.5 4.293V.5A.5.5 0 0 1 8 0zm-.5 11.707l-1.146 1.147a.5.5 0 0 1-.708-.708l2-2a.5.5 0 0 1 .708 0l2 2a.5.5 0 0 1-.708.708L8.5 11.707V15.5a.5.5 0 0 1-1 0v-3.793z"></path> </svg>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNavDropdown">
+          <div class="navbar-nav">
+            <a class="nav-link" href="../examples/index.html">Examples</a>
+            <a class="nav-link active" aria-current="page" href="index.html">Tutorials</a>
+            <a class="nav-link" href="../docs.html">Docs</a>
+            <a class="nav-link" href="../api/index.html">API</a>
+            <a class="nav-link" href="../json.html">JSON</a>
+            <a class="nav-link" href="../test/index.html">Test</a>
+            <a class="nav-link github-logo" href="https://github.com/sciguy/cgview-js"><img src='../images/GitHub-Mark-Light-64px.png' /></a>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Side Nav -->
+    <nav id='sidebar-nav' class='collapse'>
+      <ul id='gumshoe-list' class='sidebar-list'>
+        <li><a class="side-link nav-index" href="index.html">Index</a></li>
+        <p>Tutorials</p>
+        <li><a class="side-link indent" href="tutorial-installation.html">Installation</a></li>
+        <li><a class="side-link indent" href="tutorial-basic.html">Basic Map</a></li>
+        <li><a class="side-link indent" href="tutorial-sequence.html">Sequence Map</a></li>
+        <li><a class="side-link indent" href="tutorial-json.html">JSON Map</a></li>
+        <li><a class="side-link indent" href="tutorial-cgparse.html">CGParse.js</a></li>
+        <li><a class="side-link indent" href="tutorial-controls.html">Map Controls</a></li>
+        <p>Details</p>
+        <li><a class="side-link indent" href="details-json-files.html">JSON Files</a></li>
+        <li><a class="side-link indent" href="details-meta-data.html">Meta & Qualifiers</a></li>
+        <li><a class="side-link indent" href="details-map-scales.html">Map Scales</a></li>
+        <li><a class="side-link indent" href="details-themes.html">Themes</a></li>
+        <li class='active'><a class="side-link indent" aria-current="page" href="details-plugins.html">Plugins (Beta)</a></li>
+      </ul>
+    </nav>
+
+    <main>
+      <!-- Processed Markdown will be inserted here -->
+      <div id='markdown-out'></div>
+    </main>
+
+    <div id='markdown-in' style='display:none;'>
+
+# Plugins (Beta)
+
+Custom plugins can be supplied when creating a Viewer. The `plugins` option accepts
+one plugin definition or an array of definitions. Standard CGView plugins are always
+installed first, followed by custom plugins in the order provided.
+
+```js
+const MyPlugin = {
+  name: 'MyPlugin',
+  id: 'pluginMyPlugin',
+  version: '0.1.0',
+  type: 'General',
+  install(cgv) {
+    console.log('MyPlugin installed');
+  }
+};
+
+const cgv = new CGView.Viewer('#viewer', {
+  plugins: [MyPlugin]
+});
+```
+
+Each plugin must have a unique, case-sensitive `id`. The optional `install(cgv)`
+method receives the Viewer being created. Plugin definition objects may be shared
+between Viewer instances, so store viewer-specific state on the Viewer or in closures
+created during installation, not on the plugin definition object.
+
+    </div> <!-- End of markdown in -->
+
+    <script>
+      tutorialMarkdown(false);
+      // autoResizeMyViewer();
+    </script>
+
+    <script src="../scripts/prism.js"></script>
+
+    <!-- Bootstrap JavaScript -->
+    <script src="../scripts/bootstrap.min.js"></script>
+
+  </body>
+</html>

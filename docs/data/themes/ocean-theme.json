@@ -1,0 +1,67 @@
+{
+  "id": "ocean",
+  "name": "Ocean",
+  "description": "Cool backgrounds with teal, blue, and amber feature colors.",
+  "mode": "light",
+  "settings": {
+    "backgroundColor": "#eef8ff",
+    "borderColor": "#003049"
+  },
+  "backbone": {
+    "color": "#4f6d7a",
+    "colorAlternate": "#a8c5d1"
+  },
+  "ruler": {
+    "color": "#003049"
+  },
+  "dividers": {
+    "color": "#8aa6b5",
+    "track": {
+      "color": "#617d8a"
+    },
+    "slot": {
+      "color": "#b5cbd6"
+    }
+  },
+  "centerLine": {
+    "color": "#7895a4"
+  },
+  "annotation": {
+    "color": "#003049"
+  },
+  "legend": {
+    "backgroundColor": "#ffffff",
+    "defaultFontColor": "#003049"
+  },
+  "captions": {
+    "backgroundColor": "#e0f2f7",
+    "fontColor": "#003049"
+  },
+  "legendItems": {
+    "colors": {
+      "cds": "#005f73",
+      "trna": "#9b6500",
+      "rrna": "#0a7f68",
+      "gc content": "#546e7a",
+      "gc skew+": "#2a9d8f",
+      "gc skew-": "#b85c38",
+      "other": "#667780",
+      "unknown": "#667780"
+    },
+    "colorOrder": [
+      "repeat region",
+      "regulatory",
+      "rep origin",
+      "orf"
+    ],
+    "palette": [
+      "#315f9b",
+      "#aa3377",
+      "#7a6d00",
+      "#7b4f9d",
+      "#b24d27",
+      "#16827c"
+    ],
+    "fontColor": null
+  }
+}
