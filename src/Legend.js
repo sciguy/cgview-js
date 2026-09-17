@@ -238,7 +238,7 @@ class Legend extends CGObject {
     for (let i = 0, len = this._items.length; i < len; i++) {
       const item = this._items[i];
       if (item.usingDefaultFontColor) {
-        item.update({fontColor: undefined});
+        item.update({fontColor: undefined, fontColorOpacity: item._inheritedFontColor?.opacity});
       }
     }
 
@@ -398,7 +398,7 @@ class Legend extends CGObject {
   updateItems(itemsOrUpdates, attributes) {
     const { records: items, updates } = this.viewer.updateRecords(itemsOrUpdates, attributes, {
       recordClass: 'LegendItem',
-      validKeys: ['name', 'font', 'fontColor', 'drawSwatch',  'swatchColor', 'decoration', 'minArcLength', 'visible']
+      validKeys: ['name', 'font', 'fontColor', 'fontColorOpacity', 'drawSwatch',  'swatchColor', 'decoration', 'minArcLength', 'visible']
     });
     this.viewer.trigger('legendItems-update', { items, attributes, updates });
   }

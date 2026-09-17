@@ -47,6 +47,7 @@ import utils from './Utils';
  * [name](#name)                    | String    | Name to diplay for legendItem 
  * [font](#font)                    | String    | A string describing the font. Defaults to [Legend.defaultFont](Legend.html#defaultFont). See {@link Font} for details.
  * [fontColor](#fontColor)          | String    | A string describing the font color. Defaults to [Legend.defaultFontColor](Legend.html#defaultFontColor). See {@link Color} for details.
+ * [fontColorOpacity](#fontColorOpacity) | Number | Text opacity from 0 to 1. Can be set independently while RGB follows the legend default.
  * [decoration](#decoration)        | String    | How the features should be drawn. Choices: 'arc', 'arrow', 'auto', 'score', 'none'. Auto uses an arc at or below 5 pixels, then grows an arrowhead while retaining a 5-pixel body. Defaults to [Legend.defaultDecoration](Legend.html#defaultDecoration) ('auto').
  * [swatchColor](#swatchColor)      | String    | A string describing the legendItem display color [Default: 'black']. See {@link Color} for details.
  * [minArcLength](#minArcLength)    | Number    | Minimum length in pixels to use when drawing arcs. From 0 to 2 pixels [Default: 1]
@@ -74,6 +75,7 @@ class LegendItem extends CGObject {
     this.name = utils.defaultFor(options.name, '');
     this.font = options.font;
     this.fontColor = options.fontColor;
+    if (options.fontColorOpacity !== undefined) this.fontColorOpacity = options.fontColorOpacity;
     this.minArcLength = options.minArcLength;
     this.decoration = options.decoration;
     this._drawSwatch = utils.defaultFor(options.drawSwatch, true);
@@ -207,27 +209,28 @@ class LegendItem extends CGObject {
   /**
    * @member {Color} - Get or set the fontColor. When setting the color, a string representing the color or a {@link Color} object can be used. For details see {@link Color}.
    */
-  // get fontColor() {
-  //   return this._fontColor;
-  // }
-  //
-  // set fontColor(color) {
-  //   if (color === undefined) {
-  //     this._fontColor = this.legend.defaultFontColor;
-  //   } else if (color.toString() === 'Color') {
-  //     this._fontColor = color;
-  //   } else {
-  //     this._fontColor = new Color(color);
-  //   }
-  //   this.refresh();
-  // }
   get fontColor() {
+    if (this._inheritedFontColor) {
+      const color = this._inheritedFontColor;
+      if (color.rgbString !== this._inheritedFontRGB) {
+        // A direct RGB edit to the returned Color ends RGB inheritance.
+        this._fontColor = color;
+        this._inheritedFontColor = undefined;
+      } else {
+        const inheritedRGB = this.legend.defaultFontColor.rgbString;
+        if (this._inheritedFontRGB !== inheritedRGB) {
+          this._inheritedFontRGB = inheritedRGB;
+          color.setColor(inheritedRGB);
+        }
+        return color;
+      }
+    }
     return this._fontColor || this.legend.defaultFontColor;
   }
 
   set fontColor(color) {
+    this._inheritedFontColor = undefined;
     if (color === undefined) {
-      // this._fontColor = this.legend.defaultFontColor;
       this._fontColor = undefined;
     } else if (color.toString() === 'Color') {
       this._fontColor = color;
@@ -238,7 +241,30 @@ class LegendItem extends CGObject {
   }
 
   get usingDefaultFontColor() {
-    return this.fontColor === this.legend.defaultFontColor;
+    return this.fontColor === (this._inheritedFontColor || this.legend.defaultFontColor);
+  }
+
+  /**
+   * @member {Number} - Get or set text opacity without changing its RGB source.
+   * When the text uses the legend's default RGB, its own opacity is saved as
+   * `fontColorOpacity`. For inherited RGB, undefined also restores inherited opacity.
+   */
+  get fontColorOpacity() {
+    return this.fontColor.opacity;
+  }
+
+  set fontColorOpacity(value) {
+    const color = this.fontColor;
+    if (value === undefined) {
+      this._inheritedFontColor = undefined;
+    } else if (this.usingDefaultFontColor) {
+      this._inheritedFontColor = color.copy();
+      this._inheritedFontColor.opacity = value;
+      this._inheritedFontRGB = color.rgbString;
+    } else {
+      color.opacity = value;
+    }
+    this.refresh();
   }
 
   /**
@@ -580,8 +606,11 @@ class LegendItem extends CGObject {
     if (!this.visible || options.includeDefaults) {
       json.visible = this.visible;
     }
-    if (!this.usingDefaultFontColor || options.includeDefaults) {
+    if (!this.usingDefaultFontColor || (options.includeDefaults && !this._inheritedFontColor)) {
       json.fontColor = this.fontColor.rgbaString;
+    }
+    if (this._inheritedFontColor) {
+      json.fontColorOpacity = this.fontColor.opacity;
     }
     if (!this.usingDefaultFont || options.includeDefaults) {
       json.font = this.font.string;

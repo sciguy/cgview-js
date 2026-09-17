@@ -1,0 +1,177 @@
+import Color from '../src/Color';
+import Viewer from '../src/Viewer';
+
+const savedMap = viewer => JSON.parse(JSON.stringify(viewer.io.toJSON()));
+const withOpacity = (value, opacity) => {
+  const color = new Color(value);
+  color.opacity = opacity;
+  return color.rgbaString;
+};
+const fields = [
+  ['settings', 'backgroundColor'], ['settings', 'borderColor'],
+  ['backbone', 'color'], ['backbone', 'colorAlternate'], ['ruler', 'color'],
+  ['dividers.track', 'color'], ['dividers.slot', 'color'], ['sequence', 'color'],
+  ['annotation', 'color'], ['legend', 'backgroundColor'], ['legend', 'defaultFontColor'],
+  ['caption', 'backgroundColor'], ['caption', 'fontColor'],
+  ['item', 'swatchColor'], ['item', 'fontColor'],
+];
+const recordFor = (viewer, path) => {
+  if (path === 'caption') return viewer.captions()[0];
+  if (path === 'item') return viewer.legend.items()[0];
+  return path.split('.').reduce((record, key) => record[key], viewer);
+};
+
+describe('Theme RGB and map opacity', () => {
+  let cgv;
+  beforeEach(() => {
+    jest.useFakeTimers();
+    document.body.innerHTML = '<div id="map"></div><div id="loaded-map"></div>';
+    cgv = new Viewer('#map', {annotation: {color: '#123456'}});
+    cgv.addCaptions({name: 'Title'});
+    cgv.legend.addItems({name: 'CDS'});
+    cgv.dividers.track.update({mirror: false});
+    cgv.theme.apply('modern', {draw: false, mode: 'light'});
+  });
+  afterEach(() => {
+    jest.clearAllTimers();
+    jest.useRealTimers();
+  });
+
+  test.each(fields)('%s.%s keeps opacity through preset, mode, and JSON changes', (path, key) => {
+    for (const opacity of [0, 0.35]) {
+      const record = recordFor(cgv, path);
+      record.update({[key]: withOpacity('#a12765', opacity)});
+      cgv.theme.apply('modern', {draw: false});
+      const expected = record[key].rgbaString;
+      expect(record[key].opacity).toBe(opacity);
+      expect(cgv.theme.customized).toBe(false);
+
+      const loaded = new Viewer('#loaded-map');
+      loaded.io.loadJSON(savedMap(cgv));
+      expect(recordFor(loaded, path)[key].rgbaString).toBe(expected);
+      expect(loaded.theme.customized).toBe(false);
+      loaded.theme.setMode('dark', {draw: false});
+      expect(recordFor(loaded, path)[key].opacity).toBe(opacity);
+      loaded.theme.setMode('light', {draw: false});
+      expect(recordFor(loaded, path)[key].rgbaString).toBe(expected);
+      expect(loaded.theme.customized).toBe(false);
+    }
+  });
+
+  test.each(fields)('%s.%s opacity-only edits do not customize the theme', (path, key) => {
+    const record = recordFor(cgv, path);
+    record.update({[key]: withOpacity(record[key].rgbaString, 0)});
+    expect(cgv.theme.customized).toBe(false);
+    const expected = record[key].rgbaString;
+    const loaded = new Viewer('#loaded-map');
+    loaded.io.loadJSON(savedMap(cgv));
+    expect(recordFor(loaded, path)[key].rgbaString).toBe(expected);
+    expect(loaded.theme.customized).toBe(false);
+  });
+
+  test('the latest opacity does not replace an RGB source authored in another mode', () => {
+    const item = cgv.legend.items('CDS');
+    item.update({swatchColor: 'rgba(34,34,34,0.4)'});
+    const source = cgv.theme.overrides.legendItems.cds;
+    cgv.theme.setMode('dark', {draw: false});
+    item.swatchColor.opacity = 0.7;
+    expect(cgv.theme.overrides.legendItems.cds).toEqual(source);
+    const loaded = new Viewer('#loaded-map');
+    loaded.io.loadJSON(savedMap(cgv));
+    loaded.theme.setMode('light', {draw: false});
+    expect(loaded.legend.items('CDS').swatchColor.rgbaString).toBe('rgba(34,34,34,0.7)');
+    expect(loaded.theme.customized).toBe(true);
+    loaded.theme.apply('modern', {draw: false});
+    expect(loaded.legend.items('CDS').swatchColor.opacity).toBe(0.7);
+    expect(loaded.theme.customized).toBe(false);
+  });
+
+  test('external JSON opacity edits preserve the RGB source and latest opacity', () => {
+    cgv.backbone.update({color: 'rgba(34,34,34,0.4)'});
+    cgv.theme.setMode('dark', {draw: false});
+    const saved = savedMap(cgv);
+    const source = saved.cgview.theme.overrides.backbone.color;
+    saved.cgview.backbone.color = withOpacity(saved.cgview.backbone.color, 0);
+    const loaded = new Viewer('#loaded-map');
+    loaded.io.loadJSON(saved);
+    expect(loaded.theme.overrides.backbone.color).toEqual(source);
+    loaded.theme.setMode('light', {draw: false});
+    expect(loaded.backbone.color.rgbaString).toBe('rgba(34,34,34,0)');
+  });
+
+  test('new records matching theme RGB may have independent opacity', () => {
+    cgv.theme.apply({legendItems: {colors: {trna: '#005f73'}}}, {draw: false});
+    const item = cgv.legend.addItems({
+      name: 'tRNA',
+      swatchColor: withOpacity('#005f73', 0.3),
+      fontColor: withOpacity(cgv.legend.defaultFontColor.rgbaString, 0.4),
+    })[0];
+    const caption = cgv.addCaptions({
+      name: 'Second', fontColor: withOpacity(cgv.theme.current.captions.fontColor, 0.5),
+    })[0];
+    expect(cgv.theme.customized).toBe(false);
+    expect(item.swatchColor.opacity).toBe(0.3);
+    expect(item.fontColor.opacity).toBe(0.4);
+    expect(caption.fontColor.opacity).toBe(0.5);
+  });
+
+  test('inherited legend RGB retains individual text opacity and direct RGB edits', () => {
+    const item = cgv.legend.items('CDS');
+    item.update({fontColor: 'rgba(17,34,51,0.3)'});
+    cgv.theme.apply('modern', {draw: false});
+    expect(item.usingDefaultFontColor).toBe(true);
+    cgv.legend.update({defaultFontColor: '#445566'});
+    expect(item.fontColor.rgbaString).toBe('rgba(68,85,102,0.3)');
+    expect(cgv.theme.overrides.legendItems).toEqual({});
+    const saved = savedMap(cgv);
+    expect(saved.cgview.legend.items[0].fontColorOpacity).toBe(0.3);
+    expect(saved.cgview.legend.items[0]).not.toHaveProperty('fontColor');
+    const loaded = new Viewer('#loaded-map');
+    loaded.io.loadJSON(saved);
+    const loadedItem = loaded.legend.items('CDS');
+    expect(loadedItem.usingDefaultFontColor).toBe(true);
+    loadedItem.fontColor.opacity = 0.2;
+    loaded.legend.update({defaultFontColor: '#667788'});
+    expect(loadedItem.fontColor.rgbaString).toBe('rgba(102,119,136,0.2)');
+    loadedItem.fontColor.setColor('#aabbcc');
+    expect(loaded.theme.overrides.legendItems.cds.fontColor.color).toBe('rgba(170,187,204,0.2)');
+    loaded.theme.setMode('dark', {draw: false});
+    loaded.theme.setMode('light', {draw: false});
+    expect(loadedItem.fontColor.rgbaString).toBe('rgba(170,187,204,0.2)');
+  });
+
+  test('theme alpha is ignored, including transparent palette seeds', () => {
+    const items = cgv.legend.addItems([{name: 'Alpha'}, {name: 'Beta'}]);
+    cgv.backbone.color.opacity = 0.4;
+    items[0].swatchColor.opacity = 0.3;
+    cgv.theme.apply({
+      backbone: {color: 'rgba(17,34,51,0)'},
+      legendItems: {palette: ['rgba(255,0,0,0)', 'rgba(255,0,0,0.8)', '#0000ff']},
+    }, {draw: false});
+    expect(cgv.backbone.color.rgbaString).toBe('rgba(17,34,51,0.4)');
+    expect(new Set(items.map(item => item.swatchColor.rgbString))).toEqual(new Set(['rgb(255,0,0)', 'rgb(0,0,255)']));
+    expect(items[0].swatchColor.opacity).toBe(0.3);
+    expect(cgv.theme.customized).toBe(false);
+  });
+
+  test('unlinking dividers retains opacity without creating an RGB override or extra draw', () => {
+    cgv.dividers.track.update({mirror: true});
+    cgv.dividers.track.color.opacity = 0.3;
+    const draw = jest.spyOn(cgv.layout, 'drawFull');
+    cgv.batchUpdates(() => cgv.dividers.track.update({mirror: false}));
+    expect(draw).toHaveBeenCalledTimes(1);
+    expect(cgv.dividers.track.color.opacity).toBe(0.3);
+    expect(cgv.dividers.slot.color.opacity).toBe(0.3);
+    expect(cgv.theme.customized).toBe(false);
+  });
+
+  test('center-line opacity stays with the viewer through theme and JSON changes', () => {
+    cgv.centerLine.color.opacity = 0.2;
+    cgv.theme.apply('modern', {draw: false});
+    cgv.theme.setMode('dark', {draw: false});
+    expect(cgv.centerLine.color.opacity).toBe(0.2);
+    expect(cgv.theme.customized).toBe(false);
+    cgv.io.loadJSON(savedMap(cgv));
+    expect(cgv.centerLine.color.opacity).toBe(0.2);
+  });
+});

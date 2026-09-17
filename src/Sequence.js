@@ -87,8 +87,8 @@ const BASE_BOX_ARROW_FULL_PIXELS = 10;
  * Each contig independently selects `baseColors.onLight` or
  * `baseColors.onDark` from the luminance of its rendered backbone. A
  * translucent backbone is first composited over the map background. Applying
- * a theme can update [color](#color) and [baseColors](#baseColors), but does
- * not change [baseDisplayMode](#baseDisplayMode).
+ * a theme updates [color](#color). Base palettes and [baseDisplayMode](#baseDisplayMode)
+ * are independent sequence settings.
  *
  * In JSON, a missing `baseDisplayMode` means `coloredBoxes`, and that default is
  * omitted when saving. Both `uniformBoxes` and `lettersOnly` are saved explicitly.
@@ -114,7 +114,7 @@ const BASE_BOX_ARROW_FULL_PIXELS = 10;
  * [color](#color)                  | String    | A string describing the sequence color [Default: 'black']. See {@link Color} for details.
  * [baseDisplayMode](#baseDisplayMode) | String | Base presentation: `coloredBoxes`, `uniformBoxes`, or `lettersOnly` [Default: `coloredBoxes`].
  * [baseTextOrientation](#baseTextOrientation) | String | Base presentation: `horizontal` or `curved` [Default: `curved`].
- * [baseColors](#baseColors)        | Object    | Theme-controlled nucleotide box-fill palettes for light and dark backbone colors.
+ * [baseColors](#baseColors)        | Object    | Nucleotide box-fill palettes for light and dark backbones, saved with sequence settings.
  * [translation](#translation)    | Object    | Six-frame translation options. See {@link SequenceTranslation}. Shown by default at sufficient zoom.
  * [visible](CGObject.html#visible) | Boolean   | Sequence is visible when zoomed in enough [Default: true]
  * [meta](CGObject.html#meta)       | Object    | [Meta data](../tutorials/details-meta-data.html)
@@ -154,11 +154,8 @@ class Sequence extends CGObject {
     this._baseColorVariantCache = new Map();
     this._baseCellStyleCache = new Map();
     this._baseColors = copyBaseColors(DEFAULT_BASE_COLORS);
-    this._initialBaseColors = hasBaseColors(options.baseColors)
-      ? copyBaseColors(options.baseColors)
-      : undefined;
-    if (this._initialBaseColors) {
-      this.baseColors = this._initialBaseColors;
+    if (hasBaseColors(options.baseColors)) {
+      this.baseColors = options.baseColors;
     }
     this.font = utils.defaultFor(options.font, 'sans-serif, plain, 14');
 
@@ -463,9 +460,8 @@ class Sequence extends CGObject {
 
   /**
    * @member {Object} - Get or update the semantic base palettes used at
-   * sequence detail. Use [update](#update) so an active theme can preserve
-   * palette changes as map-specific overrides in the top-level JSON `theme`
-   * section. Palettes contain `onLight` and `onDark` entries, each with A, C,
+   * sequence detail. These palettes are independent of themes and are saved
+   * in `sequence.baseColors`. Palettes contain `onLight` and `onDark` entries, each with A, C,
    * G, T, and `ambiguous` colors. U uses the T color.
    */
   get baseColors() {
@@ -1383,6 +1379,7 @@ class Sequence extends CGObject {
     const json = {
       font: this.font.string,
       color: this.color.rgbaString,
+      baseColors: this.baseColors,
       contigs: this._contigs.map( c => c.toJSON(options) )
     };
     // Optionally add default values

@@ -93,7 +93,7 @@ It uses a contig length without sequence data. To include sequence data, provide
 the complete sequence in a contig's `seq` property instead of `length`.
 
 The following two options are available for most sections of the JSON but are
-only present when they have non-default values (see the first [feature](#lines.178-191) for an example with non-default values):
+only present when they have non-default values (see the first [feature](#lines.172-185) for an example with non-default values):
 - _visible_ [Default: true]
 - _meta_ [Default: {}].  The _meta_ key is a place to store [user/app-defined meta data](tutorials/details-meta-data.html).
 
@@ -121,23 +121,7 @@ only present when they have non-default values (see the first [feature](#lines.1
                     "color": "#000000"
                 },
                 "sequence": {
-                    "color": "#000000",
-                    "baseColors": {
-                        "onLight": {
-                            "A": "#15803d",
-                            "C": "#a16207",
-                            "G": "#1d4ed8",
-                            "T": "#b91c1c",
-                            "ambiguous": "#475569"
-                        },
-                        "onDark": {
-                            "A": "#4ade80",
-                            "C": "#fbbf24",
-                            "G": "#60a5fa",
-                            "T": "#f87171",
-                            "ambiguous": "#cbd5e1"
-                        }
-                    }
+                    "color": "#000000"
                 },
                 "legendItems": {
                     "colors": {
@@ -163,13 +147,6 @@ only present when they have non-default values (see the first [feature](#lines.1
                     "cds-2": {
                         "color": "rgba(255,165,0,1)",
                         "authoredMode": "light"
-                    }
-                },
-                "sequence": {
-                    "baseColors": {
-                        "onDark": {
-                            "A": "#9aff9a"
-                        }
                     }
                 }
             }
@@ -239,7 +216,8 @@ only present when they have non-default values (see the first [feature](#lines.1
                 {
                     "name": "CDS",
                     "decoration": "arrow",
-                    "swatchColor": "rgba(0,0,153,0.5)"
+                    "swatchColor": "rgba(0,0,153,0.5)",
+                    "fontColorOpacity": 0.75
                 },
                 {
                     "name": "rRNA",
@@ -255,6 +233,22 @@ only present when they have non-default values (see the first [feature](#lines.1
             "font": "sans-serif,plain,14",
             "baseDisplayMode": "coloredBoxes",
             "baseTextOrientation": "curved",
+            "baseColors": {
+                "onLight": {
+                    "A": "#15803d",
+                    "C": "#1d4ed8",
+                    "G": "#a16207",
+                    "T": "#b91c1c",
+                    "ambiguous": "#475569"
+                },
+                "onDark": {
+                    "A": "#9aff9a",
+                    "C": "#60a5fa",
+                    "G": "#fbbf24",
+                    "T": "#f87171",
+                    "ambiguous": "#cbd5e1"
+                }
+            },
             "contigs": [
                 {
                     "name": "CP021212",

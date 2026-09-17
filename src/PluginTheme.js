@@ -20,14 +20,6 @@
  */
 
 import {color as d3Color, hcl as d3Hcl, lab as d3Lab} from 'd3';
-import {
-  BASE_COLOR_KEYS,
-  BASE_COLOR_VARIANTS,
-  DEFAULT_BASE_COLORS,
-  copyBaseColors,
-  hasBaseColors,
-  mergeBaseColors,
-} from './BaseColorPalette';
 
 const pluginID = 'pluginTheme';
 const themeSchemaVersion = 1;
@@ -122,24 +114,22 @@ const mergeThemeValues = (base, override) => {
   return copyThemeValue(override);
 };
 
-const parsedColor = (value) => d3Color(colorValue(value));
-
-// Keep external palette edits JSON-safe and consistent with legend overrides.
-const filterValidBaseColors = (baseColors) => {
-  const candidate = copyBaseColors(baseColors);
-  return BASE_COLOR_VARIANTS.reduce((filtered, variant) => {
-    const palette = candidate[variant];
-    if (!palette) {
-      return filtered;
-    }
-    const validPalette = Object.fromEntries(
-      Object.entries(palette).filter(([, color]) => parsedColor(color)),
-    );
-    if (Object.keys(validPalette).length) {
-      filtered[variant] = validPalette;
-    }
-    return filtered;
-  }, {});
+const parsedColor = (value) => {
+  const input = colorValue(value);
+  const color = d3Color(input);
+  if (!color || color.opacity > 0) {
+    return color;
+  }
+  // D3 discards RGB at zero alpha. Keep those channels for theme comparisons
+  // and for colors that may become visible again after an opacity edit.
+  const opaqueInput = String(input).trim().toLowerCase()
+    .replace(/^(rgba|hsla)\((.*),[^,]*\)$/, '$1($2,1)')
+    .replace(/^#([\da-f]{6})[\da-f]{2}$/, '#$1')
+    .replace(/^#([\da-f]{3})[\da-f]$/, '#$1')
+    .replace(/^transparent$/, '#000000');
+  const opaque = d3Color(opaqueInput);
+  if (opaque) opaque.opacity = color.opacity;
+  return opaque || color;
 };
 
 // Apply a themed RGB value without changing component-level transparency.
@@ -157,8 +147,7 @@ const colorKey = (value) => {
   if (!color) {
     return `raw:${colorValue(value)}`;
   }
-  const {r, g, b, opacity} = color.rgb();
-  return `${Math.round(r)},${Math.round(g)},${Math.round(b)},${opacity.toFixed(3)}`;
+  return color.copy({opacity: 1}).formatRgb();
 };
 
 const relativeLuminance = (value) => {
@@ -367,7 +356,6 @@ const createTheme = ({
   backboneAlternateColor,
   palette,
   legendColors = {},
-  baseColors = DEFAULT_BASE_COLORS,
 }) => ({
   id,
   name,
@@ -384,10 +372,7 @@ const createTheme = ({
   ruler: {color: foregroundColor},
   dividers: {color: mutedColor},
   centerLine: {color: mutedColor},
-  sequence: {
-    color: foregroundColor,
-    baseColors: copyBaseColors(baseColors),
-  },
+  sequence: {color: foregroundColor},
   annotation: {color: foregroundColor},
   legend: {
     backgroundColor: panelColor,
@@ -1030,7 +1015,7 @@ const componentColorKeys = {
 };
 
 const sameColor = (first, second) => (
-  (parsedColor(first)?.formatRgb() ?? first) === (parsedColor(second)?.formatRgb() ?? second)
+  first === second || (first != null && second != null && colorKey(first) === colorKey(second))
 );
 
 /**
@@ -1048,8 +1033,9 @@ const sameColor = (first, second) => (
  * `quantum`, `radiant_ocean`, `sepia`, `solar_flare`, and `supernova`.
  * Definitions are exported as {@link Themes}, which makes them convenient
  * bases for custom themes. New viewers begin with `classic` as their base
- * theme. Applying a preset replaces custom colors; changing light/dark mode
- * preserves them. Reapply the preset to reset the map's custom colors.
+ * theme. Applying a preset replaces custom RGB values; changing light/dark mode
+ * preserves their sources. Both operations preserve each map color's opacity.
+ * Reapply the preset to reset the map's custom RGB values.
  * Each definition has a stable `id` used for lookup, a human-readable `name`
  * used for display, and a `mode` describing its default light or dark
  * appearance. Built-in theme keys match their IDs.
@@ -1061,12 +1047,11 @@ const sameColor = (first, second) => (
  * `annotation.color` is applied only when the map already has an explicit
  * annotation color. An undefined annotation color remains undefined so labels
  * continue to use their feature colors.
- * Legend and caption background colors retain their existing opacity when
- * their themed RGB values are applied.
- * `sequence.baseColors` contains complete `onLight` and `onDark` palettes for
- * A, C, G, T/U, and ambiguous characters. The rendered backbone beneath each
- * contig selects the palette independently. Map-specific palette edits are
- * retained in the same override state used for legend item colors.
+ * Theme colors supply RGB only; any alpha in a theme color is ignored.
+ * Opacity-only map edits do not customize the theme. Legend text can inherit
+ * its default RGB while retaining individual `fontColorOpacity`.
+ * `sequence.baseColors` palettes are independent sequence settings and are
+ * unaffected by theme application, mode changes, or customization tracking.
  *
  * ### JSON Persistence
  * Active theme state is saved in the map's top-level `theme` section.
@@ -1076,13 +1061,11 @@ const sameColor = (first, second) => (
  * color and authored mode; editing in either mode replaces that source.
  * `legendAssignments` preserves automatic category colors independently of
  * custom colors. Caption overrides use positions in the saved captions array.
- * Sequence palette changes are stored under
- * `theme.overrides.sequence.baseColors`. Rendered component colors remain in
- * their normal JSON sections and are authoritative when loading. Differences
- * from the saved theme state are retained as custom colors. With the default
- * `coloredBoxes` display, maps without a `theme` section associate with Classic
- * while preserving their existing colors. Maps using `uniformBoxes` or
- * `lettersOnly` remain unassociated unless they supply or edit a base palette.
+ * Rendered component colors remain in their normal JSON sections and are
+ * authoritative when loading. RGB differences from saved theme state are
+ * retained as custom colors; saved source alpha does not override map opacity.
+ * Sequence palettes are saved in `sequence.baseColors`. Maps without a
+ * `theme` section remain unassociated and retain their colors.
  * Center-line settings and color edits stay with the viewer and are not saved
  * or restored with map JSON.
  *
@@ -1122,11 +1105,7 @@ const sameColor = (first, second) => (
  *     defaultFontColor: '#003049'
  *   },
  *   sequence: {
- *     color: '#003049',
- *     baseColors: {
- *       onLight: {A: '#15803d', C: '#a16207', G: '#1d4ed8', T: '#b91c1c', ambiguous: '#475569'},
- *       onDark: {A: '#4ade80', C: '#fbbf24', G: '#60a5fa', T: '#f87171', ambiguous: '#cbd5e1'}
- *     }
+ *     color: '#003049'
  *   },
  *   legendItems: {
  *     colors: {
@@ -1160,7 +1139,6 @@ export class ThemeManager {
     this._legendColorState = undefined;
     this._legendItemNames = new Map();
     this._colorState = new Map();
-    this._baseColorOverrides = {};
     this._legendAssignments = new Map();
     this._suppressOverrideTracking = 0;
 
@@ -1178,9 +1156,6 @@ export class ThemeManager {
     });
     viewer.on(`legendItems-remove.${pluginID}`, (items) => {
       this._handleLegendItemsRemoved(items);
-    });
-    viewer.on(`sequence-update.${pluginID}`, (event) => {
-      this._handleSequenceUpdated(event);
     });
     viewer.on(`captions-add.${pluginID}`, (captions) => {
       this._handleCaptionsAdded(captions);
@@ -1208,7 +1183,7 @@ export class ThemeManager {
     });
     const colorEvents = [
       'settings-update', 'backbone-update', 'ruler-update', 'divider-update',
-      'centerLine-update', 'annotation-update', 'legend-update', 'captions-update',
+      'centerLine-update', 'annotation-update', 'legend-update', 'captions-update', 'sequence-update',
     ];
     colorEvents.forEach((event) => viewer.on(`${event}.${pluginID}`, () => {
       if (this._syncColorEdits()) {
@@ -1252,8 +1227,7 @@ export class ThemeManager {
   /** @returns {Boolean} Whether the active map has theme-specific overrides. */
   get customized() {
     this._syncColorEdits();
-    return Array.from(this._colorState.values()).some(({overrides}) => Object.keys(overrides).length)
-      || hasBaseColors(this._baseColorOverrides);
+    return Array.from(this._colorState.values()).some(({overrides}) => Object.keys(overrides).length);
   }
 
   /** @returns {Object} Copy of the active map's persistent theme overrides. */
@@ -1306,7 +1280,7 @@ export class ThemeManager {
    * generated colors. Omitted colors inherit Classic, adapted to the declared
    * mode, so partial presets are independent of the map's editing history.
    * Applying a theme replaces the base definition and clears
-   * current overrides. Use {@link ThemeManager#setMode|setMode()} to change
+   * current RGB overrides while preserving map opacity. Use {@link ThemeManager#setMode|setMode()} to change
    * modes while preserving overrides.
    *
    * @param {String|Object} themeOrId - Registered ID or custom definition.
@@ -1338,7 +1312,6 @@ export class ThemeManager {
     this._currentId = typeof themeOrId === 'string' ? themeOrId : definition.id;
     this._currentMode = mode;
     this._colorState = new Map();
-    this._baseColorOverrides = {};
     this._legendAssignments = new Map();
     this._resetLegendColorState();
     this.viewer.batchUpdates(() => {
@@ -1435,7 +1408,6 @@ export class ThemeManager {
     this._currentId = undefined;
     this._currentMode = undefined;
     this._colorState = new Map();
-    this._baseColorOverrides = {};
     this._legendAssignments = new Map();
     this._legendItemNames.clear();
     this._resetLegendColorState();
@@ -1447,14 +1419,9 @@ export class ThemeManager {
     this._currentId = Themes.classic.id;
     this._currentMode = 'default';
     this._rememberLegendItemNames();
-    if (this.viewer.sequence._initialBaseColors) {
-      this._setSequenceBaseColorOverrides(this.viewer.sequence._initialBaseColors);
-      this.viewer.sequence._initialBaseColors = undefined;
-    }
     // Preserve explicit map colors while associating the default preset.
     this._reconcileColors({initial: true});
     this._withInternalUpdates(() => {
-      this._applySequenceBaseColors(this._currentTheme.sequence);
       this._applyLegendItems(this._currentTheme.legendItems);
       this._applyColorOverrides();
       this._rememberColors();
@@ -1463,12 +1430,6 @@ export class ThemeManager {
 
   _loadTheme(data) {
     if (data === undefined) {
-      if (
-        this.viewer.sequence.baseDisplayMode === 'coloredBoxes'
-        || this.viewer.sequence._initialBaseColors
-      ) {
-        this._associateDefaultTheme();
-      }
       return;
     }
     if (!data || typeof data !== 'object' || Array.isArray(data)) {
@@ -1492,15 +1453,11 @@ export class ThemeManager {
     this._currentId = definition.id;
     this._currentMode = mode;
     this._deserializeOverrides(data.overrides);
-    this.viewer.sequence._initialBaseColors = undefined;
     this._resetLegendColorState();
     this._loadLegendAssignments(data.legendAssignments);
     this._rememberLegendItemNames();
     this._reconcileColors();
-    this._withInternalUpdates(() => {
-      this._applySequenceBaseColors(theme.sequence);
-      this._rememberColors();
-    });
+    this._rememberColors();
 
     if (this._currentId && !hasOwn(this._themes, this._currentId)) {
       this._themes[this._currentId] = definition;
@@ -1547,11 +1504,32 @@ export class ThemeManager {
     return this._colorState.get(record);
   }
 
-  _setColorOverride(record, key, color) {
-    this._stateFor(record).overrides[key] = {
-      color,
-      authoredMode: this._currentAppearanceMode(),
-    };
+  _setColorOverride(record, key, color, entry) {
+    const state = this._stateFor(record);
+    const target = entry || this._colorEntries().find((candidate) => candidate.record === record);
+    const base = this._baseRecordColor(target, key);
+    if (this._sameRecordColor(color, base, record, key)) {
+      delete state.overrides[key];
+      this._restoreFontInheritance(record, key, base);
+    } else {
+      state.overrides[key] = {color, authoredMode: this._currentAppearanceMode()};
+    }
+  }
+
+  _sameRecordColor(first, second, record, key) {
+    if (key === 'fontColor' && record.toString() === 'LegendItem') {
+      const inherited = colorValue(record.legend.defaultFontColor);
+      first = first ?? inherited;
+      second = second ?? inherited;
+    }
+    return sameColor(first, second);
+  }
+
+  _restoreFontInheritance(record, key, base) {
+    if (key === 'fontColor' && record.toString() === 'LegendItem'
+      && base === null && !record.usingDefaultFontColor) {
+      this._withInternalUpdates(() => record.update(this._colorAttributes(record, {fontColor: null})));
+    }
   }
 
   _rememberColors() {
@@ -1566,7 +1544,6 @@ export class ThemeManager {
         this._colorState.delete(record);
       }
     });
-    this._renderedBaseColors = this.viewer.sequence.baseColors;
   }
 
   // Comparing with the last rendered values also catches direct property and
@@ -1593,19 +1570,8 @@ export class ThemeManager {
       keys.forEach((key) => {
         const value = this._recordColor(record, key);
         if (hasOwn(state.rendered, key) && !sameColor(value, state.rendered[key])) {
-          this._setColorOverride(record, key, value);
-          state.rendered[key] = value;
-          changed = true;
-        }
-      });
-    });
-    const palettes = this.viewer.sequence.baseColors;
-    BASE_COLOR_VARIANTS.forEach((variant) => {
-      BASE_COLOR_KEYS.forEach((base) => {
-        if (this._renderedBaseColors && !sameColor(
-          palettes[variant][base], this._renderedBaseColors[variant][base],
-        )) {
-          this._setSequenceBaseColorOverrides({[variant]: {[base]: palettes[variant][base]}});
+          this._setColorOverride(record, key, value, entry);
+          state.rendered[key] = this._recordColor(record, key);
           changed = true;
         }
       });
@@ -1615,10 +1581,10 @@ export class ThemeManager {
   }
 
   _resolveColorSource(source, record, key = 'swatchColor') {
-    if (source.color === null || source.authoredMode === this._currentAppearanceMode()) {
+    const mode = this._currentAppearanceMode();
+    if (source.color === null || source.authoredMode === mode) {
       return source.color;
     }
-    const mode = this._currentAppearanceMode();
     if (key === 'backgroundColor') {
       const background = record === this.viewer.settings
         ? themeModeColors[mode].background : themeModeColors[mode].panel;
@@ -1646,7 +1612,7 @@ export class ThemeManager {
       keys.forEach((key) => {
         if (hasOwn(overrides, key)) {
           const value = this._resolveColorSource(overrides[key], record, key);
-          record.update({[key]: value === null ? undefined : value});
+          record.update(this._colorAttributes(record, {[key]: value}));
         }
       });
     });
@@ -1670,9 +1636,6 @@ export class ThemeManager {
     if (record === this.viewer.annotation && record.color === undefined) {
       return null;
     }
-    if (key === 'backgroundColor' && record !== this.viewer.settings && value != null) {
-      value = colorWithOpacity(value, record.backgroundColor.opacity);
-    }
     return colorValue(value) ?? null;
   }
 
@@ -1693,8 +1656,10 @@ export class ThemeManager {
         const expected = source
           ? this._resolveColorSource(source, record, key) : this._baseRecordColor(entry, key);
         const actual = this._recordColor(record, key);
-        if (!sameColor(actual, expected)) {
-          this._setColorOverride(record, key, actual);
+        if (!this._sameRecordColor(actual, expected, record, key)) {
+          this._setColorOverride(record, key, actual, entry);
+        } else if (!source) {
+          this._restoreFontInheritance(record, key, expected);
         }
       });
     });
@@ -1725,9 +1690,6 @@ export class ThemeManager {
         }
       });
     });
-    if (hasBaseColors(this._baseColorOverrides)) {
-      serialized.sequence = {...serialized.sequence, baseColors: copyBaseColors(this._baseColorOverrides)};
-    }
     return serialized;
   }
 
@@ -1773,24 +1735,6 @@ export class ThemeManager {
         }
       });
     });
-    const baseColors = overrides.sequence?.baseColors;
-    if (baseColors !== undefined) {
-      if (!baseColors || typeof baseColors !== 'object' || Array.isArray(baseColors)) {
-        throw new Error('Theme sequence baseColors overrides must be an object.');
-      }
-      Object.entries(baseColors).forEach(([variant, palette]) => {
-        if (!BASE_COLOR_VARIANTS.includes(variant) || !palette
-          || typeof palette !== 'object' || Array.isArray(palette)) {
-          throw new Error(`Invalid sequence baseColors palette '${variant}'.`);
-        }
-        Object.entries(palette).forEach(([base, color]) => {
-          if (!BASE_COLOR_KEYS.includes(base) || !parsedColor(color)) {
-            throw new Error(`Invalid sequence base color '${variant}.${base}'.`);
-          }
-        });
-      });
-      this._baseColorOverrides = copyBaseColors(baseColors);
-    }
   }
 
   _withInternalUpdates(callback) {
@@ -1819,35 +1763,6 @@ export class ThemeManager {
     Array.from(items || []).forEach((item) => {
       this._legendItemNames.set(item.cgvID, legendItemNameKey(item.name));
     });
-  }
-
-  _handleSequenceUpdated(event) {
-    if (this._suppressOverrideTracking || this.viewer.loading) {
-      return;
-    }
-    const attributes = event?.attributes || {};
-    if (!this._currentTheme && (
-      attributes.baseDisplayMode === 'coloredBoxes' || hasOwn(attributes, 'baseColors')
-    )) {
-      if (attributes.baseColors) {
-        this._setSequenceBaseColorOverrides(attributes.baseColors);
-      }
-      this._associateDefaultTheme();
-    }
-    if (this._syncColorEdits()) {
-      this._notifyTheme({modified: true});
-    }
-  }
-
-  _setSequenceBaseColorOverrides(baseColors) {
-    const overrides = filterValidBaseColors(baseColors);
-    if (!hasBaseColors(overrides)) {
-      return;
-    }
-    this._baseColorOverrides = mergeBaseColors(
-      this._baseColorOverrides,
-      overrides,
-    );
   }
 
   _handleLegendItemsAdded(items) {
@@ -1924,6 +1839,11 @@ export class ThemeManager {
   }
 
   _materializeThemeDefinition(theme) {
+    // Sequence palettes are independent settings, excluded from theme state.
+    if (hasOwn(theme.sequence || {}, 'baseColors')) {
+      const {baseColors, ...sequence} = theme.sequence;
+      theme = {...theme, sequence};
+    }
     const complete = appearanceModes.includes(theme.mode)
       && themeSectionNames.every((section) => hasOwn(theme, section))
       && Object.entries(componentColorKeys).every(([name, keys]) => {
@@ -1933,10 +1853,7 @@ export class ThemeManager {
           || (path[0] === 'dividers' && hasOwn(theme.dividers || {}, key)));
       })
       && ['backgroundColor', 'fontColor'].every((key) => hasOwn(theme.captions || {}, key))
-      && ['colors', 'palette', 'fontColor'].every((key) => hasOwn(theme.legendItems || {}, key))
-      && BASE_COLOR_VARIANTS.every((variant) => (
-        BASE_COLOR_KEYS.every((base) => theme.sequence?.baseColors?.[variant]?.[base] !== undefined)
-      ));
+      && ['colors', 'palette', 'fontColor'].every((key) => hasOwn(theme.legendItems || {}, key));
     if (complete) {
       return theme;
     }
@@ -1978,28 +1895,28 @@ export class ThemeManager {
     this._applyComponent(this.viewer.ruler, theme.ruler, ['color']);
     this._applyDividers(theme.dividers);
     this._applyComponent(this.viewer.centerLine, theme.centerLine, ['color']);
-    this._applySequence(theme.sequence);
+    this._applyComponent(this.viewer.sequence, theme.sequence, ['color']);
     this._applyAnnotation(theme.annotation);
     this._applyLegend(theme.legend);
     this._applyCaptions(theme.captions);
     this._applyLegendItems(theme.legendItems);
   }
 
-  _applySequence(themeSection) {
-    this._applyComponent(this.viewer.sequence, themeSection, ['color']);
-    this._applySequenceBaseColors(themeSection);
-  }
-
-  _applySequenceBaseColors(themeSection) {
-    const themeBaseColors = mergeBaseColors(
-      DEFAULT_BASE_COLORS,
-      themeSection?.baseColors || {},
-    );
-    const baseColors = mergeBaseColors(
-      themeBaseColors,
-      this._baseColorOverrides,
-    );
-    this._applyComponent(this.viewer.sequence, {baseColors}, ['baseColors']);
+  // Theme definitions and saved sources supply RGB. The owning record supplies
+  // opacity, including when a legend item's RGB returns to the default font.
+  _colorAttributes(record, values) {
+    const attributes = {};
+    Object.entries(values).forEach(([key, value]) => {
+      const opacity = record[key]?.opacity ?? 1;
+      if (key === 'fontColor' && record.toString() === 'LegendItem' && value == null) {
+        attributes.fontColor = undefined;
+        attributes.fontColorOpacity = opacity === record.legend.defaultFontColor.opacity
+          ? undefined : opacity;
+      } else {
+        attributes[key] = value == null ? undefined : colorWithOpacity(value, opacity);
+      }
+    });
+    return attributes;
   }
 
   _applyComponent(component, themeSection, keys, nullableKeys = []) {
@@ -2015,7 +1932,7 @@ export class ThemeManager {
       }
     });
     if (Object.keys(attributes).length) {
-      component.update(attributes);
+      component.update(this._colorAttributes(component, attributes));
     }
   }
 
@@ -2027,22 +1944,7 @@ export class ThemeManager {
   }
 
   _applyLegend(themeSection) {
-    if (!themeSection || typeof themeSection !== 'object') {
-      return;
-    }
-    const attributes = {};
-    if (hasOwn(themeSection, 'backgroundColor')) {
-      attributes.backgroundColor = colorWithOpacity(
-        themeSection.backgroundColor,
-        this.viewer.legend.backgroundColor.opacity,
-      );
-    }
-    if (hasOwn(themeSection, 'defaultFontColor')) {
-      attributes.defaultFontColor = themeSection.defaultFontColor;
-    }
-    if (Object.keys(attributes).length) {
-      this.viewer.legend.update(attributes);
-    }
+    this._applyComponent(this.viewer.legend, themeSection, ['backgroundColor', 'defaultFontColor']);
   }
 
   _applyDividers(themeSection) {
@@ -2057,15 +1959,15 @@ export class ThemeManager {
     if (track === slot) {
       const color = slotColor ?? trackColor;
       if (color !== undefined) {
-        track.update({color});
+        track.update(this._colorAttributes(track, {color}));
       }
       return;
     }
     if (trackColor !== undefined) {
-      track.update({color: trackColor});
+      track.update(this._colorAttributes(track, {color: trackColor}));
     }
     if (slotColor !== undefined) {
-      slot.update({color: slotColor});
+      slot.update(this._colorAttributes(slot, {color: slotColor}));
     }
   }
 
@@ -2080,15 +1982,10 @@ export class ThemeManager {
     }
     const updates = {};
     captions.forEach((caption) => {
-      updates[caption.cgvID] = {
-        ...(hasBackgroundColor && {
-          backgroundColor: colorWithOpacity(
-            themeSection.backgroundColor,
-            caption.backgroundColor.opacity,
-          ),
-        }),
+      updates[caption.cgvID] = this._colorAttributes(caption, {
+        ...(hasBackgroundColor && {backgroundColor: themeSection.backgroundColor}),
         ...(hasFontColor && {fontColor: themeSection.fontColor}),
-      };
+      });
     });
     this.viewer.updateCaptions(updates);
   }
@@ -2315,7 +2212,7 @@ export class ThemeManager {
           : themeSection.fontColor;
       }
       if (Object.keys(attributes).length) {
-        item.update(attributes);
+        item.update(this._colorAttributes(item, attributes));
       }
     });
   }

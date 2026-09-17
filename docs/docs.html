@@ -224,9 +224,18 @@ Classic. Built-in presets include `classic`, `modern`, `vibrant`, and `colorblin
 plus 25 additional presets in the Proksee Theme set. Use `cgv.theme.ids` to list
 all available presets.
 
-- Applying a theme replaces custom colors. Reapply the current theme to reset its colors.
+- Applying a theme replaces custom RGB values. Reapply the current theme to reset its RGB values.
 - Changing light/dark appearance preserves custom colors and automatic legend color assignments.
 - Applying a theme keeps the selected appearance unless a `mode` is supplied.
+- Every themed color retains its current opacity. Alpha supplied in theme colors is ignored.
+- Opacity-only edits do not mark the theme as customized.
+
+Sequence `baseColors` are ordinary sequence settings. Themes do not change them,
+and editing a base palette does not customize or associate a theme.
+
+Legend item text can follow the legend's default RGB while keeping its own
+[fontColorOpacity](api/LegendItem.html#fontColorOpacity). Reapplying a theme
+preserves that opacity when it restores inherited text RGB.
 
 Theme application and mode changes batch their updates and draw once. Pass
 `{draw: false}` to leave drawing to the caller, or combine them with other
@@ -265,7 +274,8 @@ the exact dark-mode choice.
 
 Custom color sources are tracked automatically as **overrides**. Use the usual
 component update methods to edit colors; there is no separate override workflow.
-`cgv.theme.customized` indicates whether the active theme has custom colors.
+`cgv.theme.customized` indicates whether the active theme has custom RGB values.
+Changing opacity keeps the existing RGB source and authored appearance.
 
 ## Custom themes
 
@@ -292,9 +302,12 @@ stay with the viewer and are not saved or restored with map JSON.
 
 Within theme metadata, each custom color source has a `color` and its
 `authoredMode`. Caption sources use positions in the saved `captions` array.
-Concrete component colors remain authoritative when loading; differences from the
-theme metadata become custom colors. Legacy maps without theme metadata remain
-unthemed unless they opt into theme-dependent sequence base coloring.
+Concrete component colors remain authoritative when loading; RGB differences from
+the theme metadata become custom colors. Opacity comes from the component color,
+even when a saved source contains a different alpha. Maps without theme metadata
+remain unthemed and retain their colors.
+
+Sequence palettes are saved in `sequence.baseColors`.
 
 </section>
 <section id="s.record-actions">
@@ -809,6 +822,7 @@ Attribute                        | Type      | Description
 [name](api/LegendItem.html#name)                    | String    | Name to diplay for legendItem 
 [font](api/LegendItem.html#font)                    | String    | A string describing the font. Defaults to [Legend.defaultFont](api/Legend.html#defaultFont). See <a href="api/Font.html"><code>Font</code></a> for details.
 [fontColor](api/LegendItem.html#fontColor)          | String    | A string describing the font color. Defaults to [Legend.defaultFontColor](api/Legend.html#defaultFontColor). See <a href="api/Color.html"><code>Color</code></a> for details.
+[fontColorOpacity](api/LegendItem.html#fontColorOpacity) | Number | Text opacity from 0 to 1. Can be set independently while RGB follows the legend default.
 [decoration](api/LegendItem.html#decoration)        | String    | How the features should be drawn. Choices: 'arc', 'arrow', 'auto', 'score', 'none'. Auto uses an arc at or below 5 pixels, then grows an arrowhead while retaining a 5-pixel body. Defaults to [Legend.defaultDecoration](api/Legend.html#defaultDecoration) ('auto').
 [swatchColor](api/LegendItem.html#swatchColor)      | String    | A string describing the legendItem display color [Default: 'black']. See <a href="api/Color.html"><code>Color</code></a> for details.
 [minArcLength](api/LegendItem.html#minArcLength)    | Number    | Minimum length in pixels to use when drawing arcs. From 0 to 2 pixels [Default: 1]
@@ -930,7 +944,7 @@ Attribute                        | Type      | Description
 [color](api/Sequence.html#color)                  | String    | A string describing the sequence color [Default: 'black']. See <a href="api/Color.html"><code>Color</code></a> for details.
 [baseDisplayMode](api/Sequence.html#baseDisplayMode) | String | Base presentation: `coloredBoxes`, `uniformBoxes`, or `lettersOnly` [Default: `coloredBoxes`].
 [baseTextOrientation](api/Sequence.html#baseTextOrientation) | String | Base presentation: `horizontal` or `curved` [Default: `curved`].
-[baseColors](api/Sequence.html#baseColors)        | Object    | Theme-controlled nucleotide box-fill palettes for light and dark backbone colors.
+[baseColors](api/Sequence.html#baseColors)        | Object    | Nucleotide box-fill palettes for light and dark backbones, saved with sequence settings.
 [translation](api/Sequence.html#translation)    | Object    | Six-frame translation options. See <a href="api/SequenceTranslation.html"><code>SequenceTranslation</code></a>. Shown by default at sufficient zoom.
 [visible](api/CGObject.html#visible) | Boolean   | Sequence is visible when zoomed in enough [Default: true]
 [meta](api/CGObject.html#meta)       | Object    | [Meta data](tutorials/details-meta-data.html)

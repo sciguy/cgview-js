@@ -25,6 +25,26 @@ describe('IO', () => {
       expect(cgv.sequence.length).toBe(1234);
     });
 
+    test('redraws loaded captions after clearing the old legend canvas', () => {
+      const context = cgv.canvas.context('canvas');
+      const clear = jest.spyOn(context, 'clearRect').mockClear();
+      const text = jest.spyOn(context, 'fillText').mockClear();
+      cgv.io.loadJSON({cgview: {
+        version: '1.9.0',
+        sequence: {length: 1234},
+        captions: [{name: 'Loaded caption', backgroundColor: 'rgba(255,255,255,0.25)'}],
+        legend: {items: [{name: 'CDS'}]},
+      }});
+      const lastClear = clear.mock.calls.findLastIndex(([x, y, width, height]) => (
+        x === 0 && y === 0 && width === cgv.width && height === cgv.height
+      ));
+      const captionDraw = text.mock.calls.findLastIndex(([name]) => name === 'Loaded caption');
+      expect(lastClear).toBeGreaterThanOrEqual(0);
+      expect(captionDraw).toBeGreaterThanOrEqual(0);
+      expect(text.mock.invocationCallOrder[captionDraw]).toBeGreaterThan(clear.mock.invocationCallOrder[lastClear]);
+      jest.restoreAllMocks();
+    });
+
     test('leaves the center line unchanged when loading JSON without a theme', () => {
       cgv.centerLine.update({color: '#123456', visible: true, thickness: 3, dashes: [4, 2]});
       const centerLine = cgv.centerLine;

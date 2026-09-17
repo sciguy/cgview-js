@@ -1824,6 +1824,8 @@
 
                         <li data-name="LegendItem#fontColor"><a href="LegendItem.html#fontColor">fontColor</a></li>
 
+                        <li data-name="LegendItem#fontColorOpacity"><a href="LegendItem.html#fontColorOpacity">fontColorOpacity</a></li>
+
                         <li data-name="LegendItem#height"><a href="LegendItem.html#height">height</a></li>
 
                         <li data-name="LegendItem#layout"><a href="LegendItem.html#layout">layout</a></li>
@@ -3076,6 +3078,11 @@ or plot color will use the swatchColor of legendItem.</p>
 <td>A string describing the font color. Defaults to <a href="Legend.html#defaultFontColor">Legend.defaultFontColor</a>. See <a href="Color.html"><code>Color</code></a> for details.</td>
 </tr>
 <tr>
+<td><a href="#fontColorOpacity">fontColorOpacity</a></td>
+<td>Number</td>
+<td>Text opacity from 0 to 1. Can be set independently while RGB follows the legend default.</td>
+</tr>
+<tr>
 <td><a href="#decoration">decoration</a></td>
 <td>String</td>
 <td>How the features should be drawn. Choices: 'arc', 'arrow', 'auto', 'score', 'none'. Auto uses an arc at or below 5 pixels, then grows an arrowhead while retaining a 5-pixel body. Defaults to <a href="Legend.html#defaultDecoration">Legend.defaultDecoration</a> ('auto').</td>
@@ -3126,7 +3133,7 @@ or plot color will use the swatchColor of legendItem.</p>
 
 
         <div class="tag-source">
-            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line61">line 61</a>
+            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line62">line 62</a>
         </div>
 
     </div>
@@ -3514,6 +3521,53 @@ drawn beside the legendItem text.</p>
 
     <div class="description">
         <p>Get or set the fontColor. When setting the color, a string representing the color or a <a href="Color.html"><code>Color</code></a> object can be used. For details see <a href="Color.html"><code>Color</code></a>.</p>
+    </div>
+
+
+
+<dl class="details">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</dl>
+
+
+
+</dd>
+
+
+
+<dt>
+    <div class="nameContainer">
+        <h4 class="name" id="fontColorOpacity">fontColorOpacity<span class="type-signature type number">Number</span> </h4>
+    </div>
+
+
+</dt>
+<dd>
+
+    <div class="description">
+        <p>Get or set text opacity without changing its RGB source.
+When the text uses the legend's default RGB, its own opacity is saved as
+<code>fontColorOpacity</code>. For inherited RGB, undefined also restores inherited opacity.</p>
     </div>
 
 
@@ -4459,7 +4513,7 @@ For example, if 'my_name' already exists, it will be changed to 'my_name-2'.</p>
 
 
         <div class="tag-source">
-            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line552">line 552</a>
+            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line578">line 578</a>
         </div>
 
     </div>
@@ -4764,7 +4818,7 @@ For example, if 'my_name' already exists, it will be changed to 'my_name-2'.</p>
 
 
         <div class="tag-source">
-            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line481">line 481</a>
+            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line507">line 507</a>
         </div>
 
     </div>
@@ -4880,7 +4934,7 @@ For example, if 'my_name' already exists, it will be changed to 'my_name-2'.</p>
 
 
         <div class="tag-source">
-            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line510">line 510</a>
+            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line536">line 536</a>
         </div>
 
     </div>
@@ -4951,7 +5005,7 @@ For example, if 'my_name' already exists, it will be changed to 'my_name-2'.</p>
 
 
         <div class="tag-source">
-            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line533">line 533</a>
+            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line559">line 559</a>
         </div>
 
     </div>
@@ -5217,7 +5271,7 @@ For example, if 'my_name' already exists, it will be changed to 'my_name-2'.</p>
 
 
         <div class="tag-source">
-            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line561">line 561</a>
+            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line587">line 587</a>
         </div>
 
     </div>
@@ -5372,7 +5426,7 @@ For example, if 'my_name' already exists, it will be changed to 'my_name-2'.</p>
 
 
         <div class="tag-source">
-            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line525">line 525</a>
+            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line551">line 551</a>
         </div>
 
     </div>
@@ -5443,7 +5497,7 @@ For example, if 'my_name' already exists, it will be changed to 'my_name-2'.</p>
 
 
         <div class="tag-source">
-            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line568">line 568</a>
+            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line594">line 594</a>
         </div>
 
     </div>
@@ -5514,7 +5568,7 @@ For example, if 'my_name' already exists, it will be changed to 'my_name-2'.</p>
 
 
         <div class="tag-source">
-            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line92">line 92</a>
+            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line94">line 94</a>
         </div>
 
     </div>
@@ -5617,7 +5671,7 @@ For example, if 'my_name' already exists, it will be changed to 'my_name-2'.</p>
 
 
         <div class="tag-source">
-            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line543">line 543</a>
+            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line569">line 569</a>
         </div>
 
     </div>
@@ -5879,7 +5933,7 @@ See <a href="../docs.html#s.updating-records">updating records</a> for details.<
 
 
         <footer>
-           <!--  Documentation generated by <a target="_blank" href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.4</a> on Wed Sep 16 2026 20:52:29 GMT+0000 (Coordinated Universal Time) -->
+           <!--  Documentation generated by <a target="_blank" href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.4</a> on Thu Sep 17 2026 15:35:16 GMT+0000 (Coordinated Universal Time) -->
            Documentation generated by <a target="_blank" href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.4</a>. See <a href='index.html'>API Home</a> for documentation generation date.
         </footer>
     </div>

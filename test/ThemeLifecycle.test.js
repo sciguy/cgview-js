@@ -1,5 +1,4 @@
 import Color from '../src/Color';
-import {DEFAULT_BASE_COLORS} from '../src/BaseColorPalette';
 import {Themes, themeForMode} from '../src/PluginTheme';
 import Viewer from '../src/Viewer';
 
@@ -217,18 +216,19 @@ describe('Theme lifecycle', () => {
   test('partial presets replace customizations and resolve consistently from Classic', () => {
     cgv.backbone.update({color: '#00aabb'});
     cgv.sequence.update({baseColors: {onLight: {A: '#ff8800'}}});
+    const baseColors = cgv.sequence.baseColors;
     cgv.legend.addItems({name: 'CDS', swatchColor: '#ff8800'});
     const partial = {id: 'paper', settings: {backgroundColor: '#fff4cc'}};
     cgv.theme.apply(partial, {draw: false});
     const definition = cgv.theme.definition;
     expect(cgv.backbone.color.rgbaString).toBe(rgba(Themes.classic.backbone.color));
-    expect(cgv.sequence.baseColors).toEqual(DEFAULT_BASE_COLORS);
+    expect(cgv.sequence.baseColors).toEqual(baseColors);
     expect(swatches(cgv).CDS).toBe(rgba(Themes.classic.legendItems.colors.cds));
     expect(cgv.theme.customized).toBe(false);
     const before = savedMap(cgv);
     cgv.theme.setMode('dark', {draw: false});
     cgv.theme.setMode('default', {draw: false});
-    expect(cgv.sequence.baseColors).toEqual(DEFAULT_BASE_COLORS);
+    expect(cgv.sequence.baseColors).toEqual(baseColors);
     expect(swatches(cgv)).toEqual({CDS: before.cgview.legend.items[0].swatchColor});
     cgv.backbone.update({color: '#abcdef'});
     cgv.theme.apply(partial, {draw: false});
@@ -309,12 +309,14 @@ describe('Theme lifecycle', () => {
     expect(cgv.dividers.slot.color.rgbaString).toBe(rgba('#112233'));
   });
 
-  test('sequence palette editing can opt a uniform-box map into theming', () => {
+  test('sequence palette editing does not associate an unthemed map', () => {
     cgv.io.loadJSON({cgview: {version: '1.9.0', sequence: {length: 1000, baseDisplayMode: 'uniformBoxes'}}});
     expect(cgv.theme.current).toBeUndefined();
     cgv.sequence.update({baseColors: {onDark: {A: '#abcdef'}}});
     expect(cgv.sequence.baseColors.onDark.A).toBe('#abcdef');
-    expect(cgv.theme.overrides.sequence.baseColors.onDark.A).toBe('#abcdef');
+    expect(cgv.theme.current).toBeUndefined();
+    expect(cgv.theme.customized).toBe(false);
+    expect(cgv.io.toJSON().cgview.sequence.baseColors.onDark.A).toBe('#abcdef');
   });
 
   test('mode selection survives preset changes unless explicitly replaced', () => {

@@ -259,7 +259,7 @@ class IO {
     // FIXME: This is a quick way to clear the previous legend box
     // - but we should probably do this directly in the Legend constructor
     viewer.clear('canvas');
-    viewer.legend.refresh();
+    viewer.refreshCanvasLayer();
 
     // Create features
     if (data.features) {

@@ -1,5 +1,4 @@
 import Color from '../src/Color';
-import {BASE_COLOR_KEYS, BASE_COLOR_VARIANTS} from '../src/BaseColorPalette';
 import ThemePlugin, {
   ThemeManager,
   Themes,
@@ -115,12 +114,7 @@ describe('ThemePlugin', () => {
       expect(theme.description).toEqual(expect.any(String));
       expect(theme.description).not.toHaveLength(0);
       expect(['light', 'dark']).toContain(theme.mode);
-      BASE_COLOR_VARIANTS.forEach((variant) => {
-        expect(Object.keys(theme.sequence.baseColors[variant])).toEqual(BASE_COLOR_KEYS);
-        Object.values(theme.sequence.baseColors[variant]).forEach((color) => {
-          expect(color).toMatch(/^#[0-9a-f]{6}$/i);
-        });
-      });
+      expect(theme.sequence).not.toHaveProperty('baseColors');
     });
     expect(Themes.deep_ocean.name).toBe('Deep Ocean');
     expect(Themes.magma_ocean.legendItems.palette).toEqual([
