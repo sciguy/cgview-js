@@ -1,0 +1,193 @@
+import Color from '../src/Color';
+import Viewer from '../src/Viewer';
+
+const rgba = (color) => new Color(color).rgbaString;
+const savedMap = (viewer) => JSON.parse(JSON.stringify(viewer.io.toJSON()));
+const assignments = (viewer) => viewer.theme.toJSON().legendAssignments;
+
+describe('Theme legend assignment cleanup', () => {
+  let cgv;
+  beforeEach(() => {
+    document.body.innerHTML = '<div id="map"></div><div id="loaded-map"></div>';
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+    cgv = new Viewer('#map');
+    cgv.theme.apply({
+      legendItems: {
+        colors: {fixed: '#00ff00'},
+        palette: ['#ff0000', '#0000ff'],
+      },
+    }, {draw: false, mode: 'light'});
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  test('repeated renames retain only current categories and preserve surviving sources', () => {
+    const [item, survivor] = cgv.legend.addItems([{name: 'Alpha'}, {name: 'Beta'}]);
+    const source = assignments(cgv).beta;
+    cgv.theme.setMode('dark', {draw: false});
+    const survivorColor = survivor.swatchColor.rgbaString;
+
+    ['Gamma', 'Delta', 'Epsilon', 'Alpha'].forEach((name) => {
+      item.update({name});
+      expect(Object.keys(assignments(cgv)).sort()).toEqual([name.toLowerCase(), 'beta'].sort());
+      expect(assignments(cgv).beta).toEqual(source);
+      expect(survivor.swatchColor.rgbaString).toBe(survivorColor);
+      expect(cgv.theme.customized).toBe(false);
+    });
+  });
+
+  test.each(['rename', 'removal'])('shared normalized names survive until the last %s', (operation) => {
+    const [first, second] = cgv.legend.addItems([
+      {name: 'Novel_item'},
+      {name: 'NOVEL-item-2'},
+    ]);
+    const source = assignments(cgv)['novel item'];
+    const color = second.swatchColor.rgbaString;
+
+    first.update({name: ' novel__item '});
+    expect(assignments(cgv)).toEqual({'novel item': source});
+    expect(first.swatchColor.rgbaString).toBe(color);
+
+    if (operation === 'rename') {
+      first.update({name: 'Changed'});
+    } else {
+      cgv.legend.removeItems(first);
+    }
+    expect(assignments(cgv)['novel item']).toEqual(source);
+    expect(second.swatchColor.rgbaString).toBe(color);
+
+    if (operation === 'rename') {
+      second.update({name: 'Changed'});
+      expect(second.swatchColor.rgbaString).toBe(first.swatchColor.rgbaString);
+      expect(Object.keys(assignments(cgv))).toEqual(['changed']);
+    } else {
+      cgv.legend.removeItems(second);
+      expect(assignments(cgv)).toBeUndefined();
+    }
+    expect(cgv.theme.customized).toBe(false);
+  });
+
+  test.each(['rename', 'removal'])('%s releases colors without recoloring surviving categories', (operation) => {
+    const [item, survivor] = cgv.legend.addItems([{name: 'Alpha'}, {name: 'Beta'}]);
+    const releasedColor = item.swatchColor.rgbaString;
+    const survivorColor = survivor.swatchColor.rgbaString;
+    const survivorSource = assignments(cgv).beta;
+
+    if (operation === 'rename') {
+      item.update({name: 'Fixed'});
+      expect(item.swatchColor.rgbaString).toBe(rgba('#00ff00'));
+    } else {
+      cgv.legend.removeItems(item);
+    }
+    expect(assignments(cgv)).toEqual({beta: survivorSource});
+    const added = cgv.legend.addItems({name: 'Gamma'})[0];
+    expect(added.swatchColor.rgbaString).toBe(releasedColor);
+    expect(survivor.swatchColor.rgbaString).toBe(survivorColor);
+    expect(assignments(cgv).beta).toEqual(survivorSource);
+    expect(cgv.theme.customized).toBe(false);
+  });
+
+  test('removal also releases a custom color when no automatic assignment is pruned', () => {
+    const custom = cgv.legend.addItems({name: 'Fixed'})[0];
+    custom.update({swatchColor: '#ff0000'});
+    const survivor = cgv.legend.addItems({name: 'Beta'})[0];
+    expect(survivor.swatchColor.rgbaString).toBe(rgba('#0000ff'));
+
+    cgv.legend.removeItems(custom);
+    const added = cgv.legend.addItems({name: 'Gamma'})[0];
+    expect(added.swatchColor.rgbaString).toBe(rgba('#ff0000'));
+    expect(survivor.swatchColor.rgbaString).toBe(rgba('#0000ff'));
+    expect(cgv.theme.customized).toBe(false);
+  });
+
+  test('a new automatic category can reuse the color released by the same rename', () => {
+    const [item, survivor] = cgv.legend.addItems([{name: 'Alpha'}, {name: 'Beta'}]);
+    const color = item.swatchColor.rgbaString;
+    const survivorColor = survivor.swatchColor.rgbaString;
+
+    item.update({name: 'Gamma'});
+    expect(item.swatchColor.rgbaString).toBe(color);
+    expect(survivor.swatchColor.rgbaString).toBe(survivorColor);
+    expect(Object.keys(assignments(cgv))).toEqual(['beta', 'gamma']);
+    expect(cgv.theme.customized).toBe(false);
+  });
+
+  test('custom swatch and text sources follow renames through automatic and named colors', () => {
+    const item = cgv.legend.addItems({name: 'Alpha'})[0];
+    item.update({swatchColor: 'rgba(255,136,0,0.4)', fontColor: '#112233'});
+    const overrides = cgv.theme.overrides.legendItems.alpha;
+    cgv.theme.setMode('dark', {draw: false});
+    const darkSwatch = item.swatchColor.rgbaString;
+    const darkFont = item.fontColor.rgbaString;
+
+    ['Gamma', 'Fixed', 'Delta'].forEach((name) => {
+      item.update({name});
+      expect(cgv.theme.overrides.legendItems).toEqual({[name.toLowerCase()]: overrides});
+      expect(Object.keys(assignments(cgv) || {})).toEqual(name === 'Fixed' ? [] : [name.toLowerCase()]);
+      expect(item.swatchColor.rgbaString).toBe(darkSwatch);
+      expect(item.fontColor.rgbaString).toBe(darkFont);
+    });
+
+    const loaded = new Viewer('#loaded-map');
+    loaded.io.loadJSON(savedMap(cgv));
+    expect(loaded.theme.overrides.legendItems).toEqual({delta: overrides});
+    loaded.theme.setMode('light', {draw: false});
+    expect(loaded.legend.items('Delta').swatchColor.rgbaString).toBe(rgba('rgba(255,136,0,0.4)'));
+    expect(loaded.legend.items('Delta').fontColor.rgbaString).toBe(rgba('#112233'));
+  });
+
+  test('stale imports stay absent through modes, saving, and reloading while sources survive', () => {
+    cgv.legend.addItems({name: 'Alpha'});
+    cgv.theme.setMode('dark', {draw: false});
+    cgv.legend.addItems({name: 'Beta'});
+    const sources = assignments(cgv);
+    expect(sources.alpha.authoredMode).toBe('light');
+    expect(sources.beta.authoredMode).toBe('dark');
+    const saved = savedMap(cgv);
+    saved.cgview.theme.legendAssignments = {
+      'ALPHA-2': sources.alpha,
+      beta: sources.beta,
+      'Retired_category-2': {color: '#abcdef', authoredMode: 'light'},
+    };
+
+    const loaded = new Viewer('#loaded-map');
+    loaded.io.loadJSON(saved);
+    expect(assignments(loaded)).toEqual(sources);
+    expect(loaded.theme.customized).toBe(false);
+    loaded.theme.setMode('light', {draw: false});
+    loaded.theme.setMode('dark', {draw: false});
+    const cleaned = savedMap(loaded);
+    expect(cleaned.cgview.theme.legendAssignments).toEqual(sources);
+    expect(cleaned.cgview.legend.items).toEqual(saved.cgview.legend.items);
+
+    loaded.io.loadJSON(cleaned);
+    expect(assignments(loaded)).toEqual(sources);
+    expect(loaded.theme.customized).toBe(false);
+  });
+
+  test('prunes stale imports before allocating missing assignments and reconciling colors', () => {
+    cgv.legend.addItems([{name: 'Alpha'}, {name: 'Beta'}]);
+    const sources = assignments(cgv);
+    const saved = savedMap(cgv);
+    saved.cgview.theme.legendAssignments = {retired: sources.alpha, beta: sources.beta};
+
+    const loaded = new Viewer('#loaded-map');
+    loaded.io.loadJSON(saved);
+    expect(assignments(loaded)).toEqual(sources);
+    expect(loaded.theme.customized).toBe(false);
+    expect(loaded.theme.overrides.legendItems).toEqual({});
+    expect(savedMap(loaded).cgview.legend.items).toEqual(saved.cgview.legend.items);
+  });
+
+  test('drops all imported assignments when the legend is empty', () => {
+    const item = cgv.legend.addItems({name: 'Alpha'})[0];
+    const color = item.swatchColor.rgbaString;
+    const saved = savedMap(cgv);
+    saved.cgview.legend.items = [];
+
+    const loaded = new Viewer('#loaded-map');
+    loaded.io.loadJSON(saved);
+    expect(loaded.theme.toJSON()).not.toHaveProperty('legendAssignments');
+    const added = loaded.legend.addItems({name: 'Alpha'})[0];
+    expect(added.swatchColor.rgbaString).toBe(color);
+  });
+});

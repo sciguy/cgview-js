@@ -1468,6 +1468,7 @@ export class ThemeManager {
     this._deserializeOverrides(data.overrides);
     this._resetLegendColorState();
     this._loadLegendAssignments(data.legendAssignments);
+    this._pruneLegendAssignments();
     this._rememberLegendItemNames();
     this._reconcileColors();
     this._rememberColors();
@@ -1809,6 +1810,7 @@ export class ThemeManager {
     ));
     this._rememberLegendItemNames(event?.items);
     if (renamed.length) {
+      this._pruneLegendAssignments();
       this._withInternalUpdates(() => {
         this._applyLegendItems(this._currentTheme.legendItems, renamed);
         this._applyColorOverrides(renamed);
@@ -1825,12 +1827,8 @@ export class ThemeManager {
       this._colorState.delete(item);
       this._legendItemNames.delete(item.cgvID);
     });
-    const names = new Set(this.viewer.legend.items().map((item) => normalizeLegendName(item.name)));
-    this._legendAssignments.forEach((source, name) => {
-      if (!names.has(name)) {
-        this._legendAssignments.delete(name);
-      }
-    });
+    this._pruneLegendAssignments();
+    // Removed custom colors must also stop reserving palette entries.
     this._resetLegendColorState();
   }
 
@@ -2004,6 +2002,21 @@ export class ThemeManager {
 
   _resetLegendColorState() {
     this._legendColorState = undefined;
+  }
+
+  // Keep shared categories and release unused colors before the next allocation.
+  _pruneLegendAssignments() {
+    const names = new Set(this.viewer.legend.items().map((item) => normalizeLegendName(item.name)));
+    let pruned = false;
+    for (const name of this._legendAssignments.keys()) {
+      if (!names.has(name)) {
+        this._legendAssignments.delete(name);
+        pruned = true;
+      }
+    }
+    if (pruned) {
+      this._resetLegendColorState();
+    }
   }
 
   _createLegendColorState(themeSection) {
