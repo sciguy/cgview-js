@@ -10,7 +10,7 @@ const withOpacity = (value, opacity) => {
 const fields = [
   ['settings', 'backgroundColor'], ['settings', 'borderColor'],
   ['backbone', 'color'], ['backbone', 'colorAlternate'], ['ruler', 'color'],
-  ['dividers.track', 'color'], ['dividers.slot', 'color'], ['sequence', 'color'],
+  ['dividers.track', 'color'], ['dividers.slot', 'color'],
   ['annotation', 'color'], ['legend', 'backgroundColor'], ['legend', 'defaultFontColor'],
   ['caption', 'backgroundColor'], ['caption', 'fontColor'],
   ['item', 'swatchColor'], ['item', 'fontColor'],

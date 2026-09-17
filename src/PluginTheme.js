@@ -87,7 +87,6 @@ const themeSectionNames = [
   'ruler',
   'dividers',
   'centerLine',
-  'sequence',
   'annotation',
   'legend',
   'captions',
@@ -372,7 +371,6 @@ const createTheme = ({
   ruler: {color: foregroundColor},
   dividers: {color: mutedColor},
   centerLine: {color: mutedColor},
-  sequence: {color: foregroundColor},
   annotation: {color: foregroundColor},
   legend: {
     backgroundColor: panelColor,
@@ -977,7 +975,6 @@ export const themeForMode = (theme, mode = 'default') => {
     ruler: {...(theme.ruler || {}), color: modeColors.foreground},
     dividers,
     centerLine: {...(theme.centerLine || {}), color: modeColors.muted},
-    sequence: {...(theme.sequence || {}), color: modeColors.foreground},
     annotation: {...(theme.annotation || {}), color: modeColors.foreground},
     legend: {
       ...(theme.legend || {}),
@@ -1009,7 +1006,6 @@ const componentColorKeys = {
   'dividers.track': ['color'],
   'dividers.slot': ['color'],
   centerLine: ['color'],
-  sequence: ['color'],
   annotation: ['color'],
   legend: ['backgroundColor', 'defaultFontColor'],
 };
@@ -1042,7 +1038,7 @@ const sameColor = (first, second) => (
  *
  * Optional theme sections inherit Classic's colors, adapted to the definition's
  * declared mode. Supported color sections are `settings`,
- * `backbone`, `ruler`, `dividers`, `centerLine`, `sequence`, `annotation`,
+ * `backbone`, `ruler`, `dividers`, `centerLine`, `annotation`,
  * `legend`, `captions`, and `legendItems`.
  * `annotation.color` is applied only when the map already has an explicit
  * annotation color. An undefined annotation color remains undefined so labels
@@ -1050,8 +1046,10 @@ const sameColor = (first, second) => (
  * Theme colors supply RGB only; any alpha in a theme color is ignored.
  * Opacity-only map edits do not customize the theme. Legend text can inherit
  * its default RGB while retaining individual `fontColorOpacity`.
- * `sequence.baseColors` palettes are independent sequence settings and are
+ * `sequence.color` and `sequence.baseColors` are independent sequence settings,
  * unaffected by theme application, mode changes, or customization tracking.
+ * Detaching a theme preserves the current appearance and clears theme state.
+ * Viewer color inversion detaches the active theme before changing colors.
  *
  * ### JSON Persistence
  * Active theme state is saved in the map's top-level `theme` section.
@@ -1103,9 +1101,6 @@ const sameColor = (first, second) => (
  *   legend: {
  *     backgroundColor: '#ffffff',
  *     defaultFontColor: '#003049'
- *   },
- *   sequence: {
- *     color: '#003049'
  *   },
  *   legendItems: {
  *     colors: {
@@ -1183,7 +1178,7 @@ export class ThemeManager {
     });
     const colorEvents = [
       'settings-update', 'backbone-update', 'ruler-update', 'divider-update',
-      'centerLine-update', 'annotation-update', 'legend-update', 'captions-update', 'sequence-update',
+      'centerLine-update', 'annotation-update', 'legend-update', 'captions-update',
     ];
     colorEvents.forEach((event) => viewer.on(`${event}.${pluginID}`, () => {
       if (this._syncColorEdits()) {
@@ -1273,7 +1268,7 @@ export class ThemeManager {
   /**
    * Apply a registered theme ID or a custom theme object and redraw the map.
    * Theme sections are optional. Supported sections are settings, backbone,
-   * ruler, dividers, centerLine, sequence, annotation, legend, captions, and
+   * ruler, dividers, centerLine, annotation, legend, captions, and
    * legendItems. `legendItems.colors` maps normalized names to authoritative
    * colors, `legendItems.colorOrder` reserves stable positions, and
    * `legendItems.palette` supplies seeds for deterministic, non-repeating
@@ -1326,6 +1321,24 @@ export class ThemeManager {
   }
 
   /**
+   * Remove the active theme while preserving all current colors and opacity.
+   * Clears theme overrides and automatic assignments, emits theme-update, and
+   * leaves the map unthemed when saved. Does not redraw or restore a preset.
+   * Calling this on an unthemed map has no effect.
+   *
+   * @returns {ThemeManager} This manager for chaining.
+   * @example
+   * cgv.theme.detach();
+   */
+  detach() {
+    if (this._currentDefinition) {
+      this._clearCurrentTheme();
+      this._notifyTheme();
+    }
+    return this;
+  }
+
+  /**
    * Change the active theme's appearance mode without replacing its original
    * definition or clearing map-specific overrides.
    *
@@ -1368,7 +1381,7 @@ export class ThemeManager {
    * Concrete rendered colors remain serialized by their owning components.
    *
    * @returns {Object|undefined} Theme metadata, or undefined for an
-   *   unassociated legacy map.
+   *   unthemed map.
    */
   toJSON() {
     if (!this._currentDefinition) {
@@ -1839,10 +1852,10 @@ export class ThemeManager {
   }
 
   _materializeThemeDefinition(theme) {
-    // Sequence palettes are independent settings, excluded from theme state.
-    if (hasOwn(theme.sequence || {}, 'baseColors')) {
-      const {baseColors, ...sequence} = theme.sequence;
-      theme = {...theme, sequence};
+    // All sequence settings are independent of themes.
+    if (hasOwn(theme, 'sequence')) {
+      const {sequence, ...definition} = theme;
+      theme = definition;
     }
     const complete = appearanceModes.includes(theme.mode)
       && themeSectionNames.every((section) => hasOwn(theme, section))
@@ -1895,7 +1908,6 @@ export class ThemeManager {
     this._applyComponent(this.viewer.ruler, theme.ruler, ['color']);
     this._applyDividers(theme.dividers);
     this._applyComponent(this.viewer.centerLine, theme.centerLine, ['color']);
-    this._applyComponent(this.viewer.sequence, theme.sequence, ['color']);
     this._applyAnnotation(theme.annotation);
     this._applyLegend(theme.legend);
     this._applyCaptions(theme.captions);

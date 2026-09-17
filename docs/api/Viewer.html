@@ -2667,6 +2667,8 @@
 
                         <li data-name="ThemeManager#destroy"><a href="ThemeManager.html#destroy">destroy</a></li>
 
+                        <li data-name="ThemeManager#detach"><a href="ThemeManager.html#detach">detach</a></li>
+
                         <li data-name="ThemeManager#register"><a href="ThemeManager.html#register">register</a></li>
 
                         <li data-name="ThemeManager#setMode"><a href="ThemeManager.html#setMode">setMode</a></li>
@@ -7271,7 +7273,7 @@ See <a href="../docs.html#s.reading-records">reading records</a> for details.</p
 
 
         <div class="tag-source">
-            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1799">line 1799</a>
+            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1800">line 1800</a>
         </div>
 
     </div>
@@ -7282,7 +7284,8 @@ See <a href="../docs.html#s.reading-records">reading records</a> for details.</p
 
 
     <div class="description">
-        <p>Inverts the colors of all map elements (e.g. legendItems, backbone, background).</p>
+        <p>Inverts the colors of all map elements (e.g. legendItems, backbone, background).
+Detaches the active theme before changing colors.</p>
     </div>
 
 
@@ -7337,12 +7340,12 @@ See <a href="../docs.html#s.reading-records">reading records</a> for details.</p
     <div class="nameContainer">
         <h4 class="name" id="invertColors">
 
-            invertColors<span class="signature">(excludeLegends)</span>
+            invertColors<span class="signature">(<span class="optional">options</span>)</span>
         </h4>
 
 
         <div class="tag-source">
-            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1837">line 1837</a>
+            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1843">line 1843</a>
         </div>
 
     </div>
@@ -7353,7 +7356,8 @@ See <a href="../docs.html#s.reading-records">reading records</a> for details.</p
 
 
     <div class="description">
-        <p>Inverts the colors of the map. By default ALL map elements (e.g. legendItems, backbone, background) are inverted.</p>
+        <p>Inverts the colors of the map. By default ALL map elements (e.g. legendItems, backbone, background) are inverted.
+Removes the active theme. Inverting again restores colors but leaves the map unthemed.</p>
     </div>
 
 
@@ -7384,6 +7388,54 @@ See <a href="../docs.html#s.reading-records">reading records</a> for details.</p
 
         <tr>
 
+                <td class="name"><code>options</code></td>
+
+
+            <td class="type">
+
+
+<span class="param-type">Object</span>
+
+
+
+            </td>
+
+
+
+            <td class="description last">
+
+
+                        <span class="optional">optional</span>
+
+
+
+
+
+                <p>Inversion options.</p>
+
+
+<table class="params">
+    <thead>
+	<tr>
+
+		<th>Name</th>
+
+
+		<th>Type</th>
+
+
+		<th>Default</th>
+
+
+		<th class="last">Description</th>
+	</tr>
+	</thead>
+
+	<tbody>
+
+
+        <tr>
+
                 <td class="name"><code>excludeLegends</code></td>
 
 
@@ -7397,10 +7449,29 @@ See <a href="../docs.html#s.reading-records">reading records</a> for details.</p
             </td>
 
 
+                <td class="default">
+
+                    false
+
+                </td>
+
 
             <td class="description last">
 
+
+                        <span class="optional">optional</span>
+
+
+
+
+
                 <p>If true, legendItem swatchColors are NOT inverted.</p></td>
+        </tr>
+
+
+	</tbody>
+</table>
+            </td>
         </tr>
 
 
@@ -7458,7 +7529,7 @@ See <a href="../docs.html#s.reading-records">reading records</a> for details.</p
 
 
         <div class="tag-source">
-            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1817">line 1817</a>
+            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1820">line 1820</a>
         </div>
 
     </div>
@@ -7469,7 +7540,8 @@ See <a href="../docs.html#s.reading-records">reading records</a> for details.</p
 
 
     <div class="description">
-        <p>Inverts the colors of all map elements EXCEPT legendItems swatchColors</p>
+        <p>Inverts the colors of all map elements EXCEPT legendItems swatchColors
+and detaches the active theme before changing colors.</p>
     </div>
 
 
@@ -8526,7 +8598,7 @@ the viewer will center the image on that bp with the current zoom level.</p>
 
 
         <div class="tag-source">
-            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1855">line 1855</a>
+            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1861">line 1861</a>
         </div>
 
     </div>
@@ -8597,7 +8669,7 @@ the viewer will center the image on that bp with the current zoom level.</p>
 
 
         <div class="tag-source">
-            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1848">line 1848</a>
+            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1854">line 1854</a>
         </div>
 
     </div>
@@ -10492,7 +10564,7 @@ See <a href="../docs.html#s.reading-records">reading records</a> for details.</p
 
 
         <div class="tag-source">
-            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1862">line 1862</a>
+            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1868">line 1868</a>
         </div>
 
     </div>
@@ -12001,7 +12073,7 @@ If <em>bp</em> is falsy (inc. 0), the map is centered.</p>
 
 
         <footer>
-           <!--  Documentation generated by <a target="_blank" href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.4</a> on Thu Sep 17 2026 15:35:16 GMT+0000 (Coordinated Universal Time) -->
+           <!--  Documentation generated by <a target="_blank" href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.4</a> on Thu Sep 17 2026 16:09:12 GMT+0000 (Coordinated Universal Time) -->
            Documentation generated by <a target="_blank" href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.4</a>. See <a href='index.html'>API Home</a> for documentation generation date.
         </footer>
     </div>

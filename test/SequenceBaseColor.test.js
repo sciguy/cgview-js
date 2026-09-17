@@ -30,7 +30,7 @@ describe('Sequence base coloring', () => {
     expect(cgv.sequence._colorForBase('A', 1)).toBe(rgba('navy'));
   });
 
-  test('uses semantic theme colors for canonical, RNA, and ambiguous bases', () => {
+  test('uses default palette colors for canonical, RNA, and ambiguous bases', () => {
     const cgv = new Viewer('#map', {
       sequence: {seq: 'ACGTUN-'},
     });
@@ -86,9 +86,9 @@ describe('Sequence base coloring', () => {
     expect(cgv.sequence._colorForBase('A', 1)).toBe(DEFAULT_BASE_COLORS.onDark.A);
   });
 
-  test('theme changes update sequence color while preserving palettes and display mode', () => {
+  test('theme changes preserve sequence color, palettes, and display mode', () => {
     const cgv = new Viewer('#map', {
-      sequence: {seq: 'A', baseDisplayMode: 'coloredBoxes'},
+      sequence: {seq: 'A', color: 'rgba(17,34,51,0.4)', baseDisplayMode: 'coloredBoxes'},
     });
     const customBaseColors = {
       onLight: {...DEFAULT_BASE_COLORS.onLight, A: '#006400'},
@@ -107,19 +107,49 @@ describe('Sequence base coloring', () => {
       },
     }, {draw: false});
 
-    expect(cgv.sequence.color.rgbaString).toBe(rgba('#123456'));
+    expect(cgv.sequence.color.rgbaString).toBe(rgba('rgba(17,34,51,0.4)'));
     expect(cgv.sequence.baseColors).toEqual(customBaseColors);
     expect(cgv.sequence.baseDisplayMode).toBe('coloredBoxes');
 
     cgv.theme.setMode('dark', {draw: false});
+    expect(cgv.sequence.color.rgbaString).toBe(rgba('rgba(17,34,51,0.4)'));
     expect(cgv.sequence.baseColors).toEqual(customBaseColors);
     expect(cgv.sequence.baseDisplayMode).toBe('coloredBoxes');
 
     cgv.sequence.update({baseDisplayMode: 'uniformBoxes'});
     cgv.theme.apply('vibrant', {draw: false});
+    expect(cgv.sequence.color.rgbaString).toBe(rgba('rgba(17,34,51,0.4)'));
     expect(cgv.sequence.baseDisplayMode).toBe('uniformBoxes');
     expect(cgv.sequence.baseColors).toEqual(customBaseColors);
-    expect(cgv.theme.definition.sequence).not.toHaveProperty('baseColors');
+    expect(cgv.theme.definition).not.toHaveProperty('sequence');
+    expect(cgv.theme.current).not.toHaveProperty('sequence');
+    expect(cgv.theme.customized).toBe(false);
+  });
+
+  test('sequence color edits remain independent through modes, presets, and reloads', () => {
+    const cgv = new Viewer('#map');
+    cgv.sequence.update({color: 'rgba(17,34,51,0.4)'});
+    expect(cgv.theme.customized).toBe(false);
+    expect(cgv.theme.overrides).not.toHaveProperty('sequence');
+    cgv.theme.setMode('dark', {draw: false});
+    expect(cgv.sequence.color.rgbaString).toBe(rgba('rgba(17,34,51,0.4)'));
+
+    cgv.sequence.color.setColor('rgba(51,34,17,0)');
+    const color = cgv.sequence.color.rgbaString;
+    cgv.theme.apply('modern', {draw: false});
+    cgv.theme.setMode('light', {draw: false});
+    expect(cgv.sequence.color.rgbaString).toBe(color);
+    expect(cgv.theme.customized).toBe(false);
+
+    const saved = JSON.parse(JSON.stringify(cgv.io.toJSON()));
+    expect(saved.cgview.sequence.color).toBe(color);
+    expect(saved.cgview.theme.definition).not.toHaveProperty('sequence');
+    expect(saved.cgview.theme.overrides).not.toHaveProperty('sequence');
+    const loaded = new Viewer('#second-map');
+    loaded.io.loadJSON(saved);
+    loaded.theme.setMode('dark', {draw: false});
+    expect(loaded.sequence.color.rgbaString).toBe(color);
+    expect(loaded.theme.customized).toBe(false);
   });
 
   test('palette edits are sequence settings and do not customize the theme', () => {
@@ -164,7 +194,7 @@ describe('Sequence base coloring', () => {
   test('round trips sequence palettes independently of themes', () => {
     const firstViewer = new Viewer('#map', {
       sequence: {
-        seq: 'AC', baseDisplayMode: 'coloredBoxes',
+        seq: 'AC', color: '#112233', baseDisplayMode: 'coloredBoxes',
         baseColors: {
           onLight: {C: '#654321'},
           onDark: {C: '#fedcba'},
@@ -175,9 +205,6 @@ describe('Sequence base coloring', () => {
       id: 'round-trip-bases',
       name: 'Round Trip Bases',
       mode: 'light',
-      sequence: {
-        color: '#112233',
-      },
     }, {draw: false});
     firstViewer.sequence.update({baseColors: {onDark: {A: '#abcdef'}}});
 
@@ -185,7 +212,7 @@ describe('Sequence base coloring', () => {
     expect(exported.cgview.sequence).not.toHaveProperty('baseDisplayMode');
     expect(exported.cgview.sequence.baseColors.onLight.C).toBe('#654321');
     expect(exported.cgview.sequence.baseColors.onDark.A).toBe('#abcdef');
-    expect(exported.cgview.theme.definition.sequence).not.toHaveProperty('baseColors');
+    expect(exported.cgview.theme.definition).not.toHaveProperty('sequence');
     expect(exported.cgview.theme.overrides).not.toHaveProperty('sequence');
 
     const secondViewer = new Viewer('#second-map');

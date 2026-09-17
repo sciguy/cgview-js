@@ -114,7 +114,7 @@ describe('ThemePlugin', () => {
       expect(theme.description).toEqual(expect.any(String));
       expect(theme.description).not.toHaveLength(0);
       expect(['light', 'dark']).toContain(theme.mode);
-      expect(theme.sequence).not.toHaveProperty('baseColors');
+      expect(theme).not.toHaveProperty('sequence');
     });
     expect(Themes.deep_ocean.name).toBe('Deep Ocean');
     expect(Themes.magma_ocean.legendItems.palette).toEqual([
@@ -278,7 +278,6 @@ describe('ThemePlugin', () => {
       ruler: {color: '#333333'},
       dividers: {color: '#444444'},
       centerLine: {color: '#555555'},
-      sequence: {color: '#666666'},
       annotation: {color: '#777777'},
       legend: {backgroundColor: '#888888', defaultFontColor: '#999999'},
       captions: {backgroundColor: '#aaaaaa', fontColor: '#bbbbbb'},
@@ -299,7 +298,6 @@ describe('ThemePlugin', () => {
     expect(cgv.ruler.color.rgbaString).toBe(rgba('#333333'));
     expect(cgv.dividers.track.color.rgbaString).toBe(rgba('#444444'));
     expect(cgv.centerLine.color.rgbaString).toBe(rgba('#555555'));
-    expect(cgv.sequence.color.rgbaString).toBe(rgba('#666666'));
     expect(cgv.annotation.color).toBeUndefined();
     expect(cgv.legend.backgroundColor.rgbaString).toBe(rgba('#888888'));
     expect(cgv.legend.defaultFontColor.rgbaString).toBe(rgba('#999999'));
@@ -627,7 +625,6 @@ describe('ThemePlugin', () => {
         'ruler',
         'dividers',
         'centerLine',
-        'sequence',
         'annotation',
         'legend',
         'captions',

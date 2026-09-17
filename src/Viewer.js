@@ -1795,8 +1795,10 @@ class Viewer {
   // FIXME: Each object must use update API
   /**
    * Inverts the colors of all map elements (e.g. legendItems, backbone, background).
+   * Detaches the active theme before changing colors.
    */
   invertAllColors() {
+    this.theme?.detach();
     this.settings.update({backgroundColor: this.settings.backgroundColor.invert().rgbaString});
     this.settings.update({borderColor: this.settings.borderColor.invert().rgbaString});
 
@@ -1813,8 +1815,10 @@ class Viewer {
   }
   /**
    * Inverts the colors of all map elements EXCEPT legendItems swatchColors
+   * and detaches the active theme before changing colors.
    */
   invertMapColors() {
+    this.theme?.detach();
     this.settings.update({backgroundColor: this.settings.backgroundColor.invert().rgbaString});
     this.settings.update({borderColor: this.settings.borderColor.invert().rgbaString});
 
@@ -1832,7 +1836,9 @@ class Viewer {
 
   /**
    * Inverts the colors of the map. By default ALL map elements (e.g. legendItems, backbone, background) are inverted.
-   * @param {Boolean} excludeLegends - If true, legendItem swatchColors are NOT inverted.
+   * Removes the active theme. Inverting again restores colors but leaves the map unthemed.
+   * @param {Object} [options] - Inversion options.
+   * @param {Boolean} [options.excludeLegends=false] - If true, legendItem swatchColors are NOT inverted.
    */
   invertColors({excludeLegends=false} = {}) {
     if (excludeLegends) {

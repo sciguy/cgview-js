@@ -230,8 +230,8 @@ all available presets.
 - Every themed color retains its current opacity. Alpha supplied in theme colors is ignored.
 - Opacity-only edits do not mark the theme as customized.
 
-Sequence `baseColors` are ordinary sequence settings. Themes do not change them,
-and editing a base palette does not customize or associate a theme.
+Sequence `color`, `baseColors`, and display mode are independent sequence settings.
+Themes do not change them, and editing them does not customize or associate a theme.
 
 Legend item text can follow the legend's default RGB while keeping its own
 [fontColorOpacity](api/LegendItem.html#fontColorOpacity). Reapplying a theme
@@ -277,6 +277,26 @@ component update methods to edit colors; there is no separate override workflow.
 `cgv.theme.customized` indicates whether the active theme has custom RGB values.
 Changing opacity keeps the existing RGB source and authored appearance.
 
+## Removing a theme and inverting colors
+
+Use [detach()](api/ThemeManager.html#detach) to remove the active theme while
+keeping the map's current colors and opacity:
+
+```js
+cgv.theme.detach();
+```
+
+[invertColors()](api/Viewer.html#invertColors) removes the active theme before
+inverting colors. Inverting twice restores the colors and leaves the map unthemed.
+Saving and reopening the map preserves that state. Select a theme again to use
+theme-based light/dark appearance changes.
+
+```js
+cgv.invertColors();
+// Keep legend swatch colors while inverting the rest of the map.
+cgv.invertColors({excludeLegends: true});
+```
+
 ## Custom themes
 
 A custom theme can be passed directly to `apply()`, or registered for later use by
@@ -307,7 +327,7 @@ the theme metadata become custom colors. Opacity comes from the component color,
 even when a saved source contains a different alpha. Maps without theme metadata
 remain unthemed and retain their colors.
 
-Sequence palettes are saved in `sequence.baseColors`.
+Sequence color and palettes are saved in `sequence.color` and `sequence.baseColors`.
 
 </section>
 <section id="s.record-actions">

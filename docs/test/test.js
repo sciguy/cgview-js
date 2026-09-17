@@ -510,7 +510,6 @@ cgv.on('cgv-json-load.theme-controls', () => {
 ['legendItems-add', 'legendItems-update', 'legendItems-remove'].forEach((event) => {
   cgv.on(`${event}.theme-controls`, updateThemeControlsFromViewer);
 });
-cgv.on('sequence-update.theme-controls', updateThemeControlsFromViewer);
 updateThemeDefinitionVisibility(false);
 updateThemeControlsFromViewer();
 

@@ -2667,6 +2667,8 @@
 
                         <li data-name="ThemeManager#destroy"><a href="ThemeManager.html#destroy">destroy</a></li>
 
+                        <li data-name="ThemeManager#detach"><a href="ThemeManager.html#detach">detach</a></li>
+
                         <li data-name="ThemeManager#register"><a href="ThemeManager.html#register">register</a></li>
 
                         <li data-name="ThemeManager#setMode"><a href="ThemeManager.html#setMode">setMode</a></li>
@@ -3042,13 +3044,12 @@ size, retaining their configured family and style. Both use the same vertical
 cell padding, with separate space reserved for the nucleotide rows.</p>
 <p>Each contig independently selects <code>baseColors.onLight</code> or
 <code>baseColors.onDark</code> from the luminance of its rendered backbone. A
-translucent backbone is first composited over the map background. Applying
-a theme updates <a href="#color">color</a>. Base palettes and <a href="#baseDisplayMode">baseDisplayMode</a>
-are independent sequence settings.</p>
+translucent backbone is first composited over the map background.
+<a href="#color">color</a>, base palettes, and <a href="#baseDisplayMode">baseDisplayMode</a> are
+independent sequence settings, unaffected by themes.</p>
 <p>In JSON, a missing <code>baseDisplayMode</code> means <code>coloredBoxes</code>, and that default is
 omitted when saving. Both <code>uniformBoxes</code> and <code>lettersOnly</code> are saved explicitly.
-Palette definitions and map-specific palette overrides are persisted by the
-theme system rather than duplicated in the <code>sequence</code> section.</p>
+Sequence color and base palettes are saved in the <code>sequence</code> section.</p>
 <h3>Action and Events</h3>
 <table>
 <thead>
@@ -3162,7 +3163,7 @@ theme system rather than duplicated in the <code>sequence</code> section.</p>
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line129">line 129</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line128">line 128</a>
         </div>
 
     </div>
@@ -4325,7 +4326,7 @@ The Sequence.seq (or length) is the same as Sequence.mapContig.seq (or length).<
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line1136">line 1136</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line1135">line 1135</a>
         </div>
 
     </div>
@@ -4396,7 +4397,7 @@ The Sequence.seq (or length) is the same as Sequence.mapContig.seq (or length).<
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line627">line 627</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line626">line 626</a>
         </div>
 
     </div>
@@ -4687,7 +4688,7 @@ See <a href="../docs.html#s.adding-records">adding records</a> for details.</p>
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line899">line 899</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line898">line 898</a>
         </div>
 
     </div>
@@ -4826,7 +4827,7 @@ See <a href="../docs.html#s.adding-records">adding records</a> for details.</p>
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line843">line 843</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line842">line 842</a>
         </div>
 
     </div>
@@ -5055,7 +5056,7 @@ See <a href="../docs.html#s.reading-records">reading records</a> for details.</p
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line968">line 968</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line967">line 967</a>
         </div>
 
     </div>
@@ -5374,7 +5375,7 @@ See <a href="../docs.html#s.reading-records">reading records</a> for details.</p
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line705">line 705</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line704">line 704</a>
         </div>
 
     </div>
@@ -5663,7 +5664,7 @@ See <a href="../docs.html#s.reading-records">reading records</a> for details.</p
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line654">line 654</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line653">line 653</a>
         </div>
 
     </div>
@@ -5789,7 +5790,7 @@ Notes:</p>
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line1378">line 1378</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line1377">line 1377</a>
         </div>
 
     </div>
@@ -5860,7 +5861,7 @@ Notes:</p>
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line344">line 344</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line343">line 343</a>
         </div>
 
     </div>
@@ -5963,7 +5964,7 @@ Notes:</p>
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line1360">line 1360</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line1359">line 1359</a>
         </div>
 
     </div>
@@ -6080,7 +6081,7 @@ See <a href="../docs.html#s.updating-records">updating records</a> for details.<
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line681">line 681</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line680">line 680</a>
         </div>
 
     </div>
@@ -6367,7 +6368,7 @@ See <a href="../docs.html#s.updating-records">updating records</a> for details.<
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line205">line 205</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line204">line 204</a>
         </div>
 
     </div>
@@ -6470,7 +6471,7 @@ See <a href="../docs.html#s.updating-records">updating records</a> for details.<
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line306">line 306</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line305">line 305</a>
         </div>
 
     </div>
@@ -6620,7 +6621,7 @@ See <a href="../docs.html#s.updating-records">updating records</a> for details.<
 
 
         <footer>
-           <!--  Documentation generated by <a target="_blank" href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.4</a> on Thu Sep 17 2026 15:35:16 GMT+0000 (Coordinated Universal Time) -->
+           <!--  Documentation generated by <a target="_blank" href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.4</a> on Thu Sep 17 2026 16:09:12 GMT+0000 (Coordinated Universal Time) -->
            Documentation generated by <a target="_blank" href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.4</a>. See <a href='index.html'>API Home</a> for documentation generation date.
         </footer>
     </div>

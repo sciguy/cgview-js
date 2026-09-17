@@ -86,14 +86,13 @@ const BASE_BOX_ARROW_FULL_PIXELS = 10;
  *
  * Each contig independently selects `baseColors.onLight` or
  * `baseColors.onDark` from the luminance of its rendered backbone. A
- * translucent backbone is first composited over the map background. Applying
- * a theme updates [color](#color). Base palettes and [baseDisplayMode](#baseDisplayMode)
- * are independent sequence settings.
+ * translucent backbone is first composited over the map background.
+ * [color](#color), base palettes, and [baseDisplayMode](#baseDisplayMode) are
+ * independent sequence settings, unaffected by themes.
  *
  * In JSON, a missing `baseDisplayMode` means `coloredBoxes`, and that default is
  * omitted when saving. Both `uniformBoxes` and `lettersOnly` are saved explicitly.
- * Palette definitions and map-specific palette overrides are persisted by the
- * theme system rather than duplicated in the `sequence` section.
+ * Sequence color and base palettes are saved in the `sequence` section.
  *
  * ### Action and Events
  *

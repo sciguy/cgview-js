@@ -25,7 +25,6 @@ describe('Theme lifecycle', () => {
     ['ruler', 'color', '#445566'],
     ['dividers.track', 'color', '#556677'],
     ['dividers.slot', 'color', '#667788'],
-    ['sequence', 'color', 'rgba(17,34,51,0.4)'],
     ['annotation', 'color', '#224466'],
     ['legend', 'backgroundColor', 'rgba(240,220,240,0.5)'],
     ['legend', 'defaultFontColor', '#663399'],
