@@ -3055,7 +3055,7 @@ import utils from './Utils';
  * [dataType](#dataType)             | String    | Type of data shown by the track: plot, feature [Default: feature]
  * [dataMethod](#dataMethod)         | String    | Methods used to extract/connect to features or a plot: sequence, source, type, tag [Default: source]
  * [dataKeys](#dataKeys)             | String\|Array | Values used by dataMethod to extract features or a plot.
- * [position](#position)             | String    | Feature tracks: inside, outside, around, or along [Default: around]. Plot tracks: inside or outside; set explicitly. The old feature-track value 'both' is an alias for 'around'.
+ * [position](#position)             | String    | Feature tracks: inside, outside, around, or along [Default: around]. Plot tracks: inside or outside [Default: inside]. The old feature-track value 'both' is an alias for 'around'.
  * [separateFeaturesBy](#separateFeaturesBy) | String    | How features should be separated: none, strand, readingFrame, type, legend [Default: strand]
  * [thicknessRatio](#thicknessRatio) | Number    | Thickness of track compared to other tracks [Default: 1]
  * [computedInitialSlotThickness](#computedInitialSlotThickness) | Number | Read-only thickness in pixels per visible slot at zoom factor 1, computed using the current canvas dimensions, ratios, and settings.
@@ -3092,7 +3092,7 @@ class Track extends CGObject {
     this.dataMethod = utils.defaultFor(data.dataMethod, 'source');
     this.dataKeys = data.dataKeys;
     this.dataOptions = data.dataOptions || {};
-    this.position = utils.defaultFor(data.position, 'around');
+    this.position = utils.defaultFor(data.position, this.dataType === 'plot' ? 'inside' : 'around');
     const thicknessRatio = Number(utils.defaultFor(data.thicknessRatio, 1));
     this._thicknessRatio = Number.isFinite(thicknessRatio) &amp;&amp; thicknessRatio > 0 ? thicknessRatio : 1;
     this._loadProgress = 0;
