@@ -66,6 +66,13 @@ const commonLegendNames = [
 const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
 const colorValue = (color) => color?.toString() === 'Color' ? color.rgbaString : color;
 
+// Discard legacy viewer-only styling without mutating reusable definitions.
+const withoutCenterLine = (theme) => {
+  if (!hasOwn(theme, 'centerLine')) return theme;
+  const {centerLine, ...definition} = theme;
+  return definition;
+};
+
 const copyThemeValue = (value) => {
   if (value && typeof value.toString === 'function' && value.toString() === 'Color') {
     return value.rgbaString;
@@ -89,7 +96,6 @@ const themeSectionNames = [
   'backbone',
   'ruler',
   'dividers',
-  'centerLine',
   'annotation',
   'legend',
   'captions',
@@ -373,7 +379,6 @@ const createTheme = ({
   },
   ruler: {color: foregroundColor},
   dividers: {color: mutedColor},
-  centerLine: {color: mutedColor},
   annotation: {color: foregroundColor},
   legend: {
     backgroundColor: panelColor,
@@ -901,12 +906,13 @@ const colorForThemeMode = (value, mode, backgrounds, targetContrast = 3) => {
 /**
  * Return a theme adapted to a light or dark mode while preserving its
  * categorical hues. A `default` request, or a request matching the theme's
- * declared mode, returns the original theme without mutation. Themes without
+ * declared mode, preserves its source colors. Legacy center-line settings are
+ * omitted from returned definitions; the input is not mutated. Themes without
  * mode metadata fall back to inference from their background color.
  *
  * @param {Object} theme - Theme definition to adapt.
  * @param {'default'|'light'|'dark'} [mode='default'] - Requested mode.
- * @returns {Object} Original theme or a mode-adjusted copy.
+ * @returns {Object} Original theme or a copy with legacy fields removed or colors adjusted.
  * @throws {Error} If the theme or mode value is invalid.
  * @example
  * const lightAurora = themeForMode(Themes.aurora, 'light');
@@ -918,6 +924,7 @@ export const themeForMode = (theme, mode = 'default') => {
   if (!themeModes.includes(mode)) {
     throw new ThemeDataError(`Unknown theme mode '${mode}'. Available modes: ${themeModes.join(', ')}.`);
   }
+  theme = withoutCenterLine(theme);
   const sourceMode = defaultThemeMode(theme);
   if (mode === 'default' || sourceMode === mode) {
     return theme;
@@ -925,7 +932,7 @@ export const themeForMode = (theme, mode = 'default') => {
 
   const modeColors = themeModeColors[mode];
   const backgrounds = [modeColors.background, modeColors.panel];
-  const sourceMuted = theme.dividers?.color ?? theme.centerLine?.color;
+  const sourceMuted = theme.dividers?.color;
   const categoricalColor = (color) => colorForThemeMode(color, mode, backgrounds);
   const semanticColor = (color) => (
     sourceMuted !== undefined && colorKey(color) === colorKey(sourceMuted)
@@ -977,7 +984,6 @@ export const themeForMode = (theme, mode = 'default') => {
     },
     ruler: {...(theme.ruler || {}), color: modeColors.foreground},
     dividers,
-    centerLine: {...(theme.centerLine || {}), color: modeColors.muted},
     annotation: {...(theme.annotation || {}), color: modeColors.foreground},
     legend: {
       ...(theme.legend || {}),
@@ -1008,7 +1014,6 @@ const componentColorKeys = {
   ruler: ['color'],
   'dividers.track': ['color'],
   'dividers.slot': ['color'],
-  centerLine: ['color'],
   annotation: ['color'],
   legend: ['backgroundColor', 'defaultFontColor'],
 };
@@ -1042,9 +1047,11 @@ const sameThemeValue = (first, second) => {
  * `ink`, `iron_oxide`, `lava_flow`, `magma_ocean`, `neon_cyber`, `obsidian`,
  * `quantum`, `radiant_ocean`, `sepia`, `solar_flare`, and `supernova`.
  * Definitions are exported as {@link Themes}, which makes them convenient
- * bases for custom themes. New viewers begin with `classic` as their base
- * theme. Applying a preset replaces custom RGB values; changing light/dark mode
- * preserves their sources. Both operations preserve each map color's opacity.
+ * bases for custom themes. New viewers start without a theme and omit theme
+ * metadata when saved. Apply a preset explicitly to enable theme colors and
+ * appearance modes. Applying a preset replaces custom RGB values; changing
+ * light/dark mode preserves their sources. Both operations preserve each map
+ * color's opacity.
  * Reapply `cgv.theme.definition` to reset the map's custom RGB values using its
  * own base theme. Applying a registered ID instead selects that preset.
  * Each definition has a stable `id` used for lookup, a human-readable `name`
@@ -1053,7 +1060,7 @@ const sameThemeValue = (first, second) => {
  *
  * Optional theme sections inherit Classic's colors, adapted to the definition's
  * declared mode. Supported color sections are `settings`,
- * `backbone`, `ruler`, `dividers`, `centerLine`, `annotation`,
+ * `backbone`, `ruler`, `dividers`, `annotation`,
  * `legend`, `captions`, and `legendItems`.
  * `annotation.color` is applied only when the map already has an explicit
  * annotation color. An undefined annotation color remains undefined so labels
@@ -1068,6 +1075,8 @@ const sameThemeValue = (first, second) => {
  * colors in their authored appearance remain exact.
  * `sequence.color` and `sequence.baseColors` are independent sequence settings,
  * unaffected by theme application, mode changes, or customization tracking.
+ * Center-line settings are also independent of themes. Legacy `centerLine`
+ * sections are ignored and omitted from resolved and saved definitions.
  * Detaching a theme preserves the current appearance and clears theme state.
  * Viewer color inversion detaches the active theme before changing colors.
  *
@@ -1206,15 +1215,13 @@ export class ThemeManager {
     });
     const colorEvents = [
       'settings-update', 'backbone-update', 'ruler-update', 'divider-update',
-      'centerLine-update', 'annotation-update', 'legend-update', 'captions-update',
+      'annotation-update', 'legend-update', 'captions-update',
     ];
     colorEvents.forEach((event) => viewer.on(`${event}.${pluginID}`, () => {
       if (this._syncColorEdits()) {
         this._notifyTheme({modified: true});
       }
     }));
-
-    this._associateDefaultTheme();
   }
 
   /** @returns {Array<String>} IDs of registered presets; loading a map does not add IDs. */
@@ -1311,14 +1318,14 @@ export class ThemeManager {
     const displayName = typeof theme.name === 'string' && theme.name.trim()
       ? theme.name.trim()
       : themeId;
-    this._themes[themeId] = {...theme, id: themeId, name: displayName};
+    this._themes[themeId] = {...withoutCenterLine(theme), id: themeId, name: displayName};
     return this;
   }
 
   /**
    * Apply a registered theme ID or a custom theme object and redraw the map.
    * Theme sections are optional. Supported sections are settings, backbone,
-   * ruler, dividers, centerLine, annotation, legend, captions, and
+   * ruler, dividers, annotation, legend, captions, and
    * legendItems. `legendItems.colors` maps normalized names to authoritative
    * colors, `legendItems.colorOrder` reserves stable positions, and
    * `legendItems.palette` supplies seeds for deterministic, non-repeating
@@ -1428,6 +1435,24 @@ export class ThemeManager {
   }
 
   /**
+   * Toggle the active theme between light and dark, preserving its original
+   * definition, custom color sources, and map opacity. From default mode,
+   * switches to the opposite of the theme's declared or inferred appearance.
+   * Emits theme-update and redraws unless drawing is disabled.
+   *
+   * @param {Object} [options] - Mode options.
+   * @param {Boolean} [options.draw=true] - Redraw after updating colors.
+   * @returns {Object} Mode-resolved active theme.
+   * @throws {Error} If no theme is active.
+   * @example
+   * cgv.theme.toggleMode();
+   */
+  toggleMode({draw = true} = {}) {
+    const mode = this._currentAppearanceMode() === 'dark' ? 'light' : 'dark';
+    return this.setMode(mode, {draw});
+  }
+
+  /**
    * Return JSON-safe metadata for the active theme and map overrides.
    * Concrete rendered colors remain serialized by their owning components.
    *
@@ -1475,21 +1500,6 @@ export class ThemeManager {
     this._legendAssignments = new Map();
     this._legendItemNames.clear();
     this._resetLegendColorState();
-  }
-
-  _associateDefaultTheme() {
-    this._currentDefinition = Themes.classic;
-    this._currentTheme = Themes.classic;
-    this._currentId = Themes.classic.id;
-    this._currentMode = 'default';
-    this._rememberLegendItemNames();
-    // Preserve explicit map colors while associating the default preset.
-    this._reconcileColors({initial: true});
-    this._withInternalUpdates(() => {
-      this._applyLegendItems(this._currentTheme.legendItems);
-      this._applyColorOverrides();
-      this._rememberColors();
-    });
   }
 
   _loadTheme(data) {
@@ -1545,7 +1555,7 @@ export class ThemeManager {
   }
 
   // Validate saved colors before mode conversion and reconciliation can use them.
-  // Unknown properties and independent sequence settings remain ignored.
+  // Unknown properties and independent color settings remain ignored.
   _validateThemeDefinition(definition) {
     const validateColor = (value, path, nullable = false) => {
       if (!(nullable && value === null) && (typeof value !== 'string' || !parsedColor(value))) {
@@ -1807,19 +1817,11 @@ export class ThemeManager {
     return colorValue(value) ?? null;
   }
 
-  _reconcileColors({initial = false} = {}) {
+  _reconcileColors() {
     this._prepareLegendAssignments(this._currentTheme.legendItems);
     this._colorEntries().forEach((entry) => {
-      const {record, keys, path} = entry;
-      // The center line belongs to the viewer, so it has no loaded map color
-      // to reconcile. Initial viewer options can still customize it in memory.
-      if (!initial && record === this.viewer.centerLine) {
-        return;
-      }
+      const {record, keys} = entry;
       keys.forEach((key) => {
-        if (initial && path[0] === 'legendItems' && key === 'swatchColor' && !record._swatchColorExplicit) {
-          return;
-        }
         const source = this._colorState.get(record)?.overrides[key];
         const expected = source
           ? this._resolveColorSource(source, record, key) : this._baseRecordColor(entry, key);
@@ -1836,9 +1838,6 @@ export class ThemeManager {
   _serializeOverrides() {
     const serialized = {legendItems: Object.create(null)};
     this._colorEntries().forEach(({record, path}) => {
-      if (record === this.viewer.centerLine) {
-        return;
-      }
       const values = this._colorState.get(record)?.overrides || {};
       if (!Object.keys(values).length) {
         return;
@@ -1876,9 +1875,6 @@ export class ThemeManager {
       throw new ThemeDataError('Theme overrides must be an object.');
     }
     this._colorEntries().forEach(({record, path, keys}) => {
-      if (record === this.viewer.centerLine) {
-        return;
-      }
       const values = path.reduce((object, key) => {
         if (object === undefined) {
           return undefined;
@@ -2005,6 +2001,7 @@ export class ThemeManager {
   }
 
   _materializeThemeDefinition(theme) {
+    theme = withoutCenterLine(theme);
     // All sequence settings are independent of themes.
     if (hasOwn(theme, 'sequence')) {
       const {sequence, ...definition} = theme;
@@ -2060,7 +2057,6 @@ export class ThemeManager {
     this._applyComponent(this.viewer.backbone, theme.backbone, ['color', 'colorAlternate']);
     this._applyComponent(this.viewer.ruler, theme.ruler, ['color']);
     this._applyDividers(theme.dividers);
-    this._applyComponent(this.viewer.centerLine, theme.centerLine, ['color']);
     this._applyAnnotation(theme.annotation);
     this._applyLegend(theme.legend);
     this._applyCaptions(theme.captions);
@@ -2353,7 +2349,8 @@ export class ThemeManager {
   }
 
   _legendColor(name) {
-    const state = this._legendColorState;
+    // A theme applied to an empty legend has no color state until its first item.
+    const state = this._legendColorState || this._createLegendColorState(this._currentTheme.legendItems);
     const normalized = normalizeLegendName(name);
     return hasOwn(state.colors, normalized) ? state.colors[normalized] : state.assignments.get(normalized);
   }

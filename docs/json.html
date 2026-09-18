@@ -92,6 +92,10 @@ Click on a key (e.g. backbone, captions, etc) for options and defaults.
 It uses a contig length without sequence data. To include sequence data, provide
 the complete sequence in a contig's `seq` property instead of `length`.
 
+The example includes optional [theme metadata](tutorials/details-themes.html#saving-and-loading).
+New maps start without a theme and omit the `theme` section when saved. Loading
+JSON without that section preserves its colors and leaves the map unthemed.
+
 The following two options are available for most sections of the JSON but are
 only present when they have non-default values (see the first [feature](#lines.169-182) for an example with non-default values):
 - _visible_ [Default: true]

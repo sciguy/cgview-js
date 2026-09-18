@@ -36,7 +36,7 @@ describe('Sequence base coloring', () => {
     });
 
     expect(cgv.sequence.baseDisplayMode).toBe('coloredBoxes');
-    expect(cgv.theme.currentId).toBe('classic');
+    expect(cgv.theme.currentId).toBeUndefined();
     expect(cgv.sequence).not.toHaveProperty('baseColorMode');
     expect(cgv.sequence.toJSON()).not.toHaveProperty('baseDisplayMode');
     expect(cgv.sequence.toJSON({includeDefaults: true}).baseDisplayMode).toBe('coloredBoxes');
@@ -128,6 +128,7 @@ describe('Sequence base coloring', () => {
 
   test('sequence color edits remain independent through modes, presets, and reloads', () => {
     const cgv = new Viewer('#map');
+    cgv.theme.apply('classic', {draw: false});
     cgv.sequence.update({color: 'rgba(17,34,51,0.4)'});
     expect(cgv.theme.customized).toBe(false);
     expect(cgv.theme.overrides).not.toHaveProperty('sequence');
@@ -156,6 +157,7 @@ describe('Sequence base coloring', () => {
     const cgv = new Viewer('#map', {
       sequence: {seq: 'A', baseDisplayMode: 'coloredBoxes'},
     });
+    cgv.theme.apply('classic', {draw: false});
 
     cgv.sequence.update({baseColors: {onLight: {A: '#ff8800'}}});
 

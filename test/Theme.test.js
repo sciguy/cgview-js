@@ -67,18 +67,25 @@ describe('ThemePlugin', () => {
     jest.restoreAllMocks();
   });
 
-  test('is installed as a standard per-viewer plugin', () => {
+  test('is installed as a standard per-viewer plugin without an active theme', () => {
     expect(cgv.plugins.includes(ThemePlugin.id)).toBe(true);
     expect(cgv.theme).toBeInstanceOf(ThemeManager);
     expect(cgv.theme.ids).toEqual(Object.keys(Themes));
+    expect(cgv.theme.current).toBeUndefined();
+    expect(cgv.theme.definition).toBeUndefined();
+    expect(cgv.theme.currentId).toBeUndefined();
+    expect(cgv.theme.currentMode).toBeUndefined();
+    expect(cgv.theme.customized).toBe(false);
+    expect(cgv.theme.toJSON()).toBeUndefined();
+    expect(cgv.io.toJSON().cgview).not.toHaveProperty('theme');
+  });
+
+  test('serializes Classic only after explicitly applying it', () => {
+    cgv.theme.apply('classic', {draw: false});
     expect(cgv.theme.current).toBe(Themes.classic);
     expect(cgv.theme.definition).toBe(Themes.classic);
     expect(cgv.theme.currentId).toBe('classic');
     expect(cgv.theme.currentMode).toBe('default');
-    expect(cgv.theme.customized).toBe(false);
-  });
-
-  test('serializes Classic as the base theme for a new map', () => {
     expect(cgv.io.toJSON().cgview.theme).toEqual({
       schemaVersion: 1,
       appliedMode: 'default',
@@ -94,9 +101,67 @@ describe('ThemePlugin', () => {
       settings: {backgroundColor: '#ffffff'},
     });
 
+    expect(cgv.theme.current).toBeUndefined();
+    expect(cgv.io.toJSON().cgview).not.toHaveProperty('theme');
+    cgv.theme.apply('classic', {draw: false});
     const themeJSON = cgv.io.toJSON().cgview.theme;
     expect(themeJSON.definition.id).toBe('classic');
     expect(JSON.stringify(themeJSON)).not.toContain('Unused');
+  });
+
+  test('preserves component defaults and explicit constructor colors without a theme', () => {
+    document.body.insertAdjacentHTML('beforeend', '<div id="custom-map"></div>');
+    const viewer = new Viewer('#custom-map', {
+      settings: {backgroundColor: '#fff4cc'},
+      backbone: {color: 'rgba(17,34,51,0.4)'},
+      legend: {items: [{name: 'CDS'}, {name: 'tRNA', swatchColor: '#ff8800'}]},
+    });
+
+    expect(viewer.settings.backgroundColor.rgbaString).toBe(rgba('#fff4cc'));
+    expect(viewer.backbone.color.rgbaString).toBe('rgba(17,34,51,0.4)');
+    expect(viewer.legend.items('CDS').swatchColor.rgbaString).toBe(rgba('black'));
+    expect(viewer.legend.items('tRNA').swatchColor.rgbaString).toBe(rgba('#ff8800'));
+    expect(viewer.theme.current).toBeUndefined();
+    expect(viewer.theme.customized).toBe(false);
+    expect(viewer.io.toJSON().cgview).not.toHaveProperty('theme');
+  });
+
+  test.each(['1.8.0', '1.9.0'])('edits and %s JSON round trips keep a map unthemed', (version) => {
+    cgv.ruler.update({color: '#112233'});
+    cgv.legend.addItems({name: 'CDS', swatchColor: 'rgba(34,51,68,0.4)'});
+    cgv.addCaptions({name: 'Title', fontColor: '#663399'});
+    const saved = JSON.parse(JSON.stringify(cgv.io.toJSON()));
+    saved.cgview.version = version;
+    expect(saved.cgview).not.toHaveProperty('theme');
+    expect(cgv.theme.current).toBeUndefined();
+    expect(cgv.theme.customized).toBe(false);
+    expect(cgv.theme.overrides).toEqual({legendItems: {}});
+
+    cgv.theme.apply('modern', {draw: false});
+    cgv.io.loadJSON(saved);
+    expect(cgv.theme.current).toBeUndefined();
+    expect(cgv.io.toJSON().cgview).not.toHaveProperty('theme');
+    expect(cgv.ruler.color.rgbaString).toBe(rgba('#112233'));
+    expect(cgv.legend.items('CDS').swatchColor.rgbaString).toBe('rgba(34,51,68,0.4)');
+    expect(cgv.captions()[0].fontColor.rgbaString).toBe(rgba('#663399'));
+  });
+
+  test('uses the original legend-color generator until a theme is applied', () => {
+    const generateColor = jest.spyOn(Color, 'getColor');
+    const [first, second] = cgv.addFeatures([
+      {start: 1, stop: 10, legend: 'CDS'},
+      {start: 20, stop: 30, legend: 'rRNA'},
+    ]);
+    expect(generateColor).toHaveBeenCalledTimes(2);
+    expect(first.legend.swatchColor.rgbaString).not.toBe(second.legend.swatchColor.rgbaString);
+    expect(cgv.theme.current).toBeUndefined();
+
+    generateColor.mockClear();
+    cgv.theme.apply('classic', {draw: false});
+    const themed = cgv.addFeatures({start: 40, stop: 50, legend: 'tRNA'})[0];
+    expect(generateColor).not.toHaveBeenCalled();
+    expect(themed.legend.swatchColor.rgbaString).toBe(rgba(Themes.classic.legendItems.colors.trna));
+    expect(first.legend.swatchColor.rgbaString).toBe(rgba(Themes.classic.legendItems.colors.cds));
   });
 
   test('includes and applies the Proksee Theme set', () => {
@@ -115,6 +180,7 @@ describe('ThemePlugin', () => {
       expect(theme.description).not.toHaveLength(0);
       expect(['light', 'dark']).toContain(theme.mode);
       expect(theme).not.toHaveProperty('sequence');
+      expect(theme).not.toHaveProperty('centerLine');
     });
     expect(Themes.deep_ocean.name).toBe('Deep Ocean');
     expect(Themes.magma_ocean.legendItems.palette).toEqual([
@@ -153,6 +219,7 @@ describe('ThemePlugin', () => {
         expect(theme.id).toBe(id);
         expect(theme.name).toBe(source.name);
         expect(theme.mode).toBe(mode);
+        expect(theme).not.toHaveProperty('centerLine');
         expect(themeForMode(source, 'default')).toBe(source);
         expect(theme.legendItems.colors.cds).toBe(theme.legendItems.palette[0]);
         expect(theme.legendItems.colors.cds).not.toBe(theme.backbone.color);
@@ -202,7 +269,29 @@ describe('ThemePlugin', () => {
     }));
   });
 
+  test.each(['default', 'light', 'dark'])('discards legacy center-line definitions in %s mode without mutating inputs', (mode) => {
+    const legacy = {...Themes.modern, centerLine: {color: '#ff0000'}};
+    const original = JSON.parse(JSON.stringify(legacy));
+    const centerLine = cgv.centerLine.toJSON();
+
+    expect(themeForMode(legacy, mode)).not.toHaveProperty('centerLine');
+    cgv.theme.apply(legacy, {draw: false, mode});
+    expect(cgv.theme.definition).toEqual(Themes.modern);
+    expect(cgv.theme.current).not.toHaveProperty('centerLine');
+    expect(cgv.theme.matches('modern')).toBe(true);
+    expect(cgv.theme.matches(legacy)).toBe(true);
+    expect(cgv.io.toJSON().cgview.theme.definition).toEqual(Themes.modern);
+
+    cgv.theme.register('legacy', legacy);
+    expect(cgv.theme.themes.legacy).not.toHaveProperty('centerLine');
+    cgv.theme.apply('legacy', {draw: false, mode});
+    expect(cgv.theme.definition).not.toHaveProperty('centerLine');
+    expect(cgv.centerLine.toJSON()).toEqual(centerLine);
+    expect(legacy).toEqual(original);
+  });
+
   test('changes mode from the base definition without clearing item overrides', () => {
+    cgv.theme.apply('classic', {draw: false});
     const item = cgv.legend.addItems({name: 'CDS'})[0];
     item.update({swatchColor: '#222222'});
 
@@ -220,7 +309,91 @@ describe('ThemePlugin', () => {
     expect(item.swatchColor.rgbaString).toBe(rgba('#222222'));
   });
 
+  test.each([
+    ['modern', 'default', 'dark', 'light'],
+    ['aurora', 'default', 'light', 'dark'],
+    [{settings: {backgroundColor: '#fafafa'}}, 'default', 'dark', 'light'],
+    [{settings: {backgroundColor: '#121212'}}, 'default', 'light', 'dark'],
+    [{}, 'default', 'dark', 'light'],
+    ['aurora', 'light', 'dark', 'light'],
+    ['modern', 'dark', 'light', 'dark'],
+  ])('toggles %j from %s to %s and back to %s', (theme, mode, nextMode, originalMode) => {
+    cgv.theme.apply(theme, {draw: false, mode});
+    const definition = cgv.theme.definition;
+    const background = cgv.settings.backgroundColor.rgbaString;
+
+    const result = cgv.theme.toggleMode({draw: false});
+    expect(result).toBe(cgv.theme.current);
+    expect(result.mode).toBe(nextMode);
+    expect(cgv.theme.currentMode).toBe(nextMode);
+    expect(cgv.theme.definition).toBe(definition);
+    expect(cgv.settings.backgroundColor.rgbaString).not.toBe(background);
+    expect(cgv.theme.customized).toBe(false);
+
+    cgv.theme.toggleMode({draw: false});
+    expect(cgv.theme.currentMode).toBe(originalMode);
+    expect(cgv.settings.backgroundColor.rgbaString).toBe(background);
+    expect(cgv.theme.definition).toBe(definition);
+    expect(cgv.theme.customized).toBe(false);
+  });
+
+  test('toggling synchronizes direct color edits and preserves their source and opacity', () => {
+    cgv.theme.apply('classic', {draw: false});
+    const item = cgv.legend.addItems({name: 'CDS'})[0];
+    const sourceColor = 'rgba(34,34,34,0.4)';
+    item.swatchColor.setColor(sourceColor);
+
+    cgv.theme.toggleMode({draw: false});
+    expect(item.swatchColor.rgbString).not.toBe('rgb(34,34,34)');
+    expect(item.swatchColor.opacity).toBe(0.4);
+    expect(cgv.theme.overrides.legendItems.cds).toEqual({
+      color: sourceColor,
+      authoredMode: 'light',
+    });
+    expect(cgv.theme.customized).toBe(true);
+
+    cgv.theme.toggleMode({draw: false});
+    expect(item.swatchColor.rgbaString).toBe(sourceColor);
+    expect(cgv.theme.customized).toBe(true);
+  });
+
+  test('toggling notifies controls once and respects the draw option', () => {
+    cgv.theme.apply('classic', {draw: false});
+    const draw = jest.spyOn(cgv.layout, 'drawFull');
+    const onTheme = jest.fn();
+    cgv.on('theme-update.toggle-test', onTheme);
+
+    cgv.theme.toggleMode({draw: false});
+    expect(draw).not.toHaveBeenCalled();
+    expect(onTheme).toHaveBeenCalledTimes(1);
+    expect(onTheme).toHaveBeenLastCalledWith({
+      theme: cgv.theme.current, id: 'classic', mode: 'dark',
+    });
+
+    cgv.theme.toggleMode();
+    expect(draw).toHaveBeenCalledTimes(1);
+    expect(onTheme).toHaveBeenCalledTimes(2);
+    expect(onTheme).toHaveBeenLastCalledWith({
+      theme: cgv.theme.current, id: 'classic', mode: 'light',
+    });
+  });
+
+  test('toggling without an active theme fails without changing the map', () => {
+    const settings = cgv.settings.toJSON();
+    const onTheme = jest.fn();
+    cgv.on('theme-update.toggle-test', onTheme);
+    const draw = jest.spyOn(cgv.layout, 'drawFull');
+
+    expect(() => cgv.theme.toggleMode()).toThrow('No active theme is available for a mode change.');
+    expect(cgv.theme.current).toBeUndefined();
+    expect(cgv.theme.currentMode).toBeUndefined();
+    expect(cgv.settings.toJSON()).toEqual(settings);
+    expect(onTheme).not.toHaveBeenCalled();
+    expect(draw).not.toHaveBeenCalled();
+  });
+
   test('uses the latest dark-mode edit as the semantic source color', () => {
+    cgv.theme.apply('classic', {draw: false});
     const item = cgv.legend.addItems({name: 'CDS'})[0];
     cgv.theme.setMode('dark', {draw: false});
     item.update({swatchColor: '#ffa500'});
@@ -277,7 +450,6 @@ describe('ThemePlugin', () => {
       backbone: {color: '#111111', colorAlternate: '#222222'},
       ruler: {color: '#333333'},
       dividers: {color: '#444444'},
-      centerLine: {color: '#555555'},
       annotation: {color: '#777777'},
       legend: {backgroundColor: '#888888', defaultFontColor: '#999999'},
       captions: {backgroundColor: '#aaaaaa', fontColor: '#bbbbbb'},
@@ -297,7 +469,6 @@ describe('ThemePlugin', () => {
     expect(cgv.backbone.colorAlternate.rgbaString).toBe(rgba('#222222'));
     expect(cgv.ruler.color.rgbaString).toBe(rgba('#333333'));
     expect(cgv.dividers.track.color.rgbaString).toBe(rgba('#444444'));
-    expect(cgv.centerLine.color.rgbaString).toBe(rgba('#555555'));
     expect(cgv.annotation.color).toBeUndefined();
     expect(cgv.legend.backgroundColor.rgbaString).toBe(rgba('#888888'));
     expect(cgv.legend.defaultFontColor.rgbaString).toBe(rgba('#999999'));
@@ -498,6 +669,7 @@ describe('ThemePlugin', () => {
   });
 
   test('records explicit added colors but themes colors omitted during addition', () => {
+    cgv.theme.apply('classic', {draw: false});
     const explicit = cgv.legend.addItems({
       name: 'CDS',
       swatchColor: '#ff8800',
@@ -513,6 +685,7 @@ describe('ThemePlugin', () => {
   });
 
   test('records colors from individual legend item update maps', () => {
+    cgv.theme.apply('classic', {draw: false});
     const [cds, secondCds] = cgv.legend.addItems([
       {name: 'CDS'},
       {name: 'CDS-2'},
@@ -529,7 +702,21 @@ describe('ThemePlugin', () => {
     });
   });
 
+  test.each(['classic', 'aurora'])('the first explicit legend color can match %s without customizing it', (id) => {
+    cgv.theme.apply(id, {draw: false});
+    const color = Themes[id].legendItems.colors.cds;
+    const item = cgv.legend.addItems({name: 'CDS', swatchColor: color})[0];
+    expect(cgv.theme.customized).toBe(false);
+    expect(cgv.theme.overrides.legendItems).toEqual({});
+
+    cgv.theme.toggleMode({draw: false});
+    cgv.theme.toggleMode({draw: false});
+    expect(item.swatchColor.rgbaString).toBe(rgba(color));
+    expect(cgv.theme.customized).toBe(false);
+  });
+
   test('keeps case-insensitive full-name overrides separate from semantic matching', () => {
+    cgv.theme.apply('classic', {draw: false});
     const [cds, secondCds] = cgv.legend.addItems([
       {name: 'CDS'},
       {name: 'CDS-2'},
@@ -560,6 +747,7 @@ describe('ThemePlugin', () => {
   });
 
   test('does not record internal theme colors as overrides', () => {
+    cgv.theme.apply('classic', {draw: false});
     const item = cgv.legend.addItems({name: 'CDS'})[0];
     expect(cgv.theme.customized).toBe(false);
 
@@ -624,7 +812,6 @@ describe('ThemePlugin', () => {
         'backbone',
         'ruler',
         'dividers',
-        'centerLine',
         'annotation',
         'legend',
         'captions',
@@ -715,6 +902,7 @@ describe('ThemePlugin', () => {
   });
 
   test('keeps concrete JSON colors authoritative while attaching theme state', () => {
+    cgv.theme.apply('classic', {draw: false});
     const item = cgv.legend.addItems({name: 'CDS'})[0];
     item.update({swatchColor: '#222222'});
     const exported = cgv.io.toJSON();

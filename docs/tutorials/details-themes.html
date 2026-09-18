@@ -97,14 +97,27 @@
 
 # Themes
 
-Themes are color presets, available through `cgv.theme`. New viewers start with
-Classic. Built-in presets include `classic`, `modern`, `vibrant`, and `colorblind`,
+Themes are color presets, available through `cgv.theme`. New viewers start without
+a theme, using ordinary component defaults and any colors supplied by the caller.
+Maps without a theme omit theme metadata from their saved JSON. Loading an older
+map without theme metadata also leaves it unthemed and preserves its colors.
+
+Apply a theme explicitly to enable its colors and light/dark modes:
+
+```js
+cgv.theme.apply('classic');
+```
+
+Until a theme is applied, automatically created legend categories use the original
+color generator. Registering a preset alone does not apply it.
+
+Built-in presets include `classic`, `modern`, `vibrant`, and `colorblind`,
 plus 25 additional presets in the Proksee Theme set. Use `cgv.theme.ids` to list
 registered presets. The active map can have its own unregistered definition.
 
 ## Themeable elements
 
-The following fields describe all nine supported sections of a theme definition.
+The following fields describe all eight supported sections of a theme definition.
 Paths are relative to the theme object, as shown in the
 [complete theme JSON](#complete-theme-json) below.
 
@@ -118,7 +131,6 @@ Theme field | Element and effect
 `dividers.color` | **Shared dividers:** default color for both track and slot dividers.
 `dividers.track.color` | **Track dividers:** overrides the shared divider color for separators between tracks.
 `dividers.slot.color` | **Slot dividers:** overrides the shared divider color for separators between slots within a track.
-`centerLine.color` | **Center line:** viewer center-line color. Its visibility and other settings are independent.
 `annotation.color` | **Annotation:** shared label and connector-line color, applied only when the map already uses an explicit annotation color. See the inheritance rules below.
 `legend.backgroundColor` | **Legend background:** background of the legend box.
 `legend.defaultFontColor` | **Legend default text:** text RGB used by legend items that inherit the default.
@@ -134,7 +146,9 @@ feature decorations, and map layout remain ordinary map settings. Opacity is
 also a map setting: alpha in a theme color is ignored, and each component keeps
 its current opacity. Explicit contig colors and `annotation.inlineLabelColor`
 are independent color settings. Sequence `color`, `baseColors`, and display mode
-are also independent of themes.
+are also independent of themes. All center-line settings, including color, belong
+to the viewer: applying a theme or changing appearance leaves them unchanged,
+and editing them does not customize the map's theme.
 
 **Annotation inheritance:** when `cgv.annotation.color` is undefined, applying a
 theme leaves it undefined. Outside labels and their connector lines continue to
@@ -204,6 +218,17 @@ the most recent color chosen, together with the appearance in which it was chose
 The other appearance is derived from that source. Editing a color in dark mode
 therefore replaces its earlier light-mode choice; returning to dark mode restores
 the exact dark-mode choice.
+
+Use [toggleMode()](../api/ThemeManager.html#toggleMode) to alternate between light
+and dark while preserving custom colors and opacity. From `default`, it switches
+to the opposite of the theme's own appearance: a dark theme switches to light,
+and a light theme switches to dark. Subsequent toggles alternate light and dark.
+Like `setMode()`, it requires an active theme and returns the resolved theme.
+
+```js
+cgv.theme.toggleMode();              // Switch appearance and redraw.
+cgv.theme.toggleMode({draw: false}); // Switch without drawing.
+```
 
 Custom color sources are tracked automatically as **overrides**. Use the usual
 component update methods to edit colors; there is no separate override workflow.
@@ -293,9 +318,6 @@ the JSON so it can be copied directly into a file.
     "slot": {
       "color": "#b5cbd6"
     }
-  },
-  "centerLine": {
-    "color": "#7895a4"
   },
   "annotation": {
     "color": "#003049"
@@ -485,6 +507,9 @@ Map [JSON](../json.html) includes the active theme definition, selected appearan
 and custom color sources. Automatic `legendAssignments` keep category colors
 stable when loading a map or adding items. Center-line settings and color edits
 stay with the viewer and are not saved or restored with map JSON.
+Older theme definitions and overrides may contain `centerLine` fields. These
+fields are ignored when loading or applying the theme and omitted on the next
+save; the remaining theme data is preserved.
 
 Within theme metadata, each custom color source has a `color` and its
 `authoredMode`. Caption sources use positions in the saved `captions` array.

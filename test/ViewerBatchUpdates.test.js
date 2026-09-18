@@ -225,6 +225,7 @@ describe('Viewer update batching', () => {
 
   test.each(['apply', 'setMode'])('theme %s draws once without introducing overrides', method => {
     const cgv = createViewer();
+    if (method === 'setMode') cgv.theme.apply('classic', {draw: false});
     const paint = jest.spyOn(cgv.layout, 'drawFull');
     const widths = jest.spyOn(Font, 'calculateWidths');
     const calculation = jest.spyOn(cgv.layout, '_calculateMaxMapThickness');

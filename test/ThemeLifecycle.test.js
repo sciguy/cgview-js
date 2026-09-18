@@ -14,6 +14,7 @@ describe('Theme lifecycle', () => {
     document.body.innerHTML = '<div id="map"></div><div id="loaded-map"></div>';
     jest.spyOn(console, 'log').mockImplementation(() => {});
     cgv = new Viewer('#map');
+    cgv.theme.apply('classic', {draw: false});
   });
   afterEach(() => jest.restoreAllMocks());
 
@@ -69,16 +70,42 @@ describe('Theme lifecycle', () => {
     expect(cgv.dividers.slot.color.rgbaString).toBe(rgba('#654321'));
   });
 
-  test('keeps center-line edits through mode changes without saving them', () => {
+  test('center-line viewer options stay independent when applying a theme', () => {
+    const centerLine = {color: rgba('rgba(12,34,56,0.4)'), visible: true, thickness: 3, dashes: [4, 2]};
+    const viewer = new Viewer('#loaded-map', {centerLine});
+    expect(viewer.theme.current).toBeUndefined();
+    viewer.theme.apply('classic', {draw: false});
+    expect(viewer.centerLine.toJSON()).toEqual(centerLine);
+    expect(viewer.theme.currentId).toBe('classic');
+    expect(viewer.theme.customized).toBe(false);
+    expect(viewer.theme.overrides).not.toHaveProperty('centerLine');
+  });
+
+  test('center-line edits stay independent of theme application, modes, and persistence', () => {
     cgv.theme.apply('modern', {draw: false, mode: 'light'});
+    const onTheme = jest.fn();
+    cgv.on('theme-update.center-line-test', onTheme);
     cgv.centerLine.update({color: '#778899', visible: true, thickness: 3, dashes: [4, 2]});
+    expect(cgv.theme.customized).toBe(false);
+    cgv.centerLine.color = '#112233';
+    expect(cgv.theme.customized).toBe(false);
+    cgv.centerLine.color.setColor('rgba(45,67,89,0.4)');
+    expect(cgv.theme.customized).toBe(false);
+    expect(onTheme).not.toHaveBeenCalled();
+    const original = cgv.centerLine;
+    const settings = original.toJSON();
+
+    cgv.theme.apply('vibrant', {draw: false});
     cgv.theme.setMode('dark', {draw: false});
     cgv.theme.setMode('light', {draw: false});
-    expect(cgv.centerLine.color.rgbaString).toBe(rgba('#778899'));
-    expect(cgv.theme.customized).toBe(true);
+    cgv.theme.setMode('default', {draw: false});
+    expect(cgv.centerLine).toBe(original);
+    expect(cgv.centerLine.toJSON()).toEqual(settings);
+    expect(cgv.theme.customized).toBe(false);
 
     const saved = savedMap(cgv);
     expect(saved.cgview).not.toHaveProperty('centerLine');
+    expect(saved.cgview.theme.definition).not.toHaveProperty('centerLine');
     expect(saved.cgview.theme.overrides).not.toHaveProperty('centerLine');
     const loaded = new Viewer('#loaded-map');
     const centerLine = loaded.centerLine;
@@ -89,10 +116,11 @@ describe('Theme lifecycle', () => {
     expect(loaded.theme.customized).toBe(false);
   });
 
-  test('ignores center-line settings and overrides in loaded theme JSON', () => {
+  test.each([{color: '#ff0000'}, {color: 'obsolete-invalid-color'}])('ignores legacy center-line definition %j and settings on load', (definition) => {
     cgv.theme.apply('modern', {draw: false, mode: 'dark'});
     const saved = savedMap(cgv);
     saved.cgview.centerLine = {color: '#ff0000', visible: false, thickness: 9, dashes: []};
+    saved.cgview.theme.definition.centerLine = definition;
     saved.cgview.theme.overrides.centerLine = {color: {color: '#ff0000', authoredMode: 'dark'}};
     const loaded = new Viewer('#loaded-map', {
       centerLine: {color: '#123456', visible: true, thickness: 3, dashes: [4, 2]},
@@ -103,11 +131,19 @@ describe('Theme lifecycle', () => {
     expect(loaded.centerLine).toBe(centerLine);
     expect(loaded.centerLine.toJSON()).toEqual(before);
     expect(loaded.theme.customized).toBe(false);
+    expect(loaded.theme.matches('modern')).toBe(true);
+    expect(loaded.theme.definition).not.toHaveProperty('centerLine');
+    expect(loaded.theme.current).not.toHaveProperty('centerLine');
     expect(loaded.theme.overrides).not.toHaveProperty('centerLine');
 
     loaded.theme.setMode('light', {draw: false});
     loaded.theme.setMode('dark', {draw: false});
-    expect(loaded.centerLine.color.rgbaString).toBe(rgba(loaded.theme.current.centerLine.color));
+    expect(loaded.centerLine.toJSON()).toEqual(before);
+    const resaved = savedMap(loaded);
+    expect(resaved.cgview).not.toHaveProperty('centerLine');
+    expect(resaved.cgview.theme.definition).toEqual(Themes.modern);
+    expect(resaved.cgview.theme.overrides).not.toHaveProperty('centerLine');
+    expect(resaved.cgview.theme.schemaVersion).toBe(1);
   });
 
   test('detects direct setters and Color mutations before changing mode', () => {
