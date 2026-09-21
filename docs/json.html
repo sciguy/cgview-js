@@ -97,7 +97,7 @@ New maps start without a theme and omit the `theme` section when saved. Loading
 JSON without that section preserves its colors and leaves the map unthemed.
 
 The following two options are available for most sections of the JSON but are
-only present when they have non-default values (see the first [feature](#lines.169-182) for an example with non-default values):
+only present when they have non-default values (see the first [feature](#lines.170-183) for an example with non-default values):
 - _visible_ [Default: true]
 - _meta_ [Default: {}].  The _meta_ key is a place to store [user/app-defined meta data](tutorials/details-meta-data.html).
 
@@ -160,7 +160,8 @@ only present when they have non-default values (see the first [feature](#lines.1
             "showTrackLabels": true,
             "showBorder": false,
             "borderColor": "rgba(0,0,0,1)",
-            "borderThickness": 1.5,
+            "borderThickness": 1,
+            "adaptiveBorderThickness": true,
             "arrowHeadLength": 0.3,
             "initialMapThicknessProportion": 0.1,
             "maxMapThicknessProportion": 0.5,
