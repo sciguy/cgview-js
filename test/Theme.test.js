@@ -199,7 +199,6 @@ describe('ThemePlugin', () => {
       const theme = Themes[id];
       cgv.theme.apply(id, {draw: false});
 
-      expect(theme.description).toMatch(/Proksee Theme set/);
       expect(cgv.settings.backgroundColor.rgbaString).toBe(rgba(theme.settings.backgroundColor));
       expect(theme.legendItems.colors.cds).toBe(theme.legendItems.palette[0]);
       expect(theme.legendItems.colors.cds).not.toBe(theme.backbone.color);

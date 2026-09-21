@@ -419,10 +419,10 @@ const vibrantPalette = [
   '#ff9f1c', '#c77dff', '#72efdd', '#ff758f', '#a7c957',
 ];
 
-// Okabe-Ito, plus neutral gray for additional categories.
+// Petroff10: https://github.com/mpetroff/accessible-color-cycles
 const colorblindPalette = [
-  '#0072b2', '#e69f00', '#009e73', '#cc79a7', '#56b4e9',
-  '#d55e00', '#f0e442', '#000000', '#999999',
+  '#3f90da', '#ffa90e', '#bd1f01', '#94a4a2', '#832db6',
+  '#a96b59', '#e76300', '#b9ac70', '#717581', '#92dadd',
 ];
 
 // Adapted from the MIT-licensed Genome Artistry color schemes by Paul Stothard:
@@ -430,6 +430,7 @@ const colorblindPalette = [
 const prokseeThemeSpecs = {
   arctic: {
     label: 'Arctic',
+    description: 'Icy blues from pale sky to deep navy, with red accents on a cool blue gray background.',
     mode: 'light',
     background: '#f0f4f8',
     noHit: '#e4e8ec',
@@ -442,6 +443,7 @@ const prokseeThemeSpecs = {
   },
   aurora: {
     label: 'Aurora',
+    description: 'Emerald and mint greens with lavender and orange accents on a midnight blue background.',
     mode: 'dark',
     background: '#020810',
     noHit: '#161c23',
@@ -454,6 +456,7 @@ const prokseeThemeSpecs = {
   },
   bioluminescence: {
     label: 'Bioluminescence',
+    description: 'Glowing teal, turquoise, and pale mint with magenta accents on a deep navy background.',
     mode: 'dark',
     background: '#020c14',
     noHit: '#161f27',
@@ -466,6 +469,7 @@ const prokseeThemeSpecs = {
   },
   blueprint: {
     label: 'Blueprint',
+    description: 'Steel and sky blues fading to icy white, with orange accents on a dark navy background.',
     mode: 'dark',
     background: '#071724',
     noHit: '#1b2a36',
@@ -478,6 +482,7 @@ const prokseeThemeSpecs = {
   },
   botanical: {
     label: 'Botanical',
+    description: 'Leafy greens from pale sage to deep forest, with magenta accents on a greenish white background.',
     mode: 'light',
     background: '#f8faf5',
     noHit: '#eceee9',
@@ -490,6 +495,7 @@ const prokseeThemeSpecs = {
   },
   copper: {
     label: 'Copper',
+    description: 'Warm browns, copper, and peach with cyan accents on a nearly black brown background.',
     mode: 'dark',
     background: '#120a00',
     noHit: '#251e14',
@@ -502,6 +508,7 @@ const prokseeThemeSpecs = {
   },
   crystal: {
     label: 'Crystal',
+    description: 'Sapphire and sky blues brightening to white, with orange accents on a nearly black navy background.',
     mode: 'dark',
     background: '#010510',
     noHit: '#151923',
@@ -514,6 +521,7 @@ const prokseeThemeSpecs = {
   },
   daylight: {
     label: 'Daylight',
+    description: 'Powder blue through deep navy with burnt orange accents on a clean white background.',
     mode: 'light',
     background: '#ffffff',
     noHit: '#f2f2f2',
@@ -526,6 +534,7 @@ const prokseeThemeSpecs = {
   },
   deep_crimson: {
     label: 'Deep Crimson',
+    description: 'Rich burgundy, crimson, and bright pink with cyan accents on a nearly black burgundy background.',
     mode: 'dark',
     background: '#050002',
     noHit: '#191416',
@@ -538,6 +547,7 @@ const prokseeThemeSpecs = {
   },
   deep_ocean: {
     label: 'Deep Ocean',
+    description: 'Deep teal, vivid cyan, and icy blue with coral orange accents on a deep navy background.',
     mode: 'dark',
     background: '#020c14',
     noHit: '#161f27',
@@ -550,6 +560,7 @@ const prokseeThemeSpecs = {
   },
   forest: {
     label: 'Forest',
+    description: 'Deep woodland greens through pale mint, with magenta accents on a nearly black green background.',
     mode: 'dark',
     background: '#040a04',
     noHit: '#181e18',
@@ -562,6 +573,7 @@ const prokseeThemeSpecs = {
   },
   glacier: {
     label: 'Glacier',
+    description: 'Muted blue grays and deep teal with red accents on a pale blue gray background.',
     mode: 'light',
     background: '#edf3f6',
     noHit: '#e1e7ea',
@@ -574,6 +586,7 @@ const prokseeThemeSpecs = {
   },
   heatwave: {
     label: 'Heatwave',
+    description: 'Dark reds, fiery orange, golden yellow, and white with cyan accents on a nearly black red background.',
     mode: 'dark',
     background: '#050000',
     noHit: '#191414',
@@ -586,6 +599,7 @@ const prokseeThemeSpecs = {
   },
   infrared: {
     label: 'Infrared',
+    description: 'Deep purple, vivid magenta, and pale pink with lime green accents on a nearly black purple background.',
     mode: 'dark',
     background: '#08000c',
     noHit: '#1c141f',
@@ -598,6 +612,7 @@ const prokseeThemeSpecs = {
   },
   ink: {
     label: 'Ink',
+    description: 'Lavender grays and deep indigo with burnt orange accents on a white background.',
     mode: 'light',
     background: '#ffffff',
     noHit: '#f2f2f2',
@@ -610,6 +625,7 @@ const prokseeThemeSpecs = {
   },
   iron_oxide: {
     label: 'Iron Oxide',
+    description: 'Rust browns, burnt orange, amber, and pale gold with cyan accents on a nearly black brown background.',
     mode: 'dark',
     background: '#0e0800',
     noHit: '#211c14',
@@ -622,6 +638,7 @@ const prokseeThemeSpecs = {
   },
   lava_flow: {
     label: 'Lava Flow',
+    description: 'Dark reds, molten orange, and lemon yellow with cyan accents on a nearly black red background.',
     mode: 'dark',
     background: '#080000',
     noHit: '#1c1414',
@@ -634,6 +651,7 @@ const prokseeThemeSpecs = {
   },
   magma_ocean: {
     label: 'Magma Ocean',
+    description: 'Deep purple, crimson, orange, and bright yellow with cyan accents on a charcoal background.',
     mode: 'dark',
     background: '#0b0b0f',
     noHit: '#1f1f22',
@@ -646,6 +664,7 @@ const prokseeThemeSpecs = {
   },
   neon_cyber: {
     label: 'Neon Cyber',
+    description: 'Electric purple, cyan, neon green, and white with orange accents on a nearly black background.',
     mode: 'dark',
     background: '#020304',
     noHit: '#161718',
@@ -658,6 +677,7 @@ const prokseeThemeSpecs = {
   },
   obsidian: {
     label: 'Obsidian',
+    description: 'Muted slate violet, lavender gray, and silver with amber accents on a dark charcoal background.',
     mode: 'dark',
     background: '#08080a',
     noHit: '#1c1c1e',
@@ -670,6 +690,7 @@ const prokseeThemeSpecs = {
   },
   quantum: {
     label: 'Quantum',
+    description: 'Midnight and electric blues paired with amber and yellow, plus magenta accents on a nearly black navy background.',
     mode: 'dark',
     background: '#000510',
     noHit: '#141923',
@@ -682,6 +703,7 @@ const prokseeThemeSpecs = {
   },
   radiant_ocean: {
     label: 'Radiant Ocean',
+    description: 'Vivid reds and oranges paired with royal and deep blues, plus lime green accents on a midnight blue background.',
     mode: 'dark',
     background: '#03030f',
     noHit: '#171722',
@@ -694,6 +716,7 @@ const prokseeThemeSpecs = {
   },
   sepia: {
     label: 'Sepia',
+    description: 'Tan, warm brown, and dark chocolate with blue accents on a parchment background.',
     mode: 'light',
     background: '#f3eadb',
     noHit: '#e7ded0',
@@ -706,6 +729,7 @@ const prokseeThemeSpecs = {
   },
   solar_flare: {
     label: 'Solar Flare',
+    description: 'Deep browns, glowing orange, golden yellow, and white with cyan accents on a nearly black brown background.',
     mode: 'dark',
     background: '#060200',
     noHit: '#1a1614',
@@ -718,6 +742,7 @@ const prokseeThemeSpecs = {
   },
   supernova: {
     label: 'Supernova',
+    description: 'Deep violet, magenta, fiery red, orange, and white with cyan accents on a black background.',
     mode: 'dark',
     background: '#000000',
     noHit: '#141414',
@@ -743,7 +768,7 @@ const prokseeThemes = Object.entries(prokseeThemeSpecs)
     themes[id] = createTheme({
       id,
       name: scheme.label,
-      description: `${scheme.label} theme from the Proksee Theme set.`,
+      description: scheme.description,
       mode: scheme.mode,
       backgroundColor: scheme.background,
       panelColor: scheme.panel,
@@ -815,7 +840,7 @@ export const Themes = {
   colorblind: createTheme({
     id: 'colorblind',
     name: 'Colorblind',
-    description: 'A light map using the colorblind-friendly Okabe-Ito palette.',
+    description: 'Blue, amber, red, and purple with warm browns, cool grays, and pale cyan on white.',
     mode: 'light',
     backgroundColor: '#ffffff',
     panelColor: '#f7f7f7',
