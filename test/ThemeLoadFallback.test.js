@@ -50,6 +50,7 @@ describe('Theme load fallback', () => {
     ['array definition', theme => { theme.definition = []; }],
     ['invalid ID', theme => { theme.definition.id = ''; }],
     ['invalid native mode', theme => { theme.definition.mode = 'paper'; }],
+    ['invalid primary color', theme => { theme.definition.primaryColor = 'bad-color'; }],
     ['invalid applied mode', theme => { theme.appliedMode = 'paper'; }],
     ['null color section', theme => { theme.definition.ruler = null; }],
     ['invalid component color', theme => { theme.definition.ruler.color = 'bad-color'; }],

@@ -350,6 +350,18 @@ const normalizedLegendColors = (overrides = {}) => {
   return colors;
 };
 
+// Blend original primary RGB halfway toward black (light) or white (dark).
+// Always start from the source color, never a previously rendered shade.
+const primaryBackboneColor = (primaryColor, mode) => {
+  const color = parsedColor(primaryColor)?.rgb();
+  if (!color) return undefined;
+  const target = mode === 'dark' ? 255 : 0;
+  ['r', 'g', 'b'].forEach((channel) => {
+    color[channel] = Math.round((color[channel] + target) / 2);
+  });
+  return color.formatHex();
+};
+
 const createTheme = ({
   id,
   name,
@@ -359,22 +371,22 @@ const createTheme = ({
   panelColor,
   foregroundColor,
   mutedColor,
-  borderColor = foregroundColor,
-  backboneColor,
   backboneAlternateColor,
   palette,
   legendColors = {},
+  primaryColor = legendColors.cds ?? palette[0],
 }) => ({
   id,
   name,
   description,
   mode,
+  primaryColor,
   settings: {
     backgroundColor,
-    borderColor,
+    borderColor: null,
   },
   backbone: {
-    color: backboneColor,
+    color: primaryBackboneColor(primaryColor, mode),
     colorAlternate: backboneAlternateColor,
   },
   ruler: {color: foregroundColor},
@@ -438,7 +450,6 @@ const prokseeThemeSpecs = {
     primary: '#0d4080',
     panel: '#dce6f0',
     foreground: '#111111',
-    backbone: '#1a6fa8',
     colors: ['#c9e4f7', '#7ec8e3', '#3a9fc8', '#1a6fa8', '#0d4080', '#07245c', '#020f2e'],
   },
   aurora: {
@@ -451,7 +462,6 @@ const prokseeThemeSpecs = {
     primary: '#7ee8c4',
     panel: '#010608',
     foreground: '#ffffff',
-    backbone: '#c084fc',
     colors: ['#0d2e44', '#0d3347', '#005c4a', '#00875e', '#00c47e', '#7ee8c4', '#c084fc', '#f0e6ff'],
   },
   bioluminescence: {
@@ -464,7 +474,6 @@ const prokseeThemeSpecs = {
     primary: '#00bfa5',
     panel: '#010a10',
     foreground: '#ffffff',
-    backbone: '#39e8cc',
     colors: ['#013825', '#024d30', '#00876a', '#00bfa5', '#39e8cc', '#a0ffee', '#e8fff9'],
   },
   blueprint: {
@@ -477,7 +486,6 @@ const prokseeThemeSpecs = {
     primary: '#2185c5',
     panel: '#040e18',
     foreground: '#ffffff',
-    backbone: '#5ba8d9',
     colors: ['#1a4a6e', '#1e6699', '#2185c5', '#5ba8d9', '#9ed0f0', '#dff0fc'],
   },
   botanical: {
@@ -490,7 +498,6 @@ const prokseeThemeSpecs = {
     primary: '#2d7025',
     panel: '#edf3e4',
     foreground: '#111111',
-    backbone: '#48923a',
     colors: ['#d4e8be', '#a8d08a', '#72b357', '#48923a', '#2d7025', '#174f12', '#072e06'],
   },
   copper: {
@@ -503,7 +510,6 @@ const prokseeThemeSpecs = {
     primary: '#e8a96a',
     panel: '#0a0600',
     foreground: '#ffffff',
-    backbone: '#cd853f',
     colors: ['#4a2800', '#5c2e00', '#8b4513', '#b5651d', '#cd853f', '#e8a96a', '#ffd7a0'],
   },
   crystal: {
@@ -516,7 +522,6 @@ const prokseeThemeSpecs = {
     primary: '#55bbff',
     panel: '#010408',
     foreground: '#ffffff',
-    backbone: '#2288ee',
     colors: ['#0a1a55', '#1144aa', '#2288ee', '#55bbff', '#aaddff', '#ffffff'],
   },
   daylight: {
@@ -529,7 +534,6 @@ const prokseeThemeSpecs = {
     primary: '#1558a0',
     panel: '#f0f4f8',
     foreground: '#111111',
-    backbone: '#2b7bbf',
     colors: ['#ccdff0', '#99c2e3', '#5ca0d3', '#2b7bbf', '#1558a0', '#0b3a7a', '#041e52'],
   },
   deep_crimson: {
@@ -542,7 +546,6 @@ const prokseeThemeSpecs = {
     primary: '#ee1166',
     panel: '#08000a',
     foreground: '#ffffff',
-    backbone: '#bb0045',
     colors: ['#3d0018', '#2a0015', '#660030', '#bb0045', '#ee1166', '#ff88bb'],
   },
   deep_ocean: {
@@ -555,7 +558,6 @@ const prokseeThemeSpecs = {
     primary: '#67e8f9',
     panel: '#010810',
     foreground: '#ffffff',
-    backbone: '#06b6d4',
     colors: ['#0c3550', '#0d4f6e', '#0e7490', '#06b6d4', '#67e8f9', '#bfefff', '#f0faff'],
   },
   forest: {
@@ -568,7 +570,6 @@ const prokseeThemeSpecs = {
     primary: '#85d485',
     panel: '#020602',
     foreground: '#ffffff',
-    backbone: '#52b052',
     colors: ['#122a12', '#1a3d1a', '#2d6a2d', '#3a8c3a', '#52b052', '#85d485', '#c8f0c8'],
   },
   glacier: {
@@ -581,7 +582,6 @@ const prokseeThemeSpecs = {
     primary: '#145c7a',
     panel: '#d8e8f0',
     foreground: '#111111',
-    backbone: '#2a7fa0',
     colors: ['#c8dce8', '#9dc4d8', '#5da0bd', '#2a7fa0', '#145c7a', '#063d54', '#001e2c'],
   },
   heatwave: {
@@ -594,7 +594,6 @@ const prokseeThemeSpecs = {
     primary: '#ffcc00',
     panel: '#080000',
     foreground: '#ffffff',
-    backbone: '#ff6600',
     colors: ['#3d0a00', '#440000', '#880000', '#cc3300', '#ff6600', '#ffcc00', '#ffffff'],
   },
   infrared: {
@@ -607,7 +606,6 @@ const prokseeThemeSpecs = {
     primary: '#cc00aa',
     panel: '#050008',
     foreground: '#ffffff',
-    backbone: '#ff4dc4',
     colors: ['#3d0050', '#6b0070', '#9b0090', '#cc00aa', '#ff4dc4', '#ffccf0'],
   },
   ink: {
@@ -620,7 +618,6 @@ const prokseeThemeSpecs = {
     primary: '#2a2a6e',
     panel: '#f4f4f8',
     foreground: '#111111',
-    backbone: '#484888',
     colors: ['#d8d8e8', '#a8a8cc', '#7070aa', '#484888', '#2a2a6e', '#141450', '#050520'],
   },
   iron_oxide: {
@@ -633,7 +630,6 @@ const prokseeThemeSpecs = {
     primary: '#f5a623',
     panel: '#080500',
     foreground: '#ffffff',
-    backbone: '#e87020',
     colors: ['#442200', '#5c2800', '#8b3a00', '#c45200', '#e87020', '#f5a623', '#fde68a'],
   },
   lava_flow: {
@@ -646,7 +642,6 @@ const prokseeThemeSpecs = {
     primary: '#ff8c00',
     panel: '#050000',
     foreground: '#ffffff',
-    backbone: '#ff4500',
     colors: ['#3d0800', '#5c0a00', '#991400', '#cc2200', '#ff4500', '#ff8c00', '#fff176'],
   },
   magma_ocean: {
@@ -659,7 +654,6 @@ const prokseeThemeSpecs = {
     primary: '#e05c2a',
     panel: '#080810',
     foreground: '#ffffff',
-    backbone: '#f39c12',
     colors: ['#2e1050', '#4a1070', '#7b2d8b', '#c0392b', '#e05c2a', '#f39c12', '#f9f871'],
   },
   neon_cyber: {
@@ -672,7 +666,6 @@ const prokseeThemeSpecs = {
     primary: '#39ff14',
     panel: '#010203',
     foreground: '#ffffff',
-    backbone: '#00e5ff',
     colors: ['#1a0050', '#4a0080', '#7b00d4', '#00e5ff', '#39ff14', '#ffffff'],
   },
   obsidian: {
@@ -685,7 +678,6 @@ const prokseeThemeSpecs = {
     primary: '#b0b0cc',
     panel: '#050507',
     foreground: '#ffffff',
-    backbone: '#8080a8',
     colors: ['#222236', '#2a2a3d', '#3d3d5c', '#5c5c80', '#8080a8', '#b0b0cc', '#e8e8f0'],
   },
   quantum: {
@@ -698,7 +690,6 @@ const prokseeThemeSpecs = {
     primary: '#00aaff',
     panel: '#000408',
     foreground: '#ffffff',
-    backbone: '#0044cc',
     colors: ['#002055', '#001166', '#0044cc', '#00aaff', '#ffaa00', '#ffdd44'],
   },
   radiant_ocean: {
@@ -711,7 +702,6 @@ const prokseeThemeSpecs = {
     primary: '#ff7700',
     panel: '#02020c',
     foreground: '#ffffff',
-    backbone: '#0044cc',
     colors: ['#bb1100', '#ff3300', '#ff7700', '#0044cc', '#0011aa'],
   },
   sepia: {
@@ -724,7 +714,6 @@ const prokseeThemeSpecs = {
     primary: '#5c2e0a',
     panel: '#e8dbc8',
     foreground: '#111111',
-    backbone: '#7a4820',
     colors: ['#d4c4a8', '#b8956a', '#96683a', '#7a4820', '#5c2e0a', '#3d1a00', '#1a0800'],
   },
   solar_flare: {
@@ -737,7 +726,6 @@ const prokseeThemeSpecs = {
     primary: '#f5b800',
     panel: '#030100',
     foreground: '#ffffff',
-    backbone: '#e07800',
     colors: ['#3a1400', '#4a1a00', '#7a2e00', '#b05000', '#e07800', '#f5b800', '#fff176', '#ffffff'],
   },
   supernova: {
@@ -750,7 +738,6 @@ const prokseeThemeSpecs = {
     primary: '#ff3300',
     panel: '#050505',
     foreground: '#ffffff',
-    backbone: '#aa0066',
     colors: ['#200066', '#330088', '#aa0066', '#ff3300', '#ff9900', '#ffffff'],
   },
 };
@@ -774,8 +761,7 @@ const prokseeThemes = Object.entries(prokseeThemeSpecs)
       panelColor: scheme.panel,
       foregroundColor: scheme.foreground,
       mutedColor: scheme.noHit,
-      borderColor: scheme.backbone,
-      backboneColor: scheme.backbone,
+      primaryColor: scheme.primary,
       backboneAlternateColor: scheme.noHit,
       palette,
       legendColors: {cds: scheme.primary},
@@ -799,7 +785,6 @@ export const Themes = {
     panelColor: '#ffffff',
     foregroundColor: '#000000',
     mutedColor: '#808080',
-    backboneColor: '#808080',
     backboneAlternateColor: '#c8c8c8',
     palette: classicPalette,
     legendColors: {
@@ -820,7 +805,6 @@ export const Themes = {
     panelColor: '#ffffff',
     foregroundColor: '#172033',
     mutedColor: '#94a3b8',
-    backboneColor: '#64748b',
     backboneAlternateColor: '#cbd5e1',
     palette: modernPalette,
   }),
@@ -833,7 +817,6 @@ export const Themes = {
     panelColor: '#1f2937',
     foregroundColor: '#f3f4f6',
     mutedColor: '#6b7280',
-    backboneColor: '#9ca3af',
     backboneAlternateColor: '#4b5563',
     palette: vibrantPalette,
   }),
@@ -846,7 +829,6 @@ export const Themes = {
     panelColor: '#f7f7f7',
     foregroundColor: '#000000',
     mutedColor: '#777777',
-    backboneColor: '#666666',
     backboneAlternateColor: '#bbbbbb',
     palette: colorblindPalette,
   }),
@@ -934,6 +916,9 @@ const colorForThemeMode = (value, mode, backgrounds, targetContrast = 3) => {
  * declared mode, preserves its source colors. Legacy center-line settings are
  * omitted from returned definitions; the input is not mutated. Themes without
  * mode metadata fall back to inference from their background color.
+ * Backbone colors matching the primary blend are rederived from `primaryColor`;
+ * explicit different colors retain normal contrast adaptation. Null or omitted
+ * border colors retain automatic coloring from each element's fill.
  *
  * @param {Object} theme - Theme definition to adapt.
  * @param {'default'|'light'|'dark'} [mode='default'] - Requested mode.
@@ -950,6 +935,9 @@ export const themeForMode = (theme, mode = 'default') => {
     throw new ThemeDataError(`Unknown theme mode '${mode}'. Available modes: ${themeModes.join(', ')}.`);
   }
   theme = withoutCenterLine(theme);
+  if (theme.primaryColor !== undefined && !parsedColor(theme.primaryColor)) {
+    throw new ThemeDataError('Theme primaryColor must be a valid color.');
+  }
   const sourceMode = defaultThemeMode(theme);
   if (mode === 'default' || sourceMode === mode) {
     return theme;
@@ -967,7 +955,13 @@ export const themeForMode = (theme, mode = 'default') => {
   const backboneSource = theme.backbone?.color
     ?? theme.settings?.borderColor
     ?? modeColors.muted;
-  const borderSource = theme.settings?.borderColor ?? backboneSource;
+  const sourceBlend = primaryBackboneColor(theme.primaryColor, sourceMode);
+  // Copied presets may override the concrete backbone color.
+  const backboneColor = (
+    sourceBlend && colorKey(backboneSource) === colorKey(sourceBlend)
+      ? primaryBackboneColor(theme.primaryColor, mode)
+      : categoricalColor(backboneSource)
+  );
   const dividers = {
     ...(theme.dividers || {}),
     color: modeColors.muted,
@@ -1000,11 +994,11 @@ export const themeForMode = (theme, mode = 'default') => {
     settings: {
       ...(theme.settings || {}),
       backgroundColor: modeColors.background,
-      borderColor: theme.settings?.borderColor === null ? null : categoricalColor(borderSource),
+      borderColor: theme.settings?.borderColor == null ? null : categoricalColor(theme.settings.borderColor),
     },
     backbone: {
       ...(theme.backbone || {}),
-      color: categoricalColor(backboneSource),
+      color: backboneColor,
       colorAlternate: modeColors.muted,
     },
     ruler: {...(theme.ruler || {}), color: modeColors.foreground},
@@ -1587,6 +1581,9 @@ export class ThemeManager {
         throw new ThemeDataError(`Theme ${path} must be a valid color${nullable ? ' or null' : ''}.`);
       }
     };
+    if (definition.primaryColor !== undefined) {
+      validateColor(definition.primaryColor, 'primaryColor');
+    }
     const sections = {
       ...componentColorKeys,
       dividers: ['color'],
@@ -2050,6 +2047,10 @@ export class ThemeManager {
     const mode = defaultThemeMode(theme) || 'light';
     const base = themeForMode(Themes.classic, mode);
     const sections = Object.fromEntries(themeSectionNames.map((section) => [section, base[section]]));
+    const primaryBlend = primaryBackboneColor(theme.primaryColor, mode);
+    if (primaryBlend) {
+      sections.backbone = {...sections.backbone, color: primaryBlend};
+    }
     return {...mergeThemeValues(sections, theme), mode};
   }
 

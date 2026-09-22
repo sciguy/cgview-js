@@ -3,12 +3,13 @@
   "name": "Ocean",
   "description": "Cool backgrounds with teal, blue, and amber feature colors.",
   "mode": "light",
+  "primaryColor": "#005f73",
   "settings": {
     "backgroundColor": "#eef8ff",
-    "borderColor": "#003049"
+    "borderColor": null
   },
   "backbone": {
-    "color": "#4f6d7a",
+    "color": "#00303a",
     "colorAlternate": "#a8c5d1"
   },
   "ruler": {

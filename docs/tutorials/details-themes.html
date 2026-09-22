@@ -150,13 +150,26 @@ are also independent of themes. All center-line settings, including color, belon
 to the viewer: applying a theme or changing appearance leaves them unchanged,
 and editing them does not customize the map's theme.
 
-**Automatic borders:** set `cgv.settings.update({showBorder: true, borderColor: null})`
-to derive borders from feature legend colors and the map background. Undefined
-also selects automatic coloring; saved maps use `null`. The blend preserves fill
-opacity and updates as legend or background colors change. In a theme definition,
-use `settings.borderColor: null` to retain automatic coloring across appearance
-modes. An omitted theme border color still inherits the preset default. Explicit
-border colors continue to use one shared color.
+**Backbone:** built-in presets blend their original primary color 50% toward
+black in light mode and 50% toward white in dark mode, preserving the backbone's
+opacity. The primary source is stored as `primaryColor`, so switching modes or
+reloading a saved map does not accumulate color changes. Alternate contig colors
+retain their own settings.
+
+In a custom theme, optional `primaryColor` supplies an omitted `backbone.color`.
+On mode changes, backbone colors matching the primary blend are rederived from
+that source. Explicit different colors use the usual contrast adjustment.
+Map color edits continue to take precedence as overrides.
+Definitions without `primaryColor` retain their existing color behavior.
+
+**Automatic borders:** built-in presets set `settings.borderColor` to `null`.
+Each feature or backbone border derives its color from the element's fill,
+blending 50% toward black on light backgrounds or white on dark backgrounds.
+The blend preserves fill opacity and updates as fill or background colors change.
+Null, undefined, and omitted border colors in custom themes also use automatic
+coloring across appearance modes; saved maps use `null`. Explicit border colors
+continue to use one shared color. Enable borders with `settings.showBorder` or
+`backbone.showBorder`.
 
 **Annotation inheritance:** when `cgv.annotation.color` is undefined, applying a
 theme leaves it undefined. Outside labels and their connector lines continue to
@@ -307,12 +320,13 @@ the JSON so it can be copied directly into a file.
   "name": "Ocean",
   "description": "Cool backgrounds with teal, blue, and amber feature colors.",
   "mode": "light",
+  "primaryColor": "#005f73",
   "settings": {
     "backgroundColor": "#eef8ff",
-    "borderColor": "#003049"
+    "borderColor": null
   },
   "backbone": {
-    "color": "#4f6d7a",
+    "color": "#00303a",
     "colorAlternate": "#a8c5d1"
   },
   "ruler": {
@@ -376,6 +390,7 @@ Field | Format | Meaning
 `name` | String | Display name for a theme selector. If omitted, an identified theme uses its ID as the name.
 `description` | String | Optional explanatory text for applications displaying theme information; it does not change rendering.
 `mode` | `"light"` or `"dark"` | Appearance in which the definition's colors were chosen. If omitted, CGView infers it from the background, falling back to light when no background is given.
+`primaryColor` | Color string | Optional original primary used to derive the backbone shade. An explicit different backbone color takes precedence. Built-in presets use their named CDS color or first palette color.
 
 A definition supplies one set of colors. CGView derives the other appearance
 when requested. The selected mode passed to `apply()` or `setMode()` can also be
@@ -386,6 +401,8 @@ previously selected dark mode.
 All color sections are optional. In a partial definition, omitted fields inherit
 Classic's colors adapted to the definition's appearance. Nested objects are merged,
 so a partial `legendItems.colors` object also inherits Classic's other named colors.
+When supplied, `primaryColor` provides the omitted backbone color. An omitted
+border color defaults to `null` for automatic coloring from each element's fill.
 Arrays such as `palette` and `colorOrder` replace their defaults as whole arrays.
 The complete example above supplies all color fields and uses exactly the named
 colors and arrays shown.

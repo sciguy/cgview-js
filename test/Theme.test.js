@@ -782,7 +782,6 @@ describe('ThemePlugin', () => {
   });
 
   test('fills omitted custom theme sections from Classic', () => {
-    const originalBackbone = cgv.backbone.color.rgbaString;
     const item = cgv.legend.addItems({name: 'CDS', swatchColor: '#000000'})[0];
 
     cgv.theme.apply({
@@ -790,7 +789,7 @@ describe('ThemePlugin', () => {
     }, {draw: false});
 
     expect(item.swatchColor.rgbaString).toBe(rgba('#abcdef'));
-    expect(cgv.backbone.color.rgbaString).toBe(originalBackbone);
+    expect(cgv.backbone.color.rgbaString).toBe(rgba(Themes.classic.backbone.color));
   });
 
   test('materializes partial presets independently of existing custom colors', () => {

@@ -318,12 +318,13 @@ describe('Theme lifecycle', () => {
     expect(cgv.theme.customized).toBe(false);
   });
 
-  test('partial color fields are filled even when all sections are present', () => {
+  test('partial backbone colors use the primary even when all sections are present', () => {
     cgv.theme.apply({...Themes.modern, backbone: {}}, {draw: false});
-    expect(cgv.backbone.color.rgbaString).toBe(rgba(Themes.classic.backbone.color));
+    expect(cgv.backbone.color.rgbaString).toBe(rgba(Themes.modern.backbone.color));
+    expect(cgv.backbone.colorAlternate.rgbaString).toBe(rgba(Themes.classic.backbone.colorAlternate));
     cgv.theme.setMode('dark', {draw: false});
     cgv.theme.setMode('light', {draw: false});
-    expect(cgv.backbone.color.rgbaString).toBe(rgba(Themes.classic.backbone.color));
+    expect(cgv.backbone.color.rgbaString).toBe(rgba(Themes.modern.backbone.color));
   });
 
   test('mirrored divider colors round trip without inventing customizations', () => {

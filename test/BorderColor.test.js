@@ -78,12 +78,10 @@ describe('Automatic border colors', () => {
     expect(borderFor(features[0])).toBe('rgba(228,178,148,0.4)');
   });
 
-  test('keeps automatic borders in a custom theme across modes and reload', () => {
-    const definition = {
-      ...Themes.classic,
-      settings: {...Themes.classic.settings, borderColor: null},
-    };
+  test.each([{}, {borderColor: undefined}, {borderColor: null}])('keeps automatic theme borders across modes and reload: %j', settings => {
+    const definition = {mode: 'light', settings};
     expect(themeForMode(definition, 'dark').settings.borderColor).toBeNull();
+    cgv.settings.borderColor = '#123456';
     cgv.theme.apply(definition, {draw: false});
     expect(cgv.settings.borderColor).toBeUndefined();
     cgv.theme.setMode('dark', {draw: false});
@@ -101,7 +99,11 @@ describe('Automatic border colors', () => {
   });
 
   test.each([undefined, null])('retains an automatic %s override through theme modes and reload', borderColor => {
-    cgv.theme.apply('modern', {draw: false, mode: 'light'});
+    const definition = {
+      ...Themes.modern,
+      settings: {...Themes.modern.settings, borderColor: '#273d54'},
+    };
+    cgv.theme.apply(definition, {draw: false, mode: 'light'});
     cgv.settings.update({borderColor});
     cgv.theme.setMode('dark', {draw: false});
     expect(cgv.settings.borderColor).toBeUndefined();
@@ -115,8 +117,11 @@ describe('Automatic border colors', () => {
     loaded.theme.setMode('light', {draw: false});
     expect(loaded.settings.borderColor).toBeUndefined();
     expect(loaded.theme.customized).toBe(true);
-    loaded.theme.apply('modern', {draw: false});
+    loaded.theme.apply(definition, {draw: false});
     expect(loaded.settings.borderColor).toBeInstanceOf(Color);
+    loaded.theme.apply('modern', {draw: false});
+    expect(loaded.settings.borderColor).toBeUndefined();
+    expect(loaded.theme.customized).toBe(false);
   });
 
   test.each(['invertMapColors', 'invertAllColors'])('%s preserves automatic mode', method => {

@@ -8,7 +8,7 @@ const withOpacity = (value, opacity) => {
   return color.rgbaString;
 };
 const fields = [
-  ['settings', 'backgroundColor'], ['settings', 'borderColor'],
+  ['settings', 'backgroundColor'],
   ['backbone', 'color'], ['backbone', 'colorAlternate'], ['ruler', 'color'],
   ['dividers.track', 'color'], ['dividers.slot', 'color'],
   ['annotation', 'color'], ['legend', 'backgroundColor'], ['legend', 'defaultFontColor'],
@@ -66,6 +66,26 @@ describe('Theme RGB and map opacity', () => {
     const loaded = new Viewer('#loaded-map');
     loaded.io.loadJSON(savedMap(cgv));
     expect(recordFor(loaded, path)[key].rgbaString).toBe(expected);
+    expect(loaded.theme.customized).toBe(false);
+  });
+
+  test.each([0, 0.35])('explicit theme borders retain opacity %s through modes and JSON changes', opacity => {
+    cgv.settings.update({borderColor: withOpacity('#a12765', opacity)});
+    cgv.theme.apply({mode: 'light', settings: {borderColor: '#273d54'}}, {draw: false});
+    const expected = withOpacity('#273d54', opacity);
+    expect(cgv.settings.borderColor.rgbaString).toBe(expected);
+    expect(cgv.theme.customized).toBe(false);
+    cgv.settings.borderColor.opacity = 0.7;
+    expect(cgv.theme.customized).toBe(false);
+    cgv.settings.borderColor.opacity = opacity;
+
+    const loaded = new Viewer('#loaded-map');
+    loaded.io.loadJSON(savedMap(cgv));
+    expect(loaded.settings.borderColor.rgbaString).toBe(expected);
+    loaded.theme.setMode('dark', {draw: false});
+    expect(loaded.settings.borderColor.opacity).toBe(opacity);
+    loaded.theme.setMode('light', {draw: false});
+    expect(loaded.settings.borderColor.rgbaString).toBe(expected);
     expect(loaded.theme.customized).toBe(false);
   });
 
