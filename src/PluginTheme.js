@@ -1000,7 +1000,7 @@ export const themeForMode = (theme, mode = 'default') => {
     settings: {
       ...(theme.settings || {}),
       backgroundColor: modeColors.background,
-      borderColor: categoricalColor(borderSource),
+      borderColor: theme.settings?.borderColor === null ? null : categoricalColor(borderSource),
     },
     backbone: {
       ...(theme.backbone || {}),
@@ -1603,7 +1603,8 @@ export class ThemeManager {
       }
       keys.forEach((key) => {
         if (section[key] !== undefined) {
-          const nullable = path === 'annotation' || (path === 'legendItems' && key === 'fontColor');
+          const nullable = path === 'annotation' || (path === 'legendItems' && key === 'fontColor')
+            || (path === 'settings' && key === 'borderColor');
           validateColor(section[key], `${path}.${key}`, nullable);
         }
       });
@@ -1920,7 +1921,8 @@ export class ThemeManager {
           ? (hasOwn(values, 'color') ? values : undefined) : values[key];
         if (source !== undefined) {
           const nullable = (record === this.viewer.annotation && key === 'color')
-            || (path[0] === 'legendItems' && key === 'fontColor');
+            || (path[0] === 'legendItems' && key === 'fontColor')
+            || (path[0] === 'settings' && key === 'borderColor');
           this._stateFor(record).overrides[key] = this._validatedColorSource(source, {nullable});
         }
       });

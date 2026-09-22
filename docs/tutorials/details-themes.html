@@ -124,7 +124,7 @@ Paths are relative to the theme object, as shown in the
 Theme field | Element and effect
 --- | ---
 `settings.backgroundColor` | **Map background:** background behind the map.
-`settings.borderColor` | **Element borders:** feature and backbone outlines when borders are enabled.
+`settings.borderColor` | **Element borders:** feature and backbone outlines when borders are enabled. Use `null` for automatic borders: each element's fill is blended 50% toward black on light backgrounds or white on dark backgrounds, preserving opacity.
 `backbone.color` | **Backbone:** main backbone color and one of the alternating contig colors.
 `backbone.colorAlternate` | **Alternate backbone:** the other color used when alternating between contigs. Explicit contig colors take precedence.
 `ruler.color` | **Ruler:** tick marks and base-pair labels.
@@ -149,6 +149,14 @@ are independent color settings. Sequence `color`, `baseColors`, and display mode
 are also independent of themes. All center-line settings, including color, belong
 to the viewer: applying a theme or changing appearance leaves them unchanged,
 and editing them does not customize the map's theme.
+
+**Automatic borders:** set `cgv.settings.update({showBorder: true, borderColor: null})`
+to derive borders from feature legend colors and the map background. Undefined
+also selects automatic coloring; saved maps use `null`. The blend preserves fill
+opacity and updates as legend or background colors change. In a theme definition,
+use `settings.borderColor: null` to retain automatic coloring across appearance
+modes. An omitted theme border color still inherits the preset default. Explicit
+border colors continue to use one shared color.
 
 **Annotation inheritance:** when `cgv.annotation.color` is undefined, applying a
 theme leaves it undefined. Outside labels and their connector lines continue to
