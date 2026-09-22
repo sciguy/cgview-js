@@ -2845,7 +2845,7 @@ See <a href="../docs.html#s.adding-records">adding records</a> for details.</p>
 
 
         <div class="tag-source">
-            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1451">line 1451</a>
+            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1471">line 1471</a>
         </div>
 
     </div>
@@ -3701,7 +3701,7 @@ See <a href="../docs.html#s.reading-records">reading records</a> for details.</p
 
 
         <div class="tag-source">
-            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1319">line 1319</a>
+            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1339">line 1339</a>
         </div>
 
     </div>
@@ -3924,7 +3924,7 @@ See <a href="../docs.html#s.reading-records">reading records</a> for details.</p
 
 
         <div class="tag-source">
-            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1365">line 1365</a>
+            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1385">line 1385</a>
         </div>
 
     </div>
@@ -4041,7 +4041,7 @@ reduce the number of features and other components are drawn.</p>
 
 
         <div class="tag-source">
-            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1379">line 1379</a>
+            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1399">line 1399</a>
         </div>
 
     </div>
@@ -4368,7 +4368,7 @@ See <a href="../docs.html#s.reading-records">reading records</a> for details.</p
 
 
         <div class="tag-source">
-            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1800">line 1800</a>
+            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1820">line 1820</a>
         </div>
 
     </div>
@@ -4440,7 +4440,7 @@ Detaches the active theme before changing colors.</p>
 
 
         <div class="tag-source">
-            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1847">line 1847</a>
+            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1867">line 1867</a>
         </div>
 
     </div>
@@ -4624,7 +4624,7 @@ Removes the active theme. Inverting again restores colors but leaves the map unt
 
 
         <div class="tag-source">
-            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1822">line 1822</a>
+            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1842">line 1842</a>
         </div>
 
     </div>
@@ -4680,6 +4680,212 @@ and detaches the active theme before changing colors.</p>
 
 
 
+
+
+
+</dd>
+
+
+
+<dt>
+    <div class="nameContainer">
+        <h4 class="name" id="moveBookmark">
+
+            moveBookmark<span class="signature">(oldIndex, newIndex)</span><span class="return-arrow" aria-hidden="true">➜</span><span class="type-signature returnType">{void}</span>
+        </h4>
+
+
+        <div class="tag-source">
+            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1327">line 1327</a>
+        </div>
+
+    </div>
+
+
+</dt>
+<dd>
+
+
+    <div class="description">
+        <p>Move a bookmark from one index to another in the bookmarks array.
+Emits bookmarks-moved with {oldIndex, newIndex} and marks the map data as changed.</p>
+    </div>
+
+
+
+
+
+
+
+
+
+<table class="params">
+    <thead>
+	<tr>
+
+		<th>Name</th>
+
+
+		<th>Type</th>
+
+
+
+		<th class="last">Description</th>
+	</tr>
+	</thead>
+
+	<tbody>
+
+
+        <tr>
+
+                <td class="name"><code>oldIndex</code></td>
+
+
+            <td class="type">
+
+
+<span class="param-type">Number</span>
+
+
+
+            </td>
+
+
+
+            <td class="description last">
+
+                <p>Index of the bookmark to move (0-based).</p></td>
+        </tr>
+
+
+
+        <tr>
+
+                <td class="name"><code>newIndex</code></td>
+
+
+            <td class="type">
+
+
+<span class="param-type">Number</span>
+
+
+
+            </td>
+
+
+
+            <td class="description last">
+
+                <p>New index for the bookmark (0-based).</p></td>
+        </tr>
+
+
+	</tbody>
+</table>
+
+
+
+<dl class="details">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</dl>
+
+
+
+
+
+
+
+
+
+    <h5>Throws:</h5>
+
+
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>If either index is not an integer within the bookmarks array.</p>
+        </div>
+    </dt>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+
+<span class="param-type">RangeError</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+</dl>
+
+
+
+
+
+    <h5>Returns:</h5>
+
+
+
+<table class="params">
+    <thead>
+    <tr>
+
+        <th>Type</th>
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+    <tbody>
+
+        <tr>
+
+            <td class="type">
+
+                        void
+
+
+            </td>
+            <td class="description last"></td>
+        </tr>
+
+    </tbody>
+</table>
+
+
+
+
+
+        <h5>Example</h5>
+
+
+
+    <pre class="language-javascript"><code><p>// Move the first bookmark to the third position (with at least three bookmarks).
+cgv.moveBookmark(0, 2);</p></code></pre>
 
 
 
@@ -4835,7 +5041,7 @@ and detaches the active theme before changing colors.</p>
 
 
         <div class="tag-source">
-            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1616">line 1616</a>
+            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1636">line 1636</a>
         </div>
 
     </div>
@@ -5008,7 +5214,7 @@ would be 500 bp.</p>
 
 
         <div class="tag-source">
-            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1634">line 1634</a>
+            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1654">line 1654</a>
         </div>
 
     </div>
@@ -5181,7 +5387,7 @@ would be 500 bp.</p>
 
 
         <div class="tag-source">
-            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1529">line 1529</a>
+            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1549">line 1549</a>
         </div>
 
     </div>
@@ -5693,7 +5899,7 @@ the viewer will center the image on that bp with the current zoom level.</p>
 
 
         <div class="tag-source">
-            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1865">line 1865</a>
+            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1885">line 1885</a>
         </div>
 
     </div>
@@ -5764,7 +5970,7 @@ the viewer will center the image on that bp with the current zoom level.</p>
 
 
         <div class="tag-source">
-            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1858">line 1858</a>
+            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1878">line 1878</a>
         </div>
 
     </div>
@@ -5991,7 +6197,7 @@ See <a href="../docs.html#s.reading-records">reading records</a> for details.</p
 
 
         <div class="tag-source">
-            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1784">line 1784</a>
+            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1804">line 1804</a>
         </div>
 
     </div>
@@ -6700,7 +6906,7 @@ See <a href="../docs.html#s.removing-records">removing records</a> for details.<
 
 
         <div class="tag-source">
-            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1777">line 1777</a>
+            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1797">line 1797</a>
         </div>
 
     </div>
@@ -7280,7 +7486,7 @@ See <a href="../docs.html#s.removing-records">removing records</a> for details.<
 
 
         <div class="tag-source">
-            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1507">line 1507</a>
+            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1527">line 1527</a>
         </div>
 
     </div>
@@ -7659,7 +7865,7 @@ See <a href="../docs.html#s.reading-records">reading records</a> for details.</p
 
 
         <div class="tag-source">
-            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1872">line 1872</a>
+            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1892">line 1892</a>
         </div>
 
     </div>
@@ -8667,7 +8873,7 @@ See <a href="../docs.html#s.updating-records">updating records</a> for details.<
 
 
         <div class="tag-source">
-            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1759">line 1759</a>
+            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1779">line 1779</a>
         </div>
 
     </div>
@@ -8818,7 +9024,7 @@ See <a href="../docs.html#s.updating-records">updating records</a> for details.<
 
 
         <div class="tag-source">
-            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1769">line 1769</a>
+            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1789">line 1789</a>
         </div>
 
     </div>
@@ -8969,7 +9175,7 @@ See <a href="../docs.html#s.updating-records">updating records</a> for details.<
 
 
         <div class="tag-source">
-            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1702">line 1702</a>
+            <a href="Viewer.js.html">Viewer.js</a>, <a href="Viewer.js.html#line1722">line 1722</a>
         </div>
 
     </div>
