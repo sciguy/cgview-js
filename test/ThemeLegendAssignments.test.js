@@ -38,7 +38,7 @@ describe('Theme legend assignment cleanup', () => {
   test.each(['rename', 'removal'])('shared normalized names survive until the last %s', (operation) => {
     const [first, second] = cgv.legend.addItems([
       {name: 'Novel_item'},
-      {name: 'NOVEL-item-2'},
+      {name: 'NOVEL-item'},
     ]);
     const source = assignments(cgv)['novel item'];
     const color = second.swatchColor.rgbaString;
@@ -56,7 +56,7 @@ describe('Theme legend assignment cleanup', () => {
     expect(second.swatchColor.rgbaString).toBe(color);
 
     if (operation === 'rename') {
-      second.update({name: 'Changed'});
+      second.update({name: ' Changed '});
       expect(second.swatchColor.rgbaString).toBe(first.swatchColor.rgbaString);
       expect(Object.keys(assignments(cgv))).toEqual(['changed']);
     } else {
@@ -64,6 +64,52 @@ describe('Theme legend assignment cleanup', () => {
       expect(assignments(cgv)).toBeUndefined();
     }
     expect(cgv.theme.customized).toBe(false);
+  });
+
+  test('numbered categories retain separate automatic colors through modes, reloads, and removal', () => {
+    const items = cgv.legend.addItems([{name: 'Novel'}, {name: 'Novel'}, {name: 'Novel-2'}]);
+    expect(items.map(item => item.name)).toEqual(['Novel', 'Novel-2', 'Novel-2-2']);
+    const colors = items.map(item => item.swatchColor.rgbaString);
+    const sources = assignments(cgv);
+    expect(new Set(colors).size).toBe(3);
+    expect(Object.keys(sources).sort()).toEqual(['novel', 'novel 2', 'novel 2 2']);
+
+    cgv.theme.setMode('dark', {draw: false});
+    expect(new Set(items.map(item => item.swatchColor.rgbaString)).size).toBe(3);
+    const loaded = new Viewer('#loaded-map');
+    loaded.io.loadJSON(savedMap(cgv));
+    expect(assignments(loaded)).toEqual(sources);
+    expect(loaded.theme.customized).toBe(false);
+    loaded.theme.setMode('light', {draw: false});
+    expect(loaded.legend.items().map(item => item.swatchColor.rgbaString)).toEqual(colors);
+
+    loaded.legend.removeItems(loaded.legend.items('Novel-2'));
+    expect(assignments(loaded)).toEqual({novel: sources.novel, 'novel 2 2': sources['novel 2 2']});
+    expect(loaded.legend.items().map(item => item.swatchColor.rgbaString)).toEqual([colors[0], colors[2]]);
+    expect(loaded.theme.customized).toBe(false);
+  });
+
+  test('loading an older shared CDS color preserves it until a theme is reapplied', () => {
+    cgv.theme.apply('classic', {draw: false});
+    cgv.legend.addItems([{name: 'CDS'}, {name: 'CDS-2'}]);
+    const saved = savedMap(cgv);
+    const [cds, secondCds] = saved.cgview.legend.items;
+    secondCds.swatchColor = cds.swatchColor;
+    delete saved.cgview.theme.legendAssignments;
+
+    const loaded = new Viewer('#loaded-map');
+    loaded.io.loadJSON(saved);
+    expect(loaded.legend.items().map(item => item.swatchColor.rgbaString))
+      .toEqual([cds.swatchColor, cds.swatchColor]);
+    loaded.theme.setMode('dark', {draw: false});
+    loaded.theme.setMode('light', {draw: false});
+    expect(loaded.legend.items().map(item => item.swatchColor.rgbaString))
+      .toEqual([cds.swatchColor, cds.swatchColor]);
+
+    loaded.theme.apply('classic', {draw: false});
+    expect(loaded.legend.items('CDS-2').swatchColor.rgbaString)
+      .not.toBe(loaded.legend.items('CDS').swatchColor.rgbaString);
+    expect(loaded.theme.customized).toBe(false);
   });
 
   test.each(['rename', 'removal'])('%s releases colors without recoloring surviving categories', (operation) => {
@@ -144,7 +190,7 @@ describe('Theme legend assignment cleanup', () => {
     expect(sources.beta.authoredMode).toBe('dark');
     const saved = savedMap(cgv);
     saved.cgview.theme.legendAssignments = {
-      'ALPHA-2': sources.alpha,
+      ' ALPHA ': sources.alpha,
       beta: sources.beta,
       'Retired_category-2': {color: '#abcdef', authoredMode: 'light'},
     };

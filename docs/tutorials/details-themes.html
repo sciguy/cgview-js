@@ -418,8 +418,11 @@ example uses opaque hex values because opacity is preserved from the map.
    example gives CDS, tRNA, rRNA, GC content, and the two GC skew categories
    explicit colors. `other` and `unknown` intentionally share a muted gray.
 2. **Names are normalized for matching.** Matching ignores case, surrounding and
-   repeated whitespace, underscore/hyphen separators, and duplicate suffixes such
-   as `-2`. Thus `CDS-2` matches `cds`, and `Repeat_region` matches `repeat region`.
+   repeated whitespace, and underscore/hyphen separators. `Repeat_region` matches
+   `repeat region`. Numeric suffixes remain significant: `CDS` matches `cds`,
+   while `CDS-2` matches `cds 2` and receives its own named or automatic color.
+   To give both items the same color, explicitly set both `CDS` and `CDS-2` in
+   `legendItems.colors` to that color.
    A final `+` or `-` remains significant, keeping `gc skew+` and `gc skew-` distinct.
 3. **Ordered names prefer palette positions.** With this example, `repeat region`,
    `regulatory`, `rep origin`, and `orf` prefer the first four palette colors,

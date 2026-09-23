@@ -20,7 +20,7 @@ describe('Applying themes with authored color sources', () => {
 
   test('restores overrides and assignments before resolving colors in the requested mode', () => {
     const definition = {id: 'test', mode: 'light', legendItems: {
-      colors: {cds: '#3366cc'}, palette: ['#227733'], colorOrder: [],
+      colors: {cds: '#3366cc', 'cds-2': '#3366cc'}, palette: ['#227733'], colorOrder: [],
     }};
     const overrides = {
       backbone: {color: {color: '#aa3366', authoredMode: 'light'}},

@@ -312,17 +312,17 @@ const expandLegendPalette = (palette, count, backgrounds = []) => {
 
 /**
  * Normalize a legend name for theme matching. Matching ignores case,
- * whitespace, underscores, hyphens used as separators, and duplicate suffixes
- * such as "CDS-2". A trailing plus or minus sign is retained for GC skew.
+ * surrounding and repeated whitespace, underscores, and hyphens used as
+ * separators. Numeric suffixes remain significant, keeping "CDS" and "CDS-2"
+ * distinct. A trailing plus or minus sign is retained for GC skew.
  *
  * @param {*} name - Legend name to normalize.
  * @returns {String} Normalized legend name.
  * @example
- * normalizeLegendName(' Repeat_region-2 '); // 'repeat region'
+ * normalizeLegendName(' Repeat_region-2 '); // 'repeat region 2'
  */
 export const normalizeLegendName = (name) => {
   let normalized = `${name ?? ''}`.trim().toLowerCase();
-  normalized = normalized.replace(/-\d+$/, '');
 
   const direction = normalized.match(/[+-]$/)?.[0] || '';
   if (direction) {
@@ -339,7 +339,7 @@ export const normalizeLegendName = (name) => {
 
 // Override identity follows CGArray legend lookup: full names are preserved,
 // but comparisons are case-insensitive. Unlike semantic theme matching, this
-// deliberately does not collapse duplicate suffixes such as "-2".
+// deliberately preserves whitespace and separators.
 const legendItemNameKey = (name) => `${name ?? ''}`.toLowerCase();
 
 const normalizedLegendColors = (overrides = {}) => {
@@ -1124,10 +1124,10 @@ const sameThemeValue = (first, second) => {
  * or restored with map JSON.
  *
  * Semantic legend names are matched case-insensitively after normalizing
- * separators and duplicate suffixes, so a `cds` theme entry also matches names
- * such as `CDS-2`. Map-specific overrides instead use the full
- * case-insensitive item name, allowing `CDS` and `CDS-2` to diverge while
- * treating `CDS` and `cds` as the same item identity.
+ * whitespace and separators. Numeric suffixes remain significant, so `CDS`
+ * and `CDS-2` receive separate named or automatic colors. Map-specific overrides
+ * use the full case-insensitive item name, preserving whitespace and separators
+ * while treating `CDS` and `cds` as the same item identity.
  * `legendItems.colors` supplies authoritative named colors,
  * `legendItems.colorOrder` reserves stable palette positions, and
  * `legendItems.palette` supplies seed colors. Seed colors are assigned without

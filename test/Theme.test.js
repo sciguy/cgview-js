@@ -423,9 +423,12 @@ describe('ThemePlugin', () => {
 
   test.each([
     ['CDS', 'cds'],
-    [' cds-2 ', 'cds'],
+    [' cds-2 ', 'cds 2'],
+    ['CDS-12', 'cds 12'],
+    ['CDS-2-2', 'cds 2 2'],
     ['Repeat_region', 'repeat region'],
     ['repeat-region', 'repeat region'],
+    ['Repeat_region-2', 'repeat region 2'],
     ['GC Skew +', 'gc skew+'],
     ['GC Skew-', 'gc skew-'],
   ])('normalizes the legend name %s', (name, normalized) => {
@@ -455,6 +458,7 @@ describe('ThemePlugin', () => {
       legendItems: {
         colors: {
           cds: '#123456',
+          'CDS-2': '#234567',
           'repeat-region': '#654321',
         },
         palette,
@@ -474,7 +478,7 @@ describe('ThemePlugin', () => {
     expect(caption.backgroundColor.rgbaString).toBe(rgba('#aaaaaa'));
     expect(caption.fontColor.rgbaString).toBe(rgba('#bbbbbb'));
     expect(cds.swatchColor.rgbaString).toBe(rgba('#123456'));
-    expect(duplicateCds.swatchColor.rgbaString).toBe(rgba('#123456'));
+    expect(duplicateCds.swatchColor.rgbaString).toBe(rgba('#234567'));
     expect(repeat.swatchColor.rgbaString).toBe(rgba('#654321'));
     expect(unmatched.swatchColor.rgbaString).toBe(rgba(palette[0]));
     expect(cds.usingDefaultFontColor).toBe(true);
@@ -523,7 +527,7 @@ describe('ThemePlugin', () => {
   test('uses a stable fallback palette for equivalent unmatched names', () => {
     const [first, second] = cgv.legend.addItems([
       {name: 'Novel_item'},
-      {name: 'Novel-item-2'},
+      {name: 'Novel-item'},
     ]);
 
     cgv.theme.apply({
@@ -714,7 +718,7 @@ describe('ThemePlugin', () => {
     expect(cgv.theme.customized).toBe(false);
   });
 
-  test('keeps case-insensitive full-name overrides separate from semantic matching', () => {
+  test('keeps full-name overrides independent for numbered legend items', () => {
     cgv.theme.apply('classic', {draw: false});
     const [cds, secondCds] = cgv.legend.addItems([
       {name: 'CDS'},
@@ -723,7 +727,7 @@ describe('ThemePlugin', () => {
 
     expect(cds.swatchColor.rgbaString).toBe(rgba(Themes.classic.legendItems.colors.cds));
     expect(secondCds.swatchColor.rgbaString)
-      .toBe(rgba(Themes.classic.legendItems.colors.cds));
+      .not.toBe(cds.swatchColor.rgbaString);
 
     cds.update({swatchColor: '#ff8800'});
     secondCds.update({swatchColor: '#663399'});
