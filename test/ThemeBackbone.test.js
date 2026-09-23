@@ -9,7 +9,7 @@ describe('Primary-derived theme backbone with automatic borders', () => {
   test.each([
     ['classic', '#000099', '#00004d', '#8080cc'],
     ['modern', '#4e79a7', '#273d54', '#a7bcd3'],
-    ['vibrant', '#4cc9f0', '#266578', '#a6e4f8'],
+    ['vibrant', '#0088ff', '#004480', '#80c4ff'],
     ['colorblind', '#3f90da', '#20486d', '#9fc8ed'],
     ['arctic', '#0d4080', '#072040', '#86a0c0'],
     ['aurora', '#7ee8c4', '#3f7462', '#bff4e2'],
