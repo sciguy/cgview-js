@@ -1362,6 +1362,11 @@ export class ThemeManager {
    * @param {'default'|'light'|'dark'} [options.mode] - Appearance mode; defaults
    *   to the selected mode, or default when no theme is active. Default uses the
    *   theme's declared or inferred mode.
+   * @param {Object} [options.overrides] - Authored color sources in the format
+   *   returned by toJSON(). Captions use destination indices and legend swatches
+   *   use full, lowercase names. Replaces existing overrides.
+   * @param {Object} [options.legendAssignments] - Automatic color sources keyed
+   *   by normalized legend name, as returned by toJSON(). Unmatched names are ignored.
    * @returns {Object} Applied theme definition.
    * @example
    * cgv.theme.apply({
@@ -1375,17 +1380,25 @@ export class ThemeManager {
    *   }
    * });
    */
-  apply(themeOrId, {draw = true, mode = this._currentMode || 'default'} = {}) {
+  apply(themeOrId, {draw = true, mode = this._currentMode || 'default', overrides, legendAssignments = {}} = {}) {
     const requestedTheme = this._resolveTheme(themeOrId);
+    this._validateThemeDefinition(requestedTheme);
     const definition = this._materializeThemeDefinition(requestedTheme);
     const theme = themeForMode(definition, mode);
+    // Validate every supplied source before replacing the active design.
+    const restoredOverrides = this._validatedOverrides(overrides);
+    const restoredAssignments = this._validatedLegendAssignments(legendAssignments);
 
     this._currentDefinition = definition;
     this._currentTheme = theme;
     this._currentId = typeof themeOrId === 'string' ? themeOrId : definition.id;
     this._currentMode = mode;
     this._colorState = new Map();
-    this._legendAssignments = new Map();
+    restoredOverrides.forEach(({record, key, source}) => {
+      this._stateFor(record).overrides[key] = source;
+    });
+    this._legendAssignments = restoredAssignments;
+    this._pruneLegendAssignments();
     this._resetLegendColorState();
     this.viewer.batchUpdates(() => {
       this._withInternalUpdates(() => {
@@ -1894,9 +1907,16 @@ export class ThemeManager {
   }
 
   _deserializeOverrides(overrides = {}) {
+    this._validatedOverrides(overrides).forEach(({record, key, source}) => {
+      this._stateFor(record).overrides[key] = source;
+    });
+  }
+
+  _validatedOverrides(overrides = {}) {
     if (!overrides || typeof overrides !== 'object' || Array.isArray(overrides)) {
       throw new ThemeDataError('Theme overrides must be an object.');
     }
+    const restored = [];
     this._colorEntries().forEach(({record, path, keys}) => {
       const values = path.reduce((object, key) => {
         if (object === undefined) {
@@ -1920,10 +1940,11 @@ export class ThemeManager {
           const nullable = (record === this.viewer.annotation && key === 'color')
             || (path[0] === 'legendItems' && key === 'fontColor')
             || (path[0] === 'settings' && key === 'borderColor');
-          this._stateFor(record).overrides[key] = this._validatedColorSource(source, {nullable});
+          restored.push({record, key, source: this._validatedColorSource(source, {nullable})});
         }
       });
     });
+    return restored;
   }
 
   _withInternalUpdates(callback) {
@@ -2349,11 +2370,8 @@ export class ThemeManager {
 
   _loadLegendAssignments(assignments) {
     if (assignments !== undefined) {
-      if (!assignments || typeof assignments !== 'object' || Array.isArray(assignments)) {
-        throw new ThemeDataError('Theme legendAssignments must be an object.');
-      }
-      Object.entries(assignments).forEach(([name, source]) => {
-        this._legendAssignments.set(normalizeLegendName(name), this._validatedColorSource(source));
+      this._validatedLegendAssignments(assignments).forEach((source, name) => {
+        this._legendAssignments.set(name, source);
       });
       return;
     }
@@ -2369,6 +2387,15 @@ export class ThemeManager {
         });
       }
     });
+  }
+
+  _validatedLegendAssignments(assignments) {
+    if (!assignments || typeof assignments !== 'object' || Array.isArray(assignments)) {
+      throw new ThemeDataError('Theme legendAssignments must be an object.');
+    }
+    return new Map(Object.entries(assignments).map(([name, source]) => [
+      normalizeLegendName(name), this._validatedColorSource(source),
+    ]));
   }
 
   _rememberLegendAssignment(name, color) {
