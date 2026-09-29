@@ -263,8 +263,9 @@ hr.map-select-separator {
   text-decoration: underline;
 }
 #theme-definition {
-  background-color: #f8f8f8;
-  border: 1px solid #ccc;
+  background-color: var(--docs-code-bg);
+  color: var(--docs-code-text);
+  border: 1px solid var(--docs-border);
   border-radius: 3px;
   margin-top: 5px;
   max-height: 150px;
