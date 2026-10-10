@@ -393,6 +393,7 @@ class Ruler extends CGObject {
     // Draw Minor ticks
     for (const bp of this.minorTicks) {
       if (bp > this.sequence.length) { break; }
+      if (this.layout.segmentedMap && bp < 1) { continue; }
       this.canvas.radiantLine(layer, bp, centerOffset, tickLength / 2, this.tickWidth, this.color.rgbaString, this.lineCap);
     }
   }

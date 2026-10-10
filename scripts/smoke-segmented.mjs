@@ -1,0 +1,456 @@
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {createServer} from 'node:http';
+import {mkdir, readFile, realpath, writeFile} from 'node:fs/promises';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {chromium} from '@playwright/test';
+import {rollup} from 'rollup';
+import json from '@rollup/plugin-json';
+
+// Usage: cgview-run node scripts/smoke-segmented.mjs [baseline-ref] [published-docs-directory]
+// Build with cgview-run yarn gh-pages first.
+// Checks real pixels, pointer interaction, navigation, SVG and scaled PNG output.
+// Baseline source and all artifacts stay under the ignored .agents directory.
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const artifacts = path.join(root, '.agents/segmented-smoke');
+const baseline = path.join(artifacts, 'baseline');
+const ref = process.argv[2] || 'v1.9';
+await mkdir(baseline, {recursive: true});
+const files = execFileSync('git', ['ls-tree', '-r', '--name-only', ref, 'src', 'package.json'], {cwd: root, encoding: 'utf8'}).trim().split('\n');
+for (const file of files) {
+  await mkdir(path.dirname(path.join(baseline, file)), {recursive: true});
+  let contents = execFileSync('git', ['show', `${ref}:${file}`], {cwd: root});
+  if (file === 'package.json') {
+    // Avoid a Jest package-name collision with this ignored reference fixture.
+    contents = JSON.stringify({...JSON.parse(contents), name: 'cgview-segmented-reference'});
+  }
+  await writeFile(path.join(baseline, file), contents);
+}
+const build = await rollup({input: path.join(baseline, 'src/index.js'), plugins: [json()], external: ['d3'],
+  onwarn: warning => { if (warning.code !== 'CIRCULAR_DEPENDENCY') { throw new Error(warning.message); } }});
+const generated = await build.generate({format: 'iife', name: 'BaselineCGView', globals: {d3: 'd3'}});
+await build.close();
+
+const docs = await realpath(process.argv[3] || path.join(root, 'docs'));
+const mime = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json'};
+const server = createServer(async (request, response) => {
+  try {
+    const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
+    if (pathname === '/empty') {
+      response.setHeader('Content-Type', 'text/html');
+      response.end('<!doctype html><html><head><link rel="icon" href="data:,"></head><body style="margin:0"><div id="map"></div><div id="baseline"></div></body></html>');
+      return;
+    }
+    const file = path.resolve(docs, `.${pathname}`);
+    if (!file.startsWith(`${docs}${path.sep}`)) { response.writeHead(403).end(); return; }
+    response.setHeader('Content-Type', mime[path.extname(file)] || 'application/octet-stream');
+    response.end(await readFile(file));
+  } catch { response.writeHead(404).end(); }
+});
+await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+const origin = `http://127.0.0.1:${server.address().port}`;
+let browser;
+const results = {baseline: ref, baselineCommit: execFileSync('git', ['rev-parse', ref], {cwd: root, encoding: 'utf8'}).trim(),
+  pixelComparisons: [], exports: {}};
+try {
+  browser = await chromium.launch({headless: true});
+  const page = await browser.newPage({viewport: {width: 1000, height: 900}});
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(`${origin}/empty`);
+  await page.addScriptTag({url: `${origin}/scripts/d3.min.js`});
+  await page.addScriptTag({url: `${origin}/dist/cgview.standalone.min.js`});
+  await page.addScriptTag({content: generated.output[0].code});
+  await page.evaluate(() => {
+    const sequence = {contigs: [{name: 'Chromosome', length: 18000}, {name: 'Replicon', length: 10000}, {name: 'Plasmid', length: 6000}]};
+    const features = [];
+    for (let start = 300; start < 33500; start += 1200) {
+      features.push({start, stop: start + 650, strand: features.length % 2 ? 1 : -1, name: `Gene ${features.length + 1}`, source: 'genes', legend: 'Genes'});
+    }
+    features.push({start: 17700, stop: 18500, name: 'Across contig boundary', source: 'genes', legend: 'Boundary feature'});
+    features.push({start: 33400, stop: 150, name: 'Across origin', source: 'genes', legend: 'Boundary feature'});
+    window.fixture = {
+      sequence, features,
+      legend: {items: [{name: 'Genes', swatchColor: '#246d82', decoration: 'arrow'},
+        {name: 'Boundary feature', swatchColor: '#c05637', decoration: 'arrow'},
+        {name: 'Positive', swatchColor: '#65854f'}, {name: 'Negative', swatchColor: '#a7658e'}]},
+      plots: [{source: 'scores', positions: Array.from({length: 170}, (_, i) => i * 200 + 1),
+        scores: Array.from({length: 170}, (_, i) => Math.sin(i / 5)), baseline: 0, axisMin: -1, axisMax: 1,
+        legendPositive: 'Positive', legendNegative: 'Negative'}],
+      tracks: [{name: 'Genes', dataType: 'feature', dataMethod: 'source', dataKeys: 'genes', separateFeaturesBy: 'strand'},
+        {name: 'Signal', position: 'inside', dataType: 'plot', dataMethod: 'source', dataKeys: 'scores'}],
+      annotation: {labelMethod: 'classic', labelPosition: 'outside'},
+      captions: [{name: 'Segmented circular map\n34,000 biological bases', position: 'middle-center'}],
+    };
+    window.cgv = new CGView.Viewer('#map', {width: 900, height: 800});
+    window.original = new BaselineCGView.Viewer('#baseline', {width: 900, height: 800});
+    cgv.io.loadJSON({cgview: {version: '1.9.0', ...fixture}});
+    original.io.loadJSON({cgview: {version: '1.9.0', ...fixture}});
+  });
+  await page.waitForFunction(() => cgv.layout._slotTimeoutID === undefined && original.layout._slotTimeoutID === undefined);
+  assert.equal(await page.evaluate(() => cgv.tracks().length), 2);
+  assert.ok(await page.evaluate(() => cgv.features().length > 25 && cgv.plots().length === 1));
+  assert.ok(await page.evaluate(() => cgv.slots().every(slot => Number.isFinite(slot.centerOffset) && slot.thickness > 0)));
+
+  for (const format of ['circular', 'linear']) {
+    for (const [zoom, gap] of [[1, undefined], [1, 0], [5, undefined], [5, 0]]) {
+      const comparison = await page.evaluate(async ({format, gap, zoom}) => {
+        cgv.format = format;
+        original.format = format;
+        if (gap !== undefined) { cgv.sequence.update({contigGap: gap}); }
+        await Promise.all([cgv, original].map(viewer => new Promise(resolve => {
+          viewer.zoomTo(zoom === 1 ? 0 : 12500, zoom, {duration: 0, callback: resolve});
+        })));
+        cgv.layout.drawExport();
+        original.layout.drawExport();
+        cgv.refreshCanvasLayer();
+        original.refreshCanvasLayer();
+        const differences = {};
+        for (const layer of ['background', 'map', 'labels', 'foreground', 'canvas']) {
+          const a = cgv.canvas.context(layer).getImageData(0, 0, 900, 800).data;
+          const b = original.canvas.context(layer).getImageData(0, 0, 900, 800).data;
+          differences[layer] = a.reduce((count, value, index) => count + Number(value !== b[index]), 0);
+        }
+        return {format, zoom, gap: gap ?? 'omitted', differences};
+      }, {format, gap, zoom});
+      assert.equal(Object.values(comparison.differences).reduce((a, b) => a + b, 0), 0, JSON.stringify(comparison));
+      results.pixelComparisons.push(comparison);
+    }
+  }
+
+  await page.evaluate(() => new Promise(resolve => {
+    cgv.format = 'circular';
+    cgv.zoomTo(0, 1, {duration: 0, callback: resolve});
+  }));
+  results.gaps = await page.evaluate(() => {
+    cgv.format = 'circular';
+    cgv.sequence.update({contigGap: 1 / 6});
+    cgv.layout.drawExport();
+    cgv.refreshCanvasLayer();
+    window.gapSamples = () => {
+      const points = [];
+      for (const segment of cgv.layout.circularMap.segments) {
+        for (const fraction of [0.25, 0.5, 0.75]) {
+          const angle = segment.stopAngle + cgv.layout.circularMap.gap * fraction;
+          for (let radius = cgv.layout.centerInsideOffset + 3; radius < cgv.layout.centerOutsideOffset - 3; radius += 3) {
+            points.push(cgv.layout.delegate.pointForAngle(angle, radius));
+          }
+        }
+      }
+      return points;
+    };
+    const ctx = cgv.canvas.context('map');
+    const painted = gapSamples().filter(({x, y}) => ctx.getImageData(Math.round(x), Math.round(y), 1, 1).data[3] > 0).length;
+    const plotSlot = cgv.tracks('Signal').slots(1);
+    const sample = cgv.canvas.pointForBp(2501, plotSlot.centerOffset + plotSlot.thickness * 0.1);
+    const plotAlpha = ctx.getImageData(Math.round(sample.x), Math.round(sample.y), 1, 1).data[3];
+    const angle = cgv.layout.circularMap.segments[0].stopAngle + cgv.layout.circularMap.gap / 2;
+    window.gapAngle = angle;
+    const point = cgv.layout.delegate.pointForAngle(angle);
+    cgv.on('mousemove.smoke', event => { window.pointer = {inGap: event.inGap, bp: event.bp, elementType: event.elementType}; });
+    return {painted, plotAlpha, sampleCount: gapSamples().length, point, biologicalLength: cgv.sequence.length,
+      tracks: cgv.tracks().map(track => ({name: track.name, type: track.type, plot: Boolean(track.plot),
+        slots: track.slots().map(slot => ({radius: slot.centerOffset, thickness: slot.thickness, plot: Boolean(slot.hasPlot)}))}))};
+  });
+  assert.equal(results.gaps.painted, 0, 'no map-layer pixels in gap interiors');
+  assert.ok(results.gaps.plotAlpha > 0, 'plot data is painted on its sequence span');
+  assert.ok(results.gaps.sampleCount > 100);
+  assert.equal(results.gaps.biologicalLength, 34000);
+  await page.locator('#map').screenshot({path: path.join(artifacts, 'segmented.png')});
+  await page.mouse.move(results.gaps.point.x, results.gaps.point.y);
+  assert.equal((await page.evaluate(() => pointer)).inGap, true);
+  assert.equal((await page.evaluate(() => pointer)).bp, undefined);
+  await page.mouse.wheel(0, -180);
+  await page.waitForTimeout(300);
+  const anchor = await page.evaluate(() => cgv.layout.delegate.pointForAngle(gapAngle));
+  assert.ok(Math.hypot(anchor.x - results.gaps.point.x, anchor.y - results.gaps.point.y) < 1, 'wheel anchor remains in gap');
+  // Use integer viewport coordinates so Chromium's mouse rounding does not
+  // introduce an extra pixel of motion into the drag assertion.
+  const dragStart = {x: Math.round(anchor.x), y: Math.round(anchor.y)};
+  await page.mouse.move(dragStart.x, dragStart.y);
+  await page.mouse.down();
+  await page.mouse.move(dragStart.x + 30, dragStart.y + 20, {steps: 4});
+  await page.mouse.up();
+  const moved = await page.evaluate(() => cgv.layout.delegate.pointForAngle(gapAngle));
+  assert.ok(Math.hypot(moved.x - anchor.x - 30, moved.y - anchor.y - 20) < 1,
+    `drag pans smoothly through gaps: ${JSON.stringify({anchor, moved})}`);
+  await page.evaluate(() => new Promise(resolve => cgv.moveTo(17700, 18300, {duration: 0, callback: resolve})));
+  const centered = await page.evaluate(() => {
+    cgv.layout.drawExport();
+    return {finite: [...cgv.scale.x.domain(), ...cgv.scale.y.domain()].every(Number.isFinite),
+      bp: cgv.canvas.bpForCanvasCenter({gap: 'none'})};
+  });
+  assert.equal(centered.finite, true);
+  assert.equal(centered.bp, undefined, 'range spanning a gap is centered in display space');
+  await page.locator('#map').screenshot({path: path.join(artifacts, 'boundary-zoom.png')});
+  await page.evaluate(() => new Promise(resolve => {
+    cgv.on('zoom-end.smoke', resolve);
+    cgv.reset(0);
+  }));
+  await page.waitForTimeout(100);
+
+  async function checkExports(prefix, target, contigLines = false) {
+    const svg = await page.evaluate(() => { cgv.annotation.visible = false; return cgv.io.getSVG(); });
+    assert.ok(svg.startsWith('<svg') || svg.includes('<svg'));
+    assert.ok(!/NaN|Infinity/.test(svg));
+    await writeFile(path.join(artifacts, `${prefix}.svg`), svg);
+    target.svg = await page.evaluate(async ({svg, contigLines}) => {
+      const image = new Image();
+      const url = URL.createObjectURL(new Blob([svg], {type: 'image/svg+xml'}));
+      image.src = url;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = 900; canvas.height = 800;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(image, 0, 0);
+      URL.revokeObjectURL(url);
+      return {painted: gapSamples().filter(({x, y}) => {
+        const rgba = ctx.getImageData(Math.round(x), Math.round(y), 1, 1).data;
+        return rgba[0] < 250 || rgba[1] < 250 || rgba[2] < 250;
+      }).length, lines: contigLines ? paintedContigLineSamples(ctx) : undefined};
+    }, {svg, contigLines});
+    assert.equal(target.svg.painted, 0, 'SVG leaves the same empty gaps');
+    if (contigLines) { assert.equal(target.svg.lines, target.sampleCount, 'SVG retains every boundary line'); }
+    const png = await page.evaluate(contigLines => new Promise(resolve => {
+      const download = cgv.io.download;
+      cgv.io.download = async blob => {
+        cgv.io.download = download;
+        const bitmap = await createImageBitmap(blob);
+        const canvas = document.createElement('canvas');
+        canvas.width = bitmap.width; canvas.height = bitmap.height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(bitmap, 0, 0);
+        const painted = gapSamples().filter(({x, y}) => {
+          const rgba = ctx.getImageData(Math.round(x * 2), Math.round(y * 2), 1, 1).data;
+          return rgba[0] < 250 || rgba[1] < 250 || rgba[2] < 250;
+        }).length;
+        const reader = new FileReader();
+        const lines = contigLines ? paintedContigLineSamples(ctx, 2) : undefined;
+        reader.onload = () => resolve({width: bitmap.width, height: bitmap.height, painted, lines, data: reader.result.split(',')[1]});
+        reader.readAsDataURL(blob);
+      };
+      cgv.io.downloadImage(1800, 1600);
+    }), contigLines);
+    assert.equal(png.painted, 0, 'scaled PNG leaves the same empty gaps');
+    if (contigLines) { assert.equal(png.lines, target.sampleCount, 'scaled PNG retains every boundary line'); }
+    await writeFile(path.join(artifacts, `${prefix}-2x.png`), Buffer.from(png.data, 'base64'));
+    target.png = {width: png.width, height: png.height, painted: png.painted, lines: png.lines};
+  }
+  await checkExports('segmented', results.exports);
+  results.exports.adaptiveLabels = await page.evaluate(() => {
+    cgv.annotation.update({visible: true, labelMethod: 'adaptive', labelDensity: 0.5});
+    const svg = cgv.io.getSVG();
+    return {finite: !/NaN|Infinity/.test(svg), hasFeatureLabel: svg.includes('Across origin')};
+  });
+  assert.equal(results.exports.adaptiveLabels.finite, true);
+  assert.equal(results.exports.adaptiveLabels.hasFeatureLabel, true);
+  assert.deepEqual(errors, []);
+  // Exercise the same biological fixture and shared ratio in the linear layout.
+  await page.evaluate(() => {
+    cgv.io.loadJSON({cgview: {version: '1.9.0', ...fixture,
+      sequence: {...fixture.sequence, contigGap: 0.4}, settings: {format: 'linear'},
+      captions: [], annotation: {visible: false}}});
+  });
+  await page.waitForFunction(() => cgv.layout._slotTimeoutID === undefined);
+  await page.evaluate(() => new Promise(resolve => cgv.zoomTo(0, 1, {duration: 0, callback: resolve})));
+  results.linear = await page.evaluate(() => {
+    window.gapSamples = () => {
+      const map = cgv.layout.segmentedMap;
+      const points = [];
+      for (const segment of map.segments.slice(0, -1)) {
+        for (const fraction of [0.25, 0.5, 0.75]) {
+          const position = segment.stopPosition + map.gapSize * fraction;
+          for (let offset = cgv.layout.centerInsideOffset + 3; offset < cgv.layout.centerOutsideOffset - 3; offset += 3) {
+            points.push(cgv.layout.delegate.pointForDisplayPosition(position, offset));
+          }
+        }
+      }
+      return points;
+    };
+    const painted = {};
+    for (const renderer of ['contour', 'legacy']) {
+      cgv.settings.update({plotRenderer: renderer});
+      cgv.layout.drawExport();
+      const ctx = cgv.canvas.context('map');
+      painted[renderer] = gapSamples().filter(({x, y}) => ctx.getImageData(Math.round(x), Math.round(y), 1, 1).data[3] > 0).length;
+    }
+    cgv.settings.update({plotRenderer: 'contour'});
+    cgv.layout.drawExport();
+    cgv.refreshCanvasLayer();
+    window.gapPosition = cgv.layout.segmentedMap.segments[0].stopPosition + cgv.layout.segmentedMap.gapSize / 2;
+    const plotSlot = cgv.tracks('Signal').slots(1);
+    const sample = cgv.canvas.pointForBp(2501, plotSlot.centerOffset + plotSlot.thickness * 0.1);
+    const plotAlpha = cgv.canvas.context('map').getImageData(Math.round(sample.x), Math.round(sample.y), 1, 1).data[3];
+    return {painted, plotAlpha, sampleCount: gapSamples().length, biologicalLength: cgv.sequence.length,
+      ratio: cgv.sequence.contigGap, fraction: cgv.layout.segmentedMap.gapFraction,
+      bpEquivalent: cgv.layout.segmentedMap.gapBp, point: cgv.layout.delegate.pointForDisplayPosition(gapPosition)};
+  });
+  assert.deepEqual(results.linear.painted, {contour: 0, legacy: 0});
+  assert.ok(results.linear.plotAlpha > 0);
+  assert.ok(results.linear.sampleCount > 50);
+  assert.equal(results.linear.biologicalLength, 34000);
+  assert.equal(results.linear.ratio, 0.4);
+  assert.equal(results.linear.fraction, 0.2);
+  assert.equal(results.linear.bpEquivalent, 4250);
+  await page.locator('#map').screenshot({path: path.join(artifacts, 'segmented-linear.png')});
+  await page.mouse.move(results.linear.point.x, results.linear.point.y);
+  assert.equal((await page.evaluate(() => pointer)).inGap, true);
+  assert.equal((await page.evaluate(() => pointer)).bp, undefined);
+  await page.mouse.wheel(0, -180);
+  await page.waitForTimeout(300);
+  const linearAnchor = await page.evaluate(() => cgv.layout.delegate.pointForDisplayPosition(gapPosition));
+  assert.ok(Math.hypot(linearAnchor.x - results.linear.point.x, linearAnchor.y - results.linear.point.y) < 1);
+  await page.mouse.move(Math.round(linearAnchor.x), Math.round(linearAnchor.y));
+  await page.mouse.down();
+  await page.mouse.move(Math.round(linearAnchor.x) + 30, Math.round(linearAnchor.y) + 20, {steps: 4});
+  await page.mouse.up();
+  const linearMoved = await page.evaluate(() => cgv.layout.delegate.pointForDisplayPosition(gapPosition));
+  assert.ok(Math.hypot(linearMoved.x - linearAnchor.x - 30, linearMoved.y - linearAnchor.y - 20) < 1);
+  await page.evaluate(() => new Promise(resolve => cgv.moveTo(17700, 18300, {duration: 0, callback: resolve})));
+  assert.equal(await page.evaluate(() => cgv.canvas.bpForCanvasCenter({gap: 'none'})), undefined);
+  await page.locator('#map').screenshot({path: path.join(artifacts, 'linear-boundary-zoom.png')});
+  await page.evaluate(() => new Promise(resolve => cgv.zoomTo(0, 1, {duration: 0, callback: resolve})));
+  results.linear.exports = {};
+  await checkExports('segmented-linear', results.linear.exports);
+  assert.deepEqual(errors, []);
+
+  await page.evaluate(() => {
+    // Sample three points along every boundary, including the two outer linear ends.
+    window.contigLineSamples = () => cgv.layout.segmentedMap.segments.flatMap(segment =>
+      [segment.start - 0.5, segment.stop + 0.5].flatMap(bp => [0.22, 0.5, 0.78].map(fraction =>
+        cgv.canvas.pointForBp(bp, cgv.layout.centerInsideOffset + fraction *
+          (cgv.layout.centerOutsideOffset - cgv.layout.centerInsideOffset), segment))));
+    window.paintedContigLineSamples = (ctx, scale = 1) => contigLineSamples().filter(point => {
+      const x = Math.max(0, Math.min(ctx.canvas.width - 1, Math.round(point.x * scale)));
+      const y = Math.max(0, Math.min(ctx.canvas.height - 1, Math.round(point.y * scale)));
+      const pixels = ctx.getImageData(x - 2, y - 2, 5, 5).data;
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i] > 80 && pixels[i] > pixels[i + 1] * 1.3 &&
+            pixels[i + 2] > pixels[i + 1] * 1.1 && pixels[i + 1] < 180 && pixels[i + 3] > 25) { return true; }
+      }
+      return false;
+    }).length;
+  });
+  results.contigLines = {};
+  for (const format of ['circular', 'linear']) {
+    await page.evaluate(format => new Promise(resolve => {
+      cgv.settings.update({format, showContigLines: false, showTrackLabels: false});
+      cgv.ruler.visible = false;
+      cgv.dividers.track.update({color: '#e11387'});
+      cgv.sequence.update({contigGap: 0.4});
+      cgv.zoomTo(0, 1, {duration: 0, callback: resolve});
+    }), format);
+    const off = await page.evaluate(() => {
+      cgv.layout.drawExport();
+      return paintedContigLineSamples(cgv.canvas.context('foreground'));
+    });
+    assert.equal(off, 0, 'boundary lines are absent while disabled');
+    await page.evaluate(() => cgv.settings.update({showContigLines: true}));
+    await page.waitForFunction(() => !cgv.layout.fullDrawInProgress);
+    const target = await page.evaluate(() => ({sampleCount: contigLineSamples().length,
+      painted: paintedContigLineSamples(cgv.canvas.context('foreground'))}));
+    assert.equal(target.sampleCount, 18);
+    assert.equal(target.painted, target.sampleCount, 'all boundary lines survive full slot rendering');
+    // Gap sampling remains layout-specific, as it was for the earlier export checks.
+    await page.evaluate(() => {
+      window.gapSamples = () => {
+        const mapping = cgv.layout.segmentedMap;
+        const geometry = mapping.geometry || mapping;
+        return geometry.segments.slice(0, geometry.gapCount).map(segment => {
+          const position = segment.stopPosition + geometry.gapSize / 2;
+          return cgv.layout.delegate.pointForDisplayPosition(cgv.format === 'circular' ?
+            mapping.origin + position * 2 * Math.PI : position);
+        });
+      };
+    });
+    await checkExports(`contig-lines-${format}`, target, true);
+    await page.locator('#map').screenshot({path: path.join(artifacts, `contig-lines-${format}.png`)});
+    results.contigLines[format] = target;
+  }
+
+  await page.route('https://stats.stothardresearch.ca/**', route => route.fulfill({status: 204}));
+  await page.goto(`${origin}/examples/example-contigs.html`);
+  await page.waitForFunction(() => window.cgv?.contigs().length > 1 && cgv.sequence.contigGap === 0.1);
+  await page.locator('#markdown-out #contig-gap').fill('0.2');
+  await page.locator('#markdown-out #contig-gap').dispatchEvent('change');
+  assert.equal(await page.evaluate(() => cgv.sequence.contigGap), 0.2);
+  await page.locator('#markdown-out #segmented-enabled').uncheck();
+  assert.equal(await page.evaluate(() => cgv.layout.circularMap === undefined), true);
+  assert.deepEqual(errors, []);
+  results.exampleControls = 'passed';
+  await page.setViewportSize({width: 1440, height: 1000});
+  await page.goto(`${origin}/test/index.html`);
+  await page.waitForFunction(() => window.cgv?.tracks().length > 0 && !cgv.loading);
+  const checkbox = page.locator('#option-show-segmented-map');
+  const panel = page.locator('#segmented-map');
+  const number = page.locator('#segmented-map-gap');
+  assert.equal(await panel.isVisible(), false);
+  await checkbox.check();
+  assert.equal(await panel.isVisible(), true);
+  const contigLines = page.locator('#segmented-map-contig-lines');
+  assert.equal(await contigLines.isChecked(), false);
+  await page.evaluate(() => cgv.io.loadJSON({cgview: {version: '1.9.0',
+    sequence: {contigGap: 0.4, contigs: [{name: 'A', length: 18000}, {name: 'B', length: 10000}, {name: 'C', length: 6000}]}}}));
+  await page.waitForFunction(() => document.getElementById('segmented-map-effective').value === '24');
+  assert.equal(await number.inputValue(), '0.4');
+  assert.equal(await page.locator('#segmented-map-fraction').textContent(), '20');
+  assert.equal(await page.locator('#segmented-map-bp').textContent(), '2833.33');
+  await contigLines.check();
+  assert.equal(await page.evaluate(() => cgv.io.toJSON().cgview.settings.showContigLines), true);
+  await page.screenshot({path: path.join(artifacts, 'options-circular.png')});
+  await page.evaluate(() => cgv.settings.update({format: 'linear'}));
+  await page.waitForFunction(() => document.getElementById('segmented-map-angle-readout').hidden);
+  assert.equal(await number.inputValue(), '0.4');
+  assert.equal(await page.locator('#segmented-map-bp').textContent(), '4250');
+  assert.equal(await contigLines.isChecked(), true);
+  await page.locator('#segmented-map-slider').evaluate(el => {
+    el.value = '0.2'; el.dispatchEvent(new Event('input', {bubbles: true}));
+    el.dispatchEvent(new Event('change', {bubbles: true}));
+  });
+  await page.waitForFunction(() => cgv.sequence.contigGap === 0.2 && document.getElementById('segmented-map-gap').value === '0.2');
+  assert.equal(await page.locator('#segmented-map-bp').textContent(), '1888.89');
+  await checkbox.uncheck();
+  assert.equal(await panel.isVisible(), false);
+  assert.equal(await page.evaluate(() => cgv.sequence.contigGap), 0.2);
+  assert.equal(await page.evaluate(() => cgv.settings.showContigLines), true);
+  await checkbox.check();
+  await page.evaluate(() => cgv.io.loadJSON(cgv.io.toJSON()));
+  await page.waitForFunction(() => document.getElementById('segmented-map-contig-lines').checked);
+  await page.screenshot({path: path.join(artifacts, 'options-linear.png')});
+  for (const invalid of ['-1', '1.01', '']) {
+    await number.fill(invalid);
+    await number.dispatchEvent('change');
+    assert.equal(await page.evaluate(() => cgv.sequence.contigGap), 0.2);
+    await number.press('Tab');
+  }
+  await number.fill('1');
+  await number.press('Tab');
+  await page.waitForFunction(() => document.getElementById('segmented-map-fraction').value === '50');
+  assert.equal(await page.locator('#segmented-map-bp').textContent(), '17000');
+  await number.fill('0');
+  await number.press('Tab');
+  await page.waitForFunction(() => !cgv.layout.segmentedMap && document.getElementById('segmented-map-bp').value === '0');
+  assert.equal(await contigLines.isChecked(), true);
+  await contigLines.uncheck();
+  assert.equal(await page.evaluate(() => cgv.settings.showContigLines), false);
+  await page.evaluate(() => cgv.settings.update({showContigLines: true}));
+  await page.waitForFunction(() => document.getElementById('segmented-map-contig-lines').checked);
+  await page.evaluate(() => cgv.io.loadJSON({cgview: {version: '1.9.0', settings: {format: 'linear'},
+    sequence: {contigGap: 1, length: 1000}}}));
+  await page.waitForFunction(() => document.getElementById('segmented-map-gap').value === '1');
+  assert.equal(await contigLines.isChecked(), false, 'loading JSON without the setting resets the checkbox');
+  assert.equal(await page.locator('#segmented-map-fraction').textContent(), '0');
+  assert.match(await page.locator('#segmented-map-status').textContent(), /single-contig/);
+  await page.evaluate(() => cgv.settings.update({format: 'circular'}));
+  await page.waitForFunction(() => document.getElementById('segmented-map-effective').value === '180');
+  assert.equal(await page.locator('#segmented-map-bp').textContent(), '1000');
+  results.optionsControls = 'passed';
+  assert.deepEqual(errors, []);
+  await writeFile(path.join(artifacts, 'results.json'), JSON.stringify(results, null, 2));
+  console.log(JSON.stringify(results, null, 2));
+} finally {
+  if (browser) { await browser.close(); }
+  server.closeAllConnections();
+  await new Promise(resolve => server.close(resolve));
+}

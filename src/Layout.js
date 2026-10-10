@@ -162,6 +162,22 @@ class Layout {
   }
 
   /**
+   * Active segmented coordinate snapshot in either layout, otherwise undefined.
+   * @private
+   */
+  get segmentedMap() {
+    return this.scale.bp?.mapping;
+  }
+
+  /**
+   * Angular projection when the active segmented layout is circular.
+   * @private
+   */
+  get circularMap() {
+    return this.type === 'circular' ? this.segmentedMap : undefined;
+  }
+
+  /**
    * @member {Canvas} - Get or set the layout type: linear or circular.
    */
   get type() {
@@ -169,8 +185,9 @@ class Layout {
   }
 
   set type(value) {
-    // Determine map center bp before changing layout
-    const centerBp = this.delegate && this.canvas.bpForCanvasCenter();
+    // Preserve the center when switching an initialized layout. Constructor
+    // settings can select linear format before the sequence creates the scales.
+    const centerBp = this.delegate && this.scale.bp && this.scale.x && this.scale.y && this.canvas.bpForCanvasCenter();
     const layoutChanged = Boolean(this.delegate && this.type !== value);
     if (value === 'linear') {
       this._delegate = new LayoutLinear(this);
@@ -245,8 +262,11 @@ class Layout {
   /**
    * Returns the basepair corresponding to the given *point* on the canvas.
    * @param {Point} point - Point on the canvas.
+   * @param {Object} [options] - float: true preserves fractional bp. On segmented
+   * maps, gap: 'none' returns undefined in a gap; otherwise the nearest
+   * boundary base is returned (ties use the preceding contig).
    *
-   * @returns {Number} - The basepair.
+   * @returns {Number|undefined} - The biological basepair.
    */
   bpForPoint(...args) {
     return this.delegate.bpForPoint(...args);
@@ -459,9 +479,17 @@ class Layout {
 
   // The center of the zoom will be the supplied bp position on the backbone.
   // The default bp will be based on the center of the canvas.
-  zoom(zoomFactor, bp = this.canvas.bpForCanvasCenter()) {
+  zoom(zoomFactor, bp, displayPosition) {
+    if (bp === undefined) {
+      bp = this.canvas.bpForCanvasCenter();
+      if (this.segmentedMap && displayPosition === undefined) {
+        displayPosition = this.delegate.displayPositionForPoint({x: this.canvas.width / 2, y: this.canvas.height / 2});
+      }
+    }
+    const anchor = () => this.segmentedMap && displayPosition !== undefined ?
+      this.delegate.pointForDisplayPosition(displayPosition) : this.pointForBp(bp);
     // Center of zoom before zooming
-    const {x: centerX1, y: centerY1} = this.pointForBp(bp);
+    const {x: centerX1, y: centerY1} = anchor();
 
     zoomFactor = utils.constrain(zoomFactor, this.viewer.minZoomFactor, this.viewer.maxZoomFactor);
 
@@ -478,7 +506,7 @@ class Layout {
 
     // Center of zoom after zooming
     // pointForBp is on the backbone by default
-    const {x: centerX2, y: centerY2} = this.pointForBp(bp);
+    const {x: centerX2, y: centerY2} = anchor();
 
     // Find differerence in x/y and translate the domains
     const dx = centerX1 - centerX2;
@@ -992,6 +1020,7 @@ class Layout {
   drawForeground() {
     const viewer = this.viewer;
     viewer.clear('foreground');
+    this._drawContigLines();
     // Track identifiers sit above map data but below established overlays.
     this._trackLabelRenderer.draw();
     // Keep ruler labels and their protective halo above feature and plot data.
@@ -1013,6 +1042,47 @@ class Layout {
     if (viewer.legend.position.onMap) {
       viewer.legend._draw();
     }
+  }
+
+  /**
+   * Paint contig cell edges above map data and below foreground labels.
+   * Explicit segment context keeps each line on its own side of a gap.
+   * @returns {undefined} Draws on the foreground context without changing layout
+   *   or context styles. Shared edges are drawn once when gaps are off.
+   * @private
+   */
+  _drawContigLines() {
+    if (!this.viewer.settings.showContigLines) { return; }
+    const mapping = this.segmentedMap;
+    const segments = mapping?.segments || this.sequence.contigs()
+      .filter(contig => contig.visible && contig.length > 0)
+      .map(contig => ({start: contig.lengthOffset + 1, stop: contig.lengthOffset + contig.length}));
+    if (!segments.length) { return; }
+
+    const ctx = this.canvas.context('foreground');
+    const sharedEdges = new Set();
+    ctx.save();
+    ctx.strokeStyle = this.viewer.dividers.track.color.rgbaString;
+    ctx.lineWidth = 1;
+    ctx.lineCap = 'butt';
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    for (const segment of segments) {
+      for (let bp of [segment.start - 0.5, segment.stop + 0.5]) {
+        if (!mapping) {
+          if (this.type === 'circular' && bp === this.sequence.length + 0.5) { bp = 0.5; }
+          if (sharedEdges.has(bp)) { continue; }
+          sharedEdges.add(bp);
+        }
+        const context = mapping ? segment : undefined;
+        const inner = this.pointForBp(bp, this.centerInsideOffset, context);
+        const outer = this.pointForBp(bp, this.centerOutsideOffset, context);
+        ctx.moveTo(inner.x, inner.y);
+        ctx.lineTo(outer.x, outer.y);
+      }
+    }
+    ctx.stroke();
+    ctx.restore();
   }
 
   drawAllSlots(fast) {

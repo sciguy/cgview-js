@@ -219,7 +219,7 @@ class EventMonitor {
     const mapY = scale.y.invert(canvasY);
     const centerOffset = this.viewer.layout.centerOffsetForPoint({x: canvasX, y: canvasY});
     const slot = this.viewer.layout.slotForCenterOffset(centerOffset);
-    const bp = this.canvas.bpForPoint({x: canvasX, y: canvasY});
+    const bp = this.canvas.bpForPoint({x: canvasX, y: canvasY}, {gap: 'none'});
 
     const {elementType, element} = this._getElement(slot, bp, centerOffset, canvasX, canvasY);
 
@@ -232,6 +232,7 @@ class EventMonitor {
 
     return {
       bp: bp,
+      inGap: Boolean(this.viewer.layout.segmentedMap && bp === undefined),
       centerOffset: centerOffset,
       slot: slot,
       elementType: elementType,
@@ -283,13 +284,13 @@ class EventMonitor {
     }
 
     // Track labels are drawn above features and plots, below legends and captions.
-    if (!elementType && slot) {
+    if (!elementType && slot && bp !== undefined) {
       element = this.viewer.layout._trackLabelRenderer.hitTest(slot, {x: canvasX, y: canvasY});
       if (element) { elementType = 'trackLabel'; }
     }
 
     // Check for feature or plot
-    if (!elementType && slot) {
+    if (!elementType && slot && bp !== undefined) {
       // If mulitple features are returned, go with the smallest one
       // We use fullLength (to ignore sub locations) here because we want to get the smallest feature
       const features = slot.findFeaturesForBp(bp);
@@ -318,7 +319,7 @@ class EventMonitor {
     }
 
     // Check for Backbone or Contig
-    if (!elementType && this.viewer.backbone.visible && this.viewer.backbone.containsCenterOffset(centerOffset)) {
+    if (!elementType && bp !== undefined && this.viewer.backbone.visible && this.viewer.backbone.containsCenterOffset(centerOffset)) {
       const backbone = this.viewer.backbone;
       const sequence = this.viewer.sequence;
       if (sequence.hasMultipleContigs) {

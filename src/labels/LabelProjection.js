@@ -40,6 +40,8 @@ export default class LabelProjection {
   }
 
   _split(start, stop) {
+    const mapping = this.viewer.layout.segmentedMap;
+    if (mapping) { return mapping.rangesFor(start, stop).map(range => [range.start, range.stop]); }
     return start <= stop ? [[start, stop]] : [[start, this.viewer.sequence.length], [1, stop]];
   }
 

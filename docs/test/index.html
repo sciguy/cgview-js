@@ -27,7 +27,7 @@
     <script src="../scripts/d3.min.js"></script>
     <script src="../scripts/svgcanvas.iife.js"></script>
     <!-- CGView -->
-    <script src='../dist/cgview.min.js?v=automatic-border-colors-50'></script>
+    <script src='../dist/cgview.min.js?v=contig-lines'></script>
 
     <link rel="stylesheet" href="../dist/cgview.css" />
     <link rel="stylesheet" href="../styles/controls.css" />
@@ -37,7 +37,7 @@
 
     <!-- Dev Page -->
     <script src='performance.js'></script>
-    <link rel="stylesheet" href="test.css?v=border-testing" />
+    <link rel="stylesheet" href="test.css?v=segmented-maps" />
     <!-- Test Map Data -->
     <script src='maps.js'></script>
 
@@ -136,6 +136,7 @@
               <div><label><input id='option-show-plots' type='checkbox' /> Plots</label></div>
               <div><label><input id='option-show-sequence' type='checkbox' /> Sequence</label></div>
               <div><label><input id='option-show-translation' type='checkbox' aria-controls='translation-testing' /> Translation</label></div>
+              <div><label><input id='option-show-segmented-map' type='checkbox' aria-controls='segmented-map' /> Segmented Map</label></div>
               <div><label><input id='option-show-labels' type='checkbox' /> Labels Testing</label></div>
               <div><label><input id='option-show-ruler' type='checkbox' /> Ruler Testing</label></div>
               <div><label><input id='option-show-performance' type='checkbox' /> Performance Testing</label></div>
@@ -147,6 +148,26 @@
 
         <hr />
         </div>
+        <section id='segmented-map' aria-labelledby='segmented-map-heading' hidden>
+          <div class='test-heading' id='segmented-map-heading'>Segmented Map</div>
+          <div class='segmented-map-controls'>
+            <div class='segmented-map-input'>
+              <label for='segmented-map-gap'>Gap size (0 to 1)</label>
+              <input id='segmented-map-gap' type='number' min='0' max='1' step='any' required class='form-control form-control-sm' aria-describedby='segmented-map-help segmented-map-status' />
+            </div>
+            <input id='segmented-map-slider' type='range' min='0' max='1' step='0.001' aria-label='Relative total gap size' aria-describedby='segmented-map-help segmented-map-status' />
+            <div class='segmented-map-readout'>
+              <span id='segmented-map-angle-readout'>Per gap: <output id='segmented-map-effective'>0</output>°</span>
+              <span>Per gap: <output id='segmented-map-bp'>0</output> bp equivalent</span>
+              <span>Total gap space: <output id='segmented-map-fraction'>0</output>%</span>
+              <span>Visible contigs: <output id='segmented-map-count'>0</output></span>
+            </div>
+            <p id='segmented-map-help'>0 turns gaps off; 1 reserves half the map for gaps. The same value works in both formats. The bp equivalent describes display width; no bases are added.</p>
+            <p id='segmented-map-status' role='status' aria-live='polite'></p>
+            <label title='Draw a line across the tracks at the start and end of each contig, even when the gap size is zero.'><input id='segmented-map-contig-lines' type='checkbox' /> Show contig boundary lines</label>
+          </div>
+          <hr />
+        </section>
         <section id='border-testing' class='section-borders' aria-labelledby='border-testing-heading' hidden>
           <div class='test-heading' id='border-testing-heading'>Border Testing</div>
           <div class='border-options'>
@@ -332,7 +353,8 @@
     <!-- Bootstrap JavaScript -->
     <script src="../scripts/bootstrap.min.js"></script>
 
-    <script src='test.js?v=automatic-border-colors'></script>
+    <script src='test.js?v=segmented-maps'></script>
+    <script src='segmented-map.js?v=3'></script>
     <script src='track-sizing.js?v=3'></script>
     <script src='../scripts/controls.js'></script>
 

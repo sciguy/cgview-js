@@ -226,7 +226,7 @@ class TrackLabelRenderer {
     if (!slot.visible || !Number.isFinite(slot.thickness) || slot.thickness < this.font.height + 4) { return; }
     if (slot.position === 'along' && this._sequenceDetailIsReadable()) { return; }
 
-    const range = this.canvas.visibleRangeForCenterOffset(slot.centerOffset, {float: true});
+    let range = this.canvas.visibleRangeForCenterOffset(slot.centerOffset, {float: true});
     if (!range || range.isMapLength()) { return; }
     const measurement = this._labelMeasurement(name, detail, ctx);
     if (!measurement) { return; }
@@ -234,7 +234,13 @@ class TrackLabelRenderer {
     const pixelsPerBp = this.canvas.pixelsPerBp(slot.centerOffset);
     if (!Number.isFinite(pixelsPerBp) || pixelsPerBp <= 0) { return; }
     const requiredWidth = measurement.totalWidth + (EDGE_GUTTER * 2);
-    if ((range.length * pixelsPerBp) < requiredWidth) { return; }
+    const mapping = this.layout.segmentedMap;
+    if (mapping) {
+      range = mapping.rangesFor(range.start, range.stop)
+        .find(piece => (piece.stop - piece.start) * pixelsPerBp >= requiredWidth);
+      if (!range) { return; }
+    }
+    if (((range.length ?? range.stop - range.start) * pixelsPerBp) < requiredWidth) { return; }
 
     const leadingOffsetBp = (EDGE_GUTTER + (measurement.totalWidth / 2)) / pixelsPerBp;
     const bp = this.viewer.format === 'circular' ?
@@ -282,7 +288,8 @@ class TrackLabelRenderer {
     const centerOffset = this.layout.centerOffsetForPoint(point);
     if (Math.abs(centerOffset - plan.centerOffset) > (this.font.height / 2) + LABEL_PADDING) { return; }
 
-    const bp = this.canvas.bpForPoint(point, {float: true});
+    const bp = this.canvas.bpForPoint(point, {float: true, gap: 'none'});
+    if (bp === undefined) { return; }
     let bpDistance = Math.abs(bp - plan.bp);
     if (this.viewer.format === 'circular') {
       bpDistance %= this.viewer.sequence.length;

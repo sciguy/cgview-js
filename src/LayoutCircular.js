@@ -20,6 +20,7 @@
  */
 
 import CGRange from './CGRange';
+import CircularMap from './CircularMap';
 import utils from './Utils';
 
 /**
@@ -59,20 +60,53 @@ class LayoutCircular {
 
   // Return point on Canvas.
   // centerOffset is the radius for circular maps
-  pointForBp(bp, centerOffset = this.backbone.adjustedCenterOffset) {
-    const radians = this.scale.bp(bp);
+  pointForBp(bp, centerOffset = this.backbone.adjustedCenterOffset, segment) {
+    const radians = segment ? this.layout.circularMap.angleForBp(bp, segment) : this.scale.bp(bp);
+    return this.pointForAngle(radians, centerOffset);
+  }
+
+  /**
+   * Position a display angle, including angles in gaps used by navigation.
+   * @private
+   */
+  pointForAngle(radians, centerOffset = this.backbone.adjustedCenterOffset) {
     const x = this.scale.x(0) + (centerOffset * Math.cos(radians));
     const y = this.scale.y(0) + (centerOffset * Math.sin(radians));
     return {x: x, y: y};
   }
 
+  /**
+   * Project an angle for shared display-space navigation.
+   * @param {Number} position - Display angle in radians, including gap interiors.
+   * @param {Number} [centerOffset] - Map radius, defaulting to the backbone.
+   * @returns {Point} New canvas point; no scale changes.
+   * @private
+   */
+  pointForDisplayPosition(position, centerOffset) { return this.pointForAngle(position, centerOffset); }
+
+  /**
+   * Read a pointer's display angle for shared navigation.
+   * @param {Point} point - Canvas point.
+   * @returns {Number} Angle in radians; no scale changes.
+   * @private
+   */
+  displayPositionForPoint(point) { return this.angleForPoint(point); }
+
   // Options: float - return bp as a float (default is rounded)
   bpForPoint(point, options = {}) {
+    const bpFloat = this.scale.bp.invert(this.angleForPoint(point), options);
+    if (bpFloat === undefined) { return undefined; }
+    return options.float ? bpFloat : Math.round(bpFloat);
+  }
+
+  /**
+   * Display angle under a canvas point, including gap interiors.
+   * @private
+   */
+  angleForPoint(point) {
     const mapX = this.scale.x.invert(point.x);
     const mapY = this.scale.y.invert(point.y);
-    const bpFloat = this.scale.bp.invert( utils.angleFromPosition(mapX, mapY) );
-    return options.float ? bpFloat : Math.round(bpFloat);
-    // return Math.round( this.scale.bp.invert( utils.angleFromPosition(mapX, mapY) ) );
+    return utils.angleFromPosition(mapX, mapY);
   }
 
 
@@ -88,12 +122,13 @@ class LayoutCircular {
   //   0: backbone centered
   //   Minus: backbone moved down from canvas center
   //   Positive: backbone move up from canvas center
-  domainsFor(bp, zoomFactor = this.viewer.zoomFactor, bbOffset = 0) {
+  domainsFor(bp, zoomFactor = this.viewer.zoomFactor, bbOffset = 0, angle) {
     const halfRangeWidth = this.scale.x.range()[1] / 2;
     const halfRangeHeight = this.scale.y.range()[1] / 2;
 
     const centerOffset = (this.backbone.centerOffset * zoomFactor) - bbOffset;
-    const centerPt = this._mapPointForBp(bp, centerOffset);
+    const centerPt = angle === undefined ? this._mapPointForBp(bp, centerOffset) :
+      {x: centerOffset * Math.cos(angle), y: -centerOffset * Math.sin(angle)};
 
     // const yOffset = this.viewer._yOffset ? this.viewer._yOffset : 0;
 
@@ -111,6 +146,12 @@ class LayoutCircular {
   // than the top of the circle.
   adjustBpScaleRange(initialize = false) {
     if (initialize) {
+      const lengths = this.sequence.contigs().filter(contig => contig.visible && contig.length > 0)
+        .map(contig => contig.length);
+      if (this.sequence.contigGap > 0 && lengths.length) {
+        this.scale.bp = new CircularMap(lengths, this.sequence.contigGap).scale();
+        return;
+      }
       const radiansPerBp = (2 * Math.PI) / this.sequence.length;
       const rangeStart = -1 / 2 * Math.PI;
       const rangeStop = (3 / 2 * Math.PI) - radiansPerBp;
@@ -125,6 +166,7 @@ class LayoutCircular {
     // const ranges = this._visibleRangesForRadius(centerOffset, margin);
     const margin = options.margin || 0;
     const ranges = this._visibleRangesForRadius(centerOffset, options);
+    if (!ranges) { return undefined; }
     if (ranges.length === 2) {
       return new CGRange(this.sequence.mapContig, ranges[0], ranges[1]);
     } else if (ranges.length > 2) {
@@ -147,6 +189,7 @@ class LayoutCircular {
   }
 
   pixelsPerBp(centerOffset = this.backbone.adjustedCenterOffset) {
+    if (this.layout.circularMap) { return centerOffset * this.layout.circularMap.radiansPerBp; }
     return (centerOffset * 2 * Math.PI) / this.sequence.length;
   }
 
@@ -158,7 +201,9 @@ class LayoutCircular {
   zoomFactorForLength(bpLength) {
     // Use viewer width as estimation arc length
     const arcLength = this.viewer.width;
-    const zoomedRadius = arcLength / (bpLength / this.sequence.length * Math.PI * 2);
+    const angle = this.layout.circularMap ? bpLength * this.layout.circularMap.radiansPerBp :
+      bpLength / this.sequence.length * Math.PI * 2;
+    const zoomedRadius = arcLength / angle;
     return zoomedRadius / this.backbone.centerOffset;
   }
 
@@ -189,7 +234,11 @@ class LayoutCircular {
     return centerOffset * this.viewer._zoomFactor;
   }
 
-  path(layer, centerOffset, startBp, stopBp, anticlockwise = false, startType = 'moveTo') {
+  path(layer, centerOffset, startBp, stopBp, anticlockwise = false, startType = 'moveTo', segment) {
+    if (this.layout.circularMap) {
+      this._segmentedPath(layer, centerOffset, startBp, stopBp, anticlockwise, startType, segment);
+      return;
+    }
     // FIXME: change canvas to this where appropriate
     const canvas = this.canvas;
     const ctx = canvas.context(layer);
@@ -244,6 +293,47 @@ class LayoutCircular {
   }
 
   /**
+   * Trace only continuous sequence arcs, keeping gap interiors out of the path.
+   * @private
+   */
+  _segmentedPath(layer, radius, start, stop, anticlockwise, startType, segment) {
+    const mapping = this.layout.circularMap;
+    const ctx = this.canvas.context(layer);
+    let pieces;
+    if (segment) {
+      pieces = [{start, stop, segment}];
+    } else {
+      pieces = mapping.rangesFor(anticlockwise ? stop : start, anticlockwise ? start : stop, {edges: true});
+      if (anticlockwise) {
+        pieces.reverse();
+        pieces = pieces.map(piece => ({...piece, start: piece.stop, stop: piece.start}));
+      }
+    }
+    pieces.forEach((piece, index) => {
+      const a = mapping.angleForBp(piece.start, piece.segment);
+      const b = mapping.angleForBp(piece.stop, piece.segment);
+      const move = index === 0 ? startType : 'moveTo';
+      if (this.viewer._useSafariArcWorkaround && !this._isSvgContext(ctx)) {
+        this._pathAsAdaptivePolyline(ctx, radius, piece.start, Math.abs(piece.stop - piece.start),
+          anticlockwise, move, a, Math.abs(b - a));
+        return;
+      }
+      const first = this.pointForAngle(a, radius);
+      if (move === 'moveTo') { ctx.moveTo(first.x, first.y); }
+      else if (move === 'lineTo') { ctx.lineTo(first.x, first.y); }
+      // Two arcs also handle nearly complete single-contig circles in SVG.
+      if (Math.abs(b - a) > Math.PI) {
+        ctx.arc(this.scale.x(0), this.scale.y(0), radius, a, (a + b) / 2, anticlockwise);
+        ctx.arc(this.scale.x(0), this.scale.y(0), radius, (a + b) / 2, b, anticlockwise);
+      } else if (a === b) {
+        ctx.lineTo(first.x, first.y);
+      } else {
+        ctx.arc(this.scale.x(0), this.scale.y(0), radius, a, b, anticlockwise);
+      }
+    });
+  }
+
+  /**
    * Safari loses antialiasing precision for arcs whose centers and radii are
    * far outside the canvas. Approximate those arcs with a screen-accurate
    * polyline instead. Segment length is derived from the circle sagitta, so
@@ -251,9 +341,9 @@ class LayoutCircular {
    * of map radius or zoom level.
    * @private
    */
-  _pathAsAdaptivePolyline(ctx, centerOffset, startBp, rangeLength, anticlockwise, startType) {
+  _pathAsAdaptivePolyline(ctx, centerOffset, startBp, rangeLength, anticlockwise, startType,
+    startAngle = this.scale.bp(startBp), totalAngle = (rangeLength / this.sequence.length) * Math.PI * 2) {
     const radius = Math.abs(centerOffset);
-    const totalAngle = (rangeLength / this.sequence.length) * Math.PI * 2;
     const pixelRatio = this.canvas.pixelRatio || 1;
     const tolerance = 0.25 / pixelRatio;
     const cosine = radius > 0 ? Math.max(-1, Math.min(1, 1 - (tolerance / radius))) : -1;
@@ -264,7 +354,6 @@ class LayoutCircular {
       maximumAngle : Math.sqrt((8 * tolerance) / radius);
     const segmentCount = Math.max(1, Math.ceil(totalAngle / stableMaximumAngle));
     const direction = anticlockwise ? -1 : 1;
-    const startAngle = this.scale.bp(startBp);
     const centerX = this.scale.x(0);
     const centerY = this.scale.y(0);
 
@@ -297,6 +386,8 @@ class LayoutCircular {
     const canvas = this.canvas;
     const ruler = this.viewer.ruler;
     const centerLine = viewer.centerLine;
+    const bp = canvas.bpForCanvasCenter({float: true, gap: 'none'});
+    if (bp === undefined) { return; }
 
     // Setup
     const color = centerLine.color.rgbaString;
@@ -327,7 +418,7 @@ class LayoutCircular {
       centerOffset = Math.max(fullLength - lineLength, 0);
       // console.log(centerOffset, fullLength, lineLength)
     }
-    canvas.radiantLine('foreground', viewer.bpFloat, centerOffset, lineLength, centerLine.thickness, centerLine.color.rgbaString, 'butt', centerLine.dashes);
+    canvas.radiantLine('foreground', bp, centerOffset, lineLength, centerLine.thickness, centerLine.color.rgbaString, 'butt', centerLine.dashes);
     // Reset dashes
     ctx.setLineDash([]);
   }
@@ -396,6 +487,17 @@ class LayoutCircular {
       this.width + (margin * 2),
       this.height + (margin * 2)
     );
+    if (this.layout.circularMap && angles.length) {
+      const ranges = [];
+      for (let index = 0; index < angles.length; index += 2) {
+        ranges.push(...this.layout.circularMap.rangesForAngles(angles[index], angles[index + 1]));
+      }
+      // Distinguish a gap-only viewport from a fully visible circle.
+      if (!ranges.length) { return undefined; }
+      const start = ranges[0].start;
+      const stop = ranges[ranges.length - 1].stop;
+      return options.float ? [start, stop] : [Math.floor(start), Math.ceil(stop)];
+    }
     if (options.float) {
       return angles.map( a => this.scale.bp.invert(a) );
     } else {

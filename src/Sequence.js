@@ -110,6 +110,7 @@ const BASE_BOX_ARROW_FULL_PIXELS = 10;
  * [seq](#seq)<sup>iu</sup>         | String    | The map sequence.
  * [length](#length)<sup>iu</sup>   | Number    | The length of the sequence. This is ignored if a seq is provided. [Default: 1000]
  * [contigs](#contigs)<sup>iu</sup> | Array     | Array of contigs. Contigs are ignored if a seq is provided.
+ * [contigGap](#contigGap)         | Number    | Relative total gap size from 0 (off) to 1 (half the map) [Default: 0].
  * [font](#font)                    | String    | A string describing the font [Default: 'SansSerif, plain, 14']. See {@link Font} for details.
  * [color](#color)                  | String    | A string describing the sequence color [Default: 'black']. See {@link Color} for details.
  * [baseDisplayMode](#baseDisplayMode) | String | Base presentation: `coloredBoxes`, `uniformBoxes`, or `lettersOnly` [Default: `coloredBoxes`].
@@ -160,6 +161,8 @@ class Sequence extends CGObject {
     this.font = utils.defaultFor(options.font, 'sans-serif, plain, 14');
 
     this._contigs = new CGArray();
+    this._contigGap = 0;
+    this.contigGap = utils.defaultFor(options.contigGap, 0);
 
     this.createMapContig(options);
     this._translation = new SequenceTranslation(this, options.translation);
@@ -388,6 +391,27 @@ class Sequence extends CGObject {
   get length() {
     // return this._length;
     return this.mapContig.length;
+  }
+
+  /**
+   * @member {Number} - Relative total gap size in both circular and linear maps.
+   * A value of 0 disables gaps; 1 reserves half the display span for gaps.
+   * Intermediate values scale that fraction proportionally (0.1 means 5%).
+   * Circular maps have one gap after every visible contig, including the last.
+   * Linear maps have gaps only between visible contigs, so one contig has none.
+   * All gaps in a map are equal. They never change biological coordinates or length.
+   * Only finite numbers from 0 to 1 are accepted; invalid values leave it unchanged.
+   * @example
+   * cgv.sequence.update({contigGap: 0.1});
+   * cgv.draw();
+   */
+  get contigGap() { return this._contigGap; }
+
+  set contigGap(value) {
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 1) { return; }
+    if (value === this._contigGap) { return; }
+    this._contigGap = value;
+    if (this.mapContig) { this._updateScale(); }
   }
 
   // set length(value) {
@@ -908,13 +932,16 @@ class Sequence extends CGObject {
   contigForBp(bp) {
     // FIXME: could be sped up with a binary search
     if (this.hasMultipleContigs) {
+      let previous;
       for (let i = 0, len = this._contigs.length; i < len; i++) {
+        if (!this._contigs[i].visible) { continue; }
         if (bp <= this._contigs[i].lengthOffset) {
-          return this._contigs[i - 1];
+          return previous;
         }
+        previous = this._contigs[i];
       }
       // Must be in last contig
-      return this._contigs[this._contigs.length - 1];
+      return previous;
     }
   }
 
@@ -1394,6 +1421,7 @@ class Sequence extends CGObject {
     this.viewer.updateRecords(this, attributes, {
       recordClass: 'Sequence',
       validKeys: [
+        'contigGap',
         'color',
         'baseDisplayMode',
         'baseTextOrientation',
@@ -1415,6 +1443,9 @@ class Sequence extends CGObject {
       contigs: this._contigs.map( c => c.toJSON(options) )
     };
     // Optionally add default values
+    if (this.contigGap !== 0 || options.includeDefaults) {
+      json.contigGap = this.contigGap;
+    }
     if (!this.visible || options.includeDefaults) {
       json.visible = this.visible;
     }

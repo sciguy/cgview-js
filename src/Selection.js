@@ -164,7 +164,7 @@ class Selection {
   canStartMarquee(event = {}) {
     const marqueeStartElementTypes = [undefined, 'feature', 'label', 'plot', 'backbone', 'contig'];
     const shiftKeyDown = Boolean(event.d3 && event.d3.shiftKey);
-    return Boolean(this.enabled && shiftKeyDown && marqueeStartElementTypes.includes(event.elementType));
+    return Boolean(this.enabled && shiftKeyDown && !event.inGap && marqueeStartElementTypes.includes(event.elementType));
   }
 
   /**

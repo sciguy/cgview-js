@@ -20,6 +20,7 @@
  */
 
 import CGRange from './CGRange';
+import SegmentedMap from './SegmentedMap';
 import utils from './Utils';
 
 /**
@@ -57,8 +58,9 @@ class LayoutLinear {
   // Required Delegate Methods
   //////////////////////////////////////////////////////////////////////////
 
-  pointForBp(bp, centerOffset = this.backbone.adjustedCenterOffset) {
-    const x = this.scale.x(this.scale.bp(bp));
+  pointForBp(bp, centerOffset = this.backbone.adjustedCenterOffset, segment) {
+    const position = segment ? this.scale.bp.forSegment(bp, segment) : this.scale.bp(bp);
+    const x = this.scale.x(position);
     const y = this.scale.y(centerOffset);
     return {x: x, y: y};
   }
@@ -67,7 +69,8 @@ class LayoutLinear {
   // Options: float - return bp as a float (default is rounded)
   bpForPoint(point, options = {}) {
     const mapX = this.scale.x.invert(point.x);
-    const bpFloat = this.scale.bp.invert(mapX);
+    const bpFloat = this.scale.bp.invert(mapX, options);
+    if (bpFloat === undefined) { return undefined; }
     return options.float ? bpFloat : Math.round(bpFloat);
     // return Math.round( this.scale.bp.invert( mapX) );
   }
@@ -77,12 +80,35 @@ class LayoutLinear {
     return this.scale.y.invert(point.y);
   }
 
+  /**
+   * Read the display position under a point, including internal gaps.
+   * @param {Point} point - Canvas point; only x is used.
+   * @returns {Number} Unit display position; no scale changes.
+   * @private
+   */
+  displayPositionForPoint(point) {
+    const [start, stop] = this.scale.bp.range();
+    return (this.scale.x.invert(point.x) - start) / (stop - start);
+  }
+
+  /**
+   * Project a display position at the current zoom without snapping across gaps.
+   * @param {Number} position - Unit display position along the map.
+   * @param {Number} [centerOffset] - Map offset, defaulting to the backbone.
+   * @returns {Point} New canvas point; no scale changes.
+   * @private
+   */
+  pointForDisplayPosition(position, centerOffset = this.backbone.adjustedCenterOffset) {
+    const [start, stop] = this.scale.bp.range();
+    return {x: this.scale.x(start + position * (stop - start)), y: this.scale.y(centerOffset)};
+  }
+
   // Return the X and Y domains for a bp and zoomFactor
   // Offset: Distances of map center from backbone
   //   0: backbone centered
   //   Minus: backbone moved down from canvas center
   //   Positive: backbone move up from canvas center
-  domainsFor(bp, zoomFactor = this.viewer.zoomFactor, bbOffset = 0) {
+  domainsFor(bp, zoomFactor = this.viewer.zoomFactor, bbOffset = 0, displayPosition) {
     const halfRangeWidth = this.scale.x.range()[1] / 2;
     const halfRangeHeight = this.scale.y.range()[1] / 2;
 
@@ -93,6 +119,7 @@ class LayoutLinear {
     this.scale.bp.range([-rangeHalfWidth2, rangeHalfWidth2]);
 
     const centerPt = this._mapPointForBp(bp, (this.backbone.centerOffset - bbOffset));
+    if (displayPosition !== undefined) { centerPt.x = (displayPosition - 0.5) * rangeHalfWidth2 * 2; }
     // Return to the original scale
     this.scale.bp = origScaleBp;
     const x = bp ? centerPt.x : 0;
@@ -101,9 +128,15 @@ class LayoutLinear {
     return [ x - halfRangeWidth, x + halfRangeWidth, y + halfRangeHeight, y - halfRangeHeight];
   }
 
-  // Does not need the initial argument
-  adjustBpScaleRange() {
+  adjustBpScaleRange(initialize = false) {
     const rangeHalfWidth = this.canvas.width * this.viewer.zoomFactor / 2;
+    if (initialize && this.sequence.contigGap > 0) {
+      const lengths = this.sequence.contigs().filter(contig => contig.visible && contig.length > 0)
+        .map(contig => contig.length);
+      if (lengths.length > 1) {
+        this.scale.bp = new SegmentedMap(lengths, this.sequence.contigGap).scale();
+      }
+    }
     this.scale.bp.range([-rangeHalfWidth, rangeHalfWidth]);
   }
 
@@ -112,6 +145,14 @@ class LayoutLinear {
   visibleRangeForCenterOffset(centerOffset, options = {} ) {
     const margin = options.margin || 0;
     const domainX = this.scale.x.domain();
+    if (this.layout.segmentedMap) {
+      const ranges = this.scale.bp.rangesForValues(domainX[0] - margin, domainX[1] + margin);
+      if (!ranges.length) { return undefined; }
+      const start = ranges[0].start;
+      const stop = ranges[ranges.length - 1].stop;
+      return new CGRange(this.sequence.mapContig,
+        options.float ? start : Math.floor(start), options.float ? stop : Math.ceil(stop));
+    }
     const startFloat = this.scale.bp.invert(domainX[0] - margin);
     const endFloat = this.scale.bp.invert(domainX[1] + margin);
     const start = (options.float) ? startFloat : Math.floor(startFloat);
@@ -134,6 +175,7 @@ class LayoutLinear {
   pixelsPerBp(centerOffset = this.backbone.adjustedCenterOffset) {
     const scaleBp = this.scale.bp;
     const range = scaleBp.range();
+    if (this.layout.segmentedMap) { return (range[1] - range[0]) * this.layout.segmentedMap.unitsPerBp; }
     return  (range[1] - range[0]) / (scaleBp.invert(range[1]) - scaleBp.invert(range[0]));
   }
 
@@ -142,6 +184,7 @@ class LayoutLinear {
   }
 
   zoomFactorForLength(bpLength) {
+    if (this.layout.segmentedMap) { return 1 / (bpLength * this.layout.segmentedMap.unitsPerBp); }
     return this.sequence.length / bpLength;
   }
 
@@ -159,18 +202,29 @@ class LayoutLinear {
     return centerOffset;
   }
 
-  path(layer, centerOffset, startBp, stopBp, anticlockwise = false, startType = 'moveTo') {
+  path(layer, centerOffset, startBp, stopBp, anticlockwise = false, startType = 'moveTo', segment) {
+    const mapping = this.layout.segmentedMap;
+    if (mapping && !segment) {
+      let pieces = mapping.rangesFor(anticlockwise ? stopBp : startBp,
+        anticlockwise ? startBp : stopBp, {edges: true});
+      if (anticlockwise) {
+        pieces = pieces.reverse().map(piece => ({...piece, start: piece.stop, stop: piece.start}));
+      }
+      pieces.forEach((piece, index) => this.path(layer, centerOffset, piece.start, piece.stop,
+        anticlockwise, index === 0 ? startType : 'moveTo', piece.segment));
+      return;
+    }
     const canvas = this.canvas;
     const ctx = canvas.context(layer);
 
     // FIXME: have option to round points (could use for divider lines)
-    const p2 = this.pointForBp(stopBp, centerOffset);
+    const p2 = this.pointForBp(stopBp, centerOffset, segment);
     if (startType === 'lineTo') {
-      const p1 = this.pointForBp(startBp, centerOffset);
+      const p1 = this.pointForBp(startBp, centerOffset, segment);
       ctx.lineTo(p1.x, p1.y);
       ctx.lineTo(p2.x, p2.y);
     } else if (startType === 'moveTo') {
-      const p1 = this.pointForBp(startBp, centerOffset);
+      const p1 = this.pointForBp(startBp, centerOffset, segment);
       ctx.moveTo(p1.x, p1.y);
       ctx.lineTo(p2.x, p2.y);
     } else if (startType === 'noMoveTo') {
@@ -189,6 +243,7 @@ class LayoutLinear {
     const canvas = this.canvas;
     const ruler = this.viewer.ruler;
     const centerLine = viewer.centerLine;
+    if (this.layout.segmentedMap && this.bpForPoint({x: viewer.width / 2}, {gap: 'none'}) === undefined) { return; }
     // Setup
     const color = centerLine.color.rgbaString;
     const ctx = canvas.context('foreground');

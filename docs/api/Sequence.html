@@ -198,6 +198,11 @@ unless <code>includeDefaults</code> is requested.</p>
 <td>Array of contigs. Contigs are ignored if a seq is provided.</td>
 </tr>
 <tr>
+<td><a href="#contigGap">contigGap</a></td>
+<td>Number</td>
+<td>Relative total gap size from 0 (off) to 1 (half the map) [Default: 0].</td>
+</tr>
+<tr>
 <td><a href="#font">font</a></td>
 <td>String</td>
 <td>A string describing the font [Default: 'SansSerif, plain, 14']. See <a href="Font.html"><code>Font</code></a> for details.</td>
@@ -259,7 +264,7 @@ unless <code>includeDefaults</code> is requested.</p>
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line129">line 129</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line130">line 130</a>
         </div>
 
     </div>
@@ -867,6 +872,66 @@ horizontal text on linear maps.</p>
 
 <dt>
     <div class="nameContainer">
+        <h4 class="name" id="contigGap">contigGap<span class="type-signature type number">Number</span> </h4>
+    </div>
+
+
+</dt>
+<dd>
+
+    <div class="description">
+        <p>Relative total gap size in both circular and linear maps.
+A value of 0 disables gaps; 1 reserves half the display span for gaps.
+Intermediate values scale that fraction proportionally (0.1 means 5%).
+Circular maps have one gap after every visible contig, including the last.
+Linear maps have gaps only between visible contigs, so one contig has none.
+All gaps in a map are equal. They never change biological coordinates or length.
+Only finite numbers from 0 to 1 are accepted; invalid values leave it unchanged.</p>
+    </div>
+
+
+
+<dl class="details">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</dl>
+
+
+
+        <h5>Example</h5>
+
+
+
+    <pre class="language-javascript"><code><p>cgv.sequence.update({contigGap: 0.1});
+cgv.draw();</p></code></pre>
+
+
+
+</dd>
+
+
+
+<dt>
+    <div class="nameContainer">
         <h4 class="name" id="font">font<span class="type-signature type font"><a href="Font.html">Font</a></span> </h4>
     </div>
 
@@ -1422,7 +1487,7 @@ The Sequence.seq (or length) is the same as Sequence.mapContig.seq (or length).<
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line1164">line 1164</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line1191">line 1191</a>
         </div>
 
     </div>
@@ -1493,7 +1558,7 @@ The Sequence.seq (or length) is the same as Sequence.mapContig.seq (or length).<
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line655">line 655</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line679">line 679</a>
         </div>
 
     </div>
@@ -1784,7 +1849,7 @@ See <a href="../docs.html#s.adding-records">adding records</a> for details.</p>
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line927">line 927</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line954">line 954</a>
         </div>
 
     </div>
@@ -1923,7 +1988,7 @@ See <a href="../docs.html#s.adding-records">adding records</a> for details.</p>
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line871">line 871</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line895">line 895</a>
         </div>
 
     </div>
@@ -2152,7 +2217,7 @@ See <a href="../docs.html#s.reading-records">reading records</a> for details.</p
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line996">line 996</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line1023">line 1023</a>
         </div>
 
     </div>
@@ -2471,7 +2536,7 @@ See <a href="../docs.html#s.reading-records">reading records</a> for details.</p
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line733">line 733</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line757">line 757</a>
         </div>
 
     </div>
@@ -2760,7 +2825,7 @@ See <a href="../docs.html#s.reading-records">reading records</a> for details.</p
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line682">line 682</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line706">line 706</a>
         </div>
 
     </div>
@@ -2886,7 +2951,7 @@ Notes:</p>
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line1411">line 1411</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line1439">line 1439</a>
         </div>
 
     </div>
@@ -2957,7 +3022,7 @@ Notes:</p>
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line344">line 344</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line347">line 347</a>
         </div>
 
     </div>
@@ -3060,7 +3125,7 @@ Notes:</p>
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line1393">line 1393</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line1420">line 1420</a>
         </div>
 
     </div>
@@ -3177,7 +3242,7 @@ See <a href="../docs.html#s.updating-records">updating records</a> for details.<
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line709">line 709</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line733">line 733</a>
         </div>
 
     </div>
@@ -3464,7 +3529,7 @@ See <a href="../docs.html#s.updating-records">updating records</a> for details.<
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line205">line 205</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line208">line 208</a>
         </div>
 
     </div>
@@ -3567,7 +3632,7 @@ See <a href="../docs.html#s.updating-records">updating records</a> for details.<
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line306">line 306</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line309">line 309</a>
         </div>
 
     </div>

@@ -111,6 +111,18 @@ is omitted or `null`. Each fill is blended 50% toward black on light backgrounds
 or white on dark backgrounds, preserving opacity. Saved maps use `null` for this
 automatic mode; an explicit color applies the same border color to all elements.
 
+Segmented maps can set `sequence.contigGap` to a number from `0` to `1`, shared by
+circular and linear formats. Zero disables gaps; 1 reserves half the display span
+for gaps. The default is omitted when saving. Circular maps have a gap after every
+visible contig; linear maps have gaps only between contigs. Biological lengths and
+coordinates remain unchanged. See the [contig example](examples/example-contigs.html#segmented-maps).
+
+Set `settings.showContigLines` to `true` to draw lines across the tracks at both
+edges of each visible contig. Lines are radial on circular maps and vertical on
+linear maps, use the track divider color, and stay 1 pixel wide at every zoom.
+This also works when `sequence.contigGap` is zero; shared edges have one line.
+The default is `false`.
+
 ```json
 {
     "cgview": {
@@ -125,6 +137,7 @@ automatic mode; an explicit color applies the same border color to all elements.
             "backgroundColor": "rgba(255,255,255,1)",
             "showShading": true,
             "showTrackLabels": true,
+            "showContigLines": false,
             "showBorder": false,
             "borderColor": null,
             "borderThickness": 1,

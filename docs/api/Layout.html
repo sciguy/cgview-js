@@ -967,7 +967,7 @@ See <a href="../tutorials/details-map-scales.html">Map Scales</a> for details.</
 
 
         <div class="tag-source">
-            <a href="Layout.js.html">Layout.js</a>, <a href="Layout.js.html#line1139">line 1139</a>
+            <a href="Layout.js.html">Layout.js</a>, <a href="Layout.js.html#line1223">line 1223</a>
         </div>
 
     </div>
@@ -1038,7 +1038,7 @@ See <a href="../tutorials/details-map-scales.html">Map Scales</a> for details.</
 
 
         <div class="tag-source">
-            <a href="Layout.js.html">Layout.js</a>, <a href="Layout.js.html#line719">line 719</a>
+            <a href="Layout.js.html">Layout.js</a>, <a href="Layout.js.html#line747">line 747</a>
         </div>
 
     </div>
@@ -1109,7 +1109,7 @@ See <a href="../tutorials/details-map-scales.html">Map Scales</a> for details.</
 
 
         <div class="tag-source">
-            <a href="Layout.js.html">Layout.js</a>, <a href="Layout.js.html#line377">line 377</a>
+            <a href="Layout.js.html">Layout.js</a>, <a href="Layout.js.html#line397">line 397</a>
         </div>
 
     </div>
@@ -1255,7 +1255,7 @@ See <a href="../tutorials/details-map-scales.html">Map Scales</a> for details.</
 
 
         <div class="tag-source">
-            <a href="Layout.js.html">Layout.js</a>, <a href="Layout.js.html#line700">line 700</a>
+            <a href="Layout.js.html">Layout.js</a>, <a href="Layout.js.html#line728">line 728</a>
         </div>
 
     </div>
@@ -1505,12 +1505,12 @@ cgv.tracks(1).update({thicknessRatio: 2});
     <div class="nameContainer">
         <h4 class="name" id="bpForPoint">
 
-            bpForPoint<span class="signature">(point)</span><span class="return-arrow" aria-hidden="true">➜</span><span class="type-signature returnType">{Number}</span>
+            bpForPoint<span class="signature">(point, <span class="optional">options</span>)</span><span class="return-arrow" aria-hidden="true">➜</span><span class="type-signature returnType">{Number|undefined}</span>
         </h4>
 
 
         <div class="tag-source">
-            <a href="Layout.js.html">Layout.js</a>, <a href="Layout.js.html#line251">line 251</a>
+            <a href="Layout.js.html">Layout.js</a>, <a href="Layout.js.html#line271">line 271</a>
         </div>
 
     </div>
@@ -1568,7 +1568,44 @@ cgv.tracks(1).update({thicknessRatio: 2});
 
             <td class="description last">
 
+
+
+
+
+
                 <p>Point on the canvas.</p></td>
+        </tr>
+
+
+
+        <tr>
+
+                <td class="name"><code>options</code></td>
+
+
+            <td class="type">
+
+
+<span class="param-type">Object</span>
+
+
+
+            </td>
+
+
+
+            <td class="description last">
+
+
+                        <span class="optional">optional</span>
+
+
+
+
+
+                <p>float: true preserves fractional bp. On segmented
+maps, gap: 'none' returns undefined in a gap; otherwise the nearest
+boundary base is returned (ties use the preceding contig).</p></td>
         </tr>
 
 
@@ -1630,11 +1667,14 @@ cgv.tracks(1).update({thicknessRatio: 2});
             <td class="type">
 
                         Number
+                         |
+
+                        undefined
 
 
             </td>
             <td class="description last"><ul>
-<li>The basepair.</li>
+<li>The biological basepair.</li>
 </ul></td>
         </tr>
 
@@ -1658,7 +1698,7 @@ cgv.tracks(1).update({thicknessRatio: 2});
 
 
         <div class="tag-source">
-            <a href="Layout.js.html">Layout.js</a>, <a href="Layout.js.html#line263">line 263</a>
+            <a href="Layout.js.html">Layout.js</a>, <a href="Layout.js.html#line283">line 283</a>
         </div>
 
     </div>
@@ -1808,7 +1848,7 @@ For a circular map, this is the radius, while for a linear map, it's the distanc
 
 
         <div class="tag-source">
-            <a href="Layout.js.html">Layout.js</a>, <a href="Layout.js.html#line334">line 334</a>
+            <a href="Layout.js.html">Layout.js</a>, <a href="Layout.js.html#line354">line 354</a>
         </div>
 
     </div>
@@ -1981,7 +2021,7 @@ the right side of a circular map will be 3.</p>
 
 
         <div class="tag-source">
-            <a href="Layout.js.html">Layout.js</a>, <a href="Layout.js.html#line274">line 274</a>
+            <a href="Layout.js.html">Layout.js</a>, <a href="Layout.js.html#line294">line 294</a>
         </div>
 
     </div>
@@ -2176,7 +2216,7 @@ the right side of a circular map will be 3.</p>
 
 
         <div class="tag-source">
-            <a href="Layout.js.html">Layout.js</a>, <a href="Layout.js.html#line410">line 410</a>
+            <a href="Layout.js.html">Layout.js</a>, <a href="Layout.js.html#line430">line 430</a>
         </div>
 
     </div>
@@ -2247,7 +2287,7 @@ the right side of a circular map will be 3.</p>
 
 
         <div class="tag-source">
-            <a href="Layout.js.html">Layout.js</a>, <a href="Layout.js.html#line396">line 396</a>
+            <a href="Layout.js.html">Layout.js</a>, <a href="Layout.js.html#line416">line 416</a>
         </div>
 
     </div>
@@ -2549,7 +2589,7 @@ commands to the context for the given <em>layer</em>.</p>
 
 
         <div class="tag-source">
-            <a href="Layout.js.html">Layout.js</a>, <a href="Layout.js.html#line321">line 321</a>
+            <a href="Layout.js.html">Layout.js</a>, <a href="Layout.js.html#line341">line 341</a>
         </div>
 
     </div>
@@ -2712,7 +2752,7 @@ commands to the context for the given <em>layer</em>.</p>
 
 
         <div class="tag-source">
-            <a href="Layout.js.html">Layout.js</a>, <a href="Layout.js.html#line241">line 241</a>
+            <a href="Layout.js.html">Layout.js</a>, <a href="Layout.js.html#line258">line 258</a>
         </div>
 
     </div>
@@ -2907,7 +2947,7 @@ commands to the context for the given <em>layer</em>.</p>
 
 
         <div class="tag-source">
-            <a href="Layout.js.html">Layout.js</a>, <a href="Layout.js.html#line302">line 302</a>
+            <a href="Layout.js.html">Layout.js</a>, <a href="Layout.js.html#line322">line 322</a>
         </div>
 
     </div>

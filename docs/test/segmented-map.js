@@ -1,0 +1,85 @@
+// The options checkbox reveals this panel; a zero gap disables segmentation.
+(function initializeSegmentedMapControls() {
+  const numberInput = document.getElementById('segmented-map-gap');
+  const slider = document.getElementById('segmented-map-slider');
+  const effectiveOutput = document.getElementById('segmented-map-effective');
+  const angleReadout = document.getElementById('segmented-map-angle-readout');
+  const bpOutput = document.getElementById('segmented-map-bp');
+  const fractionOutput = document.getElementById('segmented-map-fraction');
+  const countOutput = document.getElementById('segmented-map-count');
+  const status = document.getElementById('segmented-map-status');
+  const contigLines = document.getElementById('segmented-map-contig-lines');
+  let editingNumber = false;
+  let syncFrame;
+  let drawFrame;
+
+  function syncControls() {
+    if (cgv.loading) { return; }
+    const gap = cgv.sequence.contigGap;
+    contigLines.checked = cgv.settings.showContigLines;
+    const mapping = cgv.layout.segmentedMap;
+    const effective = (cgv.layout.circularMap?.gap || 0) * 180 / Math.PI;
+    const count = cgv.sequence.contigs().filter(contig => contig.visible && contig.length > 0).length;
+    if (!editingNumber) { numberInput.value = String(gap); }
+    slider.value = String(gap);
+    slider.setAttribute('aria-valuetext', `${gap}; ${Number(((mapping?.gapFraction || 0) * 100).toPrecision(5))}% total gap space`);
+    angleReadout.hidden = cgv.format !== 'circular';
+    effectiveOutput.value = String(Number(effective.toPrecision(5)));
+    bpOutput.value = String(Number((mapping?.gapBp || 0).toPrecision(6)));
+    fractionOutput.value = String(Number(((mapping?.gapFraction || 0) * 100).toPrecision(5)));
+    countOutput.value = String(count);
+    status.textContent = count === 0 ? 'Show a contig to see gaps.' :
+      cgv.format === 'linear' && count === 1 ? 'A single-contig linear map has no gaps between contigs.' :
+      cgv.format === 'linear' ? 'Linear gaps appear only between contigs.' :
+      'Circular gaps follow every contig, including the last.';
+  }
+
+  function requestSync() {
+    if (syncFrame !== undefined) { return; }
+    syncFrame = requestAnimationFrame(() => {
+      syncFrame = undefined;
+      syncControls();
+    });
+  }
+
+  function requestDraw(fast) {
+    if (drawFrame !== undefined) { cancelAnimationFrame(drawFrame); }
+    drawFrame = requestAnimationFrame(() => {
+      drawFrame = undefined;
+      cgv.draw(fast);
+    });
+  }
+
+  function applyGap(gap, fast = false) {
+    cgv.sequence.update({contigGap: gap});
+    requestDraw(fast);
+  }
+
+  numberInput.addEventListener('input', () => { editingNumber = true; });
+  numberInput.addEventListener('change', () => {
+    if (!numberInput.checkValidity()) {
+      numberInput.reportValidity();
+      return;
+    }
+    editingNumber = false;
+    applyGap(numberInput.valueAsNumber);
+  });
+  numberInput.addEventListener('blur', () => {
+    editingNumber = false;
+    syncControls();
+  });
+  slider.addEventListener('input', () => applyGap(slider.valueAsNumber, true));
+  slider.addEventListener('change', () => requestDraw(false));
+  contigLines.addEventListener('change', () => {
+    cgv.settings.update({showContigLines: contigLines.checked});
+  });
+  for (const event of ['sequence-update', 'contigs-add', 'contigs-update', 'contigs-remove',
+    'contigs-moved', 'settings-update', 'viewer-update']) {
+    cgv.on(`${event}.segmented-map`, requestSync);
+  }
+  cgv.on('cgv-json-load.segmented-map', () => {
+    editingNumber = false;
+    requestSync(); // Replacement records are constructed after this event.
+  });
+  syncControls();
+})();

@@ -34,6 +34,7 @@ const showSequenceTest = false;
 const showTranslationTest = true;
 const showTrackSizingTest = false;
 const showBordersTest = false;
+const showSegmentedMapTest = false;
 const showPerformanceTest = false;
 const showLabelsTest = false;
 const showRulerTest = false;
@@ -327,6 +328,9 @@ syncTranslationControls();
 // Toggle Track Sizing Test
 const trackSizingCheckbox = document.getElementById('option-show-track-sizing');
 trackSizingCheckbox.checked = showTrackSizingTest;
+// Toggle Segmented Map Controls
+const segmentedMapCheckbox = document.getElementById('option-show-segmented-map');
+segmentedMapCheckbox.checked = showSegmentedMapTest;
 // Toggle Label Test
 const labelsCheckbox = document.getElementById('option-show-labels');
 labelsCheckbox.checked = showLabelsTest;
@@ -494,6 +498,7 @@ sequenceCheckbox.addEventListener('click', () => {
 });
 translationCheckbox.addEventListener('click', updatePageLayout);
 bordersCheckbox.addEventListener('change', updatePageLayout);
+segmentedMapCheckbox.addEventListener('change', updatePageLayout);
 trackSizingCheckbox.addEventListener('click', () => {
   updatePageLayout();
 });
@@ -518,6 +523,8 @@ function updatePageLayout() {
   document.getElementById('translation-testing').hidden = !translationCheckbox.checked;
   // Borders
   document.getElementById('border-testing').hidden = !bordersCheckbox.checked;
+  // Segmented Map
+  document.getElementById('segmented-map').hidden = !segmentedMapCheckbox.checked;
   // Track Sizing
   const trackSizingDiv = document.querySelector('.section-track-sizing');
   trackSizingDiv.style.display = trackSizingCheckbox.checked ? 'block' : 'none';
