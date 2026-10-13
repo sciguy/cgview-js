@@ -24,6 +24,7 @@
 import LayoutCircular from './LayoutCircular';
 import LayoutLinear from './LayoutLinear';
 import TrackLabelRenderer from './TrackLabelRenderer';
+import ContigLabelRenderer from './ContigLabelRenderer';
 import utils from './Utils';
 import * as d3 from 'd3';
 
@@ -67,6 +68,7 @@ class Layout {
     this._proportionUpdatePending = false;
     this._proportionEvents = [];
     this._trackLabelRenderer = new TrackLabelRenderer(this);
+    this._contigLabelRenderer = new ContigLabelRenderer(this);
 
     // Setup scales
     this._scale = {};
@@ -1030,6 +1032,7 @@ class Layout {
       this.centerOutsideOffset + rulerOffsetAdjustment,
       'foreground'
     );
+    this._contigLabelRenderer.draw();
     // Draw center line for current bp
     viewer.centerLine.draw();
     // Captions positioned on the Map

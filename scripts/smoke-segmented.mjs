@@ -190,12 +190,12 @@ try {
   }));
   await page.waitForTimeout(100);
 
-  async function checkExports(prefix, target, contigLines = false) {
+  async function checkExports(prefix, target, contigLines = false, contigLabels = false) {
     const svg = await page.evaluate(() => { cgv.annotation.visible = false; return cgv.io.getSVG(); });
     assert.ok(svg.startsWith('<svg') || svg.includes('<svg'));
     assert.ok(!/NaN|Infinity/.test(svg));
     await writeFile(path.join(artifacts, `${prefix}.svg`), svg);
-    target.svg = await page.evaluate(async ({svg, contigLines}) => {
+    target.svg = await page.evaluate(async ({svg, contigLines, contigLabels}) => {
       const image = new Image();
       const url = URL.createObjectURL(new Blob([svg], {type: 'image/svg+xml'}));
       image.src = url;
@@ -208,11 +208,18 @@ try {
       return {painted: gapSamples().filter(({x, y}) => {
         const rgba = ctx.getImageData(Math.round(x), Math.round(y), 1, 1).data;
         return rgba[0] < 250 || rgba[1] < 250 || rgba[2] < 250;
-      }).length, lines: contigLines ? paintedContigLineSamples(ctx) : undefined};
-    }, {svg, contigLines});
+      }).length, lines: contigLines ? paintedContigLineSamples(ctx) : undefined,
+      labels: contigLabels ? contigLabelPixels(ctx) : undefined};
+    }, {svg, contigLines, contigLabels});
     assert.equal(target.svg.painted, 0, 'SVG leaves the same empty gaps');
     if (contigLines) { assert.equal(target.svg.lines, target.sampleCount, 'SVG retains every boundary line'); }
-    const png = await page.evaluate(contigLines => new Promise(resolve => {
+    if (contigLabels) {
+      for (const label of target.svg.labels) { assert.ok(label.pixels > 10, `SVG paints ${label.text}`); }
+      const text = await page.evaluate(svg => Array.from(new DOMParser().parseFromString(svg, 'image/svg+xml')
+        .querySelectorAll('text')).map(node => node.textContent).join(''), svg);
+      for (const name of target.names) { assert.ok(text.includes(name), `SVG retains ${name} as text`); }
+    }
+    const png = await page.evaluate(({contigLines, contigLabels}) => new Promise(resolve => {
       const download = cgv.io.download;
       cgv.io.download = async blob => {
         cgv.io.download = download;
@@ -227,15 +234,19 @@ try {
         }).length;
         const reader = new FileReader();
         const lines = contigLines ? paintedContigLineSamples(ctx, 2) : undefined;
-        reader.onload = () => resolve({width: bitmap.width, height: bitmap.height, painted, lines, data: reader.result.split(',')[1]});
+        const labels = contigLabels ? contigLabelPixels(ctx, 2) : undefined;
+        reader.onload = () => resolve({width: bitmap.width, height: bitmap.height, painted, lines, labels, data: reader.result.split(',')[1]});
         reader.readAsDataURL(blob);
       };
       cgv.io.downloadImage(1800, 1600);
-    }), contigLines);
+    }), {contigLines, contigLabels});
     assert.equal(png.painted, 0, 'scaled PNG leaves the same empty gaps');
     if (contigLines) { assert.equal(png.lines, target.sampleCount, 'scaled PNG retains every boundary line'); }
+    if (contigLabels) {
+      for (const label of png.labels) { assert.ok(label.pixels > 40, `scaled PNG paints ${label.text}`); }
+    }
     await writeFile(path.join(artifacts, `${prefix}-2x.png`), Buffer.from(png.data, 'base64'));
-    target.png = {width: png.width, height: png.height, painted: png.painted, lines: png.lines};
+    target.png = {width: png.width, height: png.height, painted: png.painted, lines: png.lines, labels: png.labels};
   }
   await checkExports('segmented', results.exports);
   results.exports.adaptiveLabels = await page.evaluate(() => {
@@ -369,6 +380,61 @@ try {
     results.contigLines[format] = target;
   }
 
+  await page.evaluate(() => {
+    window.contigLabelPixels = (ctx, scale = 1) => contigLabelBounds.map(({text, bounds}) => {
+      const x = Math.floor(bounds.x * scale), y = Math.floor(bounds.y * scale);
+      const width = Math.ceil((bounds.x + bounds.width) * scale) - x;
+      const height = Math.ceil((bounds.y + bounds.height) * scale) - y;
+      const rgba = ctx.getImageData(x, y, width, height).data;
+      let pixels = 0;
+      for (let i = 0; i < rgba.length; i += 4) {
+        if (rgba[i] < 150 && rgba[i + 1] < 150 && rgba[i + 2] < 150 && rgba[i + 3] > 64) { pixels++; }
+      }
+      return {text, pixels};
+    });
+  });
+  results.contigLabels = {};
+  for (const format of ['circular', 'linear']) {
+    await page.evaluate(format => cgv.io.loadJSON({cgview: {version: '1.9.0', ...fixture,
+      captions: [], annotation: {visible: false},
+      settings: {format, showContigLabels: false, showContigLines: true},
+      sequence: {contigGap: 0.2, contigs: [...fixture.sequence.contigs, {name: 'Too small to label', length: 1}]},
+    }}), format);
+    await page.waitForFunction(() => !cgv.layout.fullDrawInProgress);
+    const target = await page.evaluate(() => {
+      cgv.layout.drawExport();
+      window.contigLabelsOffPixels = cgv.canvas.context('foreground').getImageData(0, 0, cgv.width, cgv.height).data;
+      cgv.settings.update({showContigLabels: true});
+      cgv.layout.drawExport();
+      cgv.refreshCanvasLayer();
+      const plans = cgv.layout._contigLabelRenderer.plans();
+      window.contigLabelBounds = plans.map(({text, bounds}) => ({text, bounds}));
+      return {names: plans.map(plan => plan.text), canvas: contigLabelPixels(cgv.canvas.context('foreground'))};
+    });
+    assert.deepEqual(target.names, ['Chromosome', 'Replicon', 'Plasmid']);
+    for (const label of target.canvas) { assert.ok(label.pixels > 10, `Canvas paints ${label.text}`); }
+    await page.locator('#map').screenshot({path: path.join(artifacts, `contig-labels-${format}.png`)});
+    const disabled = await page.evaluate(() => {
+      cgv.settings.update({showContigLabels: false});
+      cgv.layout.drawExport();
+      const pixels = cgv.canvas.context('foreground').getImageData(0, 0, cgv.width, cgv.height).data;
+      return pixels.reduce((count, value, index) => count + (value !== contigLabelsOffPixels[index] ? 1 : 0), 0);
+    });
+    await page.locator('#map').screenshot({path: path.join(artifacts, `contig-labels-${format}-off.png`)});
+    assert.equal(disabled, 0, 'disabling names restores the complete foreground pixel for pixel');
+    await page.evaluate(() => cgv.settings.update({showContigLabels: true}));
+    await page.waitForFunction(() => !cgv.layout.fullDrawInProgress);
+    await checkExports(`contig-labels-${format}`, target, false, true);
+    await page.locator('#map').screenshot({path: path.join(artifacts, `contig-labels-${format}.png`)});
+    const noGaps = await page.evaluate(() => {
+      cgv.sequence.update({contigGap: 0});
+      cgv.layout.drawExport();
+      return cgv.layout._contigLabelRenderer.plans().map(plan => plan.text);
+    });
+    assert.deepEqual(noGaps, target.names, 'labels also fit with gaps turned off');
+    results.contigLabels[format] = target;
+  }
+
   await page.route('https://stats.stothardresearch.ca/**', route => route.fulfill({status: 204}));
   await page.goto(`${origin}/examples/example-contigs.html`);
   await page.waitForFunction(() => window.cgv?.contigs().length > 1 && cgv.sequence.contigGap === 0.1);
@@ -389,7 +455,9 @@ try {
   await checkbox.check();
   assert.equal(await panel.isVisible(), true);
   const contigLines = page.locator('#segmented-map-contig-lines');
+  const contigLabels = page.locator('#segmented-map-contig-labels');
   assert.equal(await contigLines.isChecked(), false);
+  assert.equal(await contigLabels.isChecked(), false);
   await page.evaluate(() => cgv.io.loadJSON({cgview: {version: '1.9.0',
     sequence: {contigGap: 0.4, contigs: [{name: 'A', length: 18000}, {name: 'B', length: 10000}, {name: 'C', length: 6000}]}}}));
   await page.waitForFunction(() => document.getElementById('segmented-map-effective').value === '24');
@@ -398,12 +466,15 @@ try {
   assert.equal(await page.locator('#segmented-map-bp').textContent(), '2833.33');
   await contigLines.check();
   assert.equal(await page.evaluate(() => cgv.io.toJSON().cgview.settings.showContigLines), true);
+  await contigLabels.check();
+  assert.equal(await page.evaluate(() => cgv.io.toJSON().cgview.settings.showContigLabels), true);
   await page.screenshot({path: path.join(artifacts, 'options-circular.png')});
   await page.evaluate(() => cgv.settings.update({format: 'linear'}));
   await page.waitForFunction(() => document.getElementById('segmented-map-angle-readout').hidden);
   assert.equal(await number.inputValue(), '0.4');
   assert.equal(await page.locator('#segmented-map-bp').textContent(), '4250');
   assert.equal(await contigLines.isChecked(), true);
+  assert.equal(await contigLabels.isChecked(), true);
   await page.locator('#segmented-map-slider').evaluate(el => {
     el.value = '0.2'; el.dispatchEvent(new Event('input', {bubbles: true}));
     el.dispatchEvent(new Event('change', {bubbles: true}));
@@ -414,9 +485,11 @@ try {
   assert.equal(await panel.isVisible(), false);
   assert.equal(await page.evaluate(() => cgv.sequence.contigGap), 0.2);
   assert.equal(await page.evaluate(() => cgv.settings.showContigLines), true);
+  assert.equal(await page.evaluate(() => cgv.settings.showContigLabels), true);
   await checkbox.check();
   await page.evaluate(() => cgv.io.loadJSON(cgv.io.toJSON()));
   await page.waitForFunction(() => document.getElementById('segmented-map-contig-lines').checked);
+  assert.equal(await contigLabels.isChecked(), true);
   await page.screenshot({path: path.join(artifacts, 'options-linear.png')});
   for (const invalid of ['-1', '1.01', '']) {
     await number.fill(invalid);
@@ -431,6 +504,11 @@ try {
   await number.fill('0');
   await number.press('Tab');
   await page.waitForFunction(() => !cgv.layout.segmentedMap && document.getElementById('segmented-map-bp').value === '0');
+  assert.equal(await contigLabels.isChecked(), true);
+  await contigLabels.uncheck();
+  assert.equal(await page.evaluate(() => cgv.settings.showContigLabels), false);
+  await page.evaluate(() => cgv.settings.update({showContigLabels: true}));
+  await page.waitForFunction(() => document.getElementById('segmented-map-contig-labels').checked);
   assert.equal(await contigLines.isChecked(), true);
   await contigLines.uncheck();
   assert.equal(await page.evaluate(() => cgv.settings.showContigLines), false);
@@ -440,6 +518,7 @@ try {
     sequence: {contigGap: 1, length: 1000}}}));
   await page.waitForFunction(() => document.getElementById('segmented-map-gap').value === '1');
   assert.equal(await contigLines.isChecked(), false, 'loading JSON without the setting resets the checkbox');
+  assert.equal(await contigLabels.isChecked(), false, 'loading JSON without contig labels resets the checkbox');
   assert.equal(await page.locator('#segmented-map-fraction').textContent(), '0');
   assert.match(await page.locator('#segmented-map-status').textContent(), /single-contig/);
   await page.evaluate(() => cgv.settings.update({format: 'circular'}));

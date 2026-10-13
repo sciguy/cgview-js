@@ -123,6 +123,12 @@ linear maps, use the track divider color, and stay 1 pixel wide at every zoom.
 This also works when `sequence.contigGap` is zero; shared edges have one line.
 The default is `false`.
 
+Set `settings.showContigLabels` to `true` to show full contig names, centered on
+each visible contig inside the tracks and ruler. Names follow the inner arc on
+circular maps and appear below linear maps. The fixed 12 pixel labels are hidden
+when they do not fit their contig or viewport, or overlap other names, captions
+or the legend. They also work with gaps off. The default is `false`.
+
 ```json
 {
     "cgview": {
@@ -138,6 +144,7 @@ The default is `false`.
             "showShading": true,
             "showTrackLabels": true,
             "showContigLines": false,
+            "showContigLabels": false,
             "showBorder": false,
             "borderColor": null,
             "borderThickness": 1,

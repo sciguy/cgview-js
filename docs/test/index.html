@@ -27,7 +27,7 @@
     <script src="../scripts/d3.min.js"></script>
     <script src="../scripts/svgcanvas.iife.js"></script>
     <!-- CGView -->
-    <script src='../dist/cgview.min.js?v=contig-lines'></script>
+    <script src='../dist/cgview.min.js?v=contig-labels'></script>
 
     <link rel="stylesheet" href="../dist/cgview.css" />
     <link rel="stylesheet" href="../styles/controls.css" />
@@ -165,6 +165,7 @@
             <p id='segmented-map-help'>0 turns gaps off; 1 reserves half the map for gaps. The same value works in both formats. The bp equivalent describes display width; no bases are added.</p>
             <p id='segmented-map-status' role='status' aria-live='polite'></p>
             <label title='Draw a line across the tracks at the start and end of each contig, even when the gap size is zero.'><input id='segmented-map-contig-lines' type='checkbox' /> Show contig boundary lines</label>
+            <div><label title='Show full contig names inside the map when they fit. Names are centered on their contig and hidden when space is too limited.'><input id='segmented-map-contig-labels' type='checkbox' /> Show contig names</label></div>
           </div>
           <hr />
         </section>
@@ -354,7 +355,7 @@
     <script src="../scripts/bootstrap.min.js"></script>
 
     <script src='test.js?v=segmented-maps'></script>
-    <script src='segmented-map.js?v=3'></script>
+    <script src='segmented-map.js?v=4'></script>
     <script src='track-sizing.js?v=3'></script>
     <script src='../scripts/controls.js'></script>
 

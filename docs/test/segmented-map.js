@@ -9,6 +9,7 @@
   const countOutput = document.getElementById('segmented-map-count');
   const status = document.getElementById('segmented-map-status');
   const contigLines = document.getElementById('segmented-map-contig-lines');
+  const contigLabels = document.getElementById('segmented-map-contig-labels');
   let editingNumber = false;
   let syncFrame;
   let drawFrame;
@@ -17,6 +18,7 @@
     if (cgv.loading) { return; }
     const gap = cgv.sequence.contigGap;
     contigLines.checked = cgv.settings.showContigLines;
+    contigLabels.checked = cgv.settings.showContigLabels;
     const mapping = cgv.layout.segmentedMap;
     const effective = (cgv.layout.circularMap?.gap || 0) * 180 / Math.PI;
     const count = cgv.sequence.contigs().filter(contig => contig.visible && contig.length > 0).length;
@@ -72,6 +74,9 @@
   slider.addEventListener('change', () => requestDraw(false));
   contigLines.addEventListener('change', () => {
     cgv.settings.update({showContigLines: contigLines.checked});
+  });
+  contigLabels.addEventListener('change', () => {
+    cgv.settings.update({showContigLabels: contigLabels.checked});
   });
   for (const event of ['sequence-update', 'contigs-add', 'contigs-update', 'contigs-remove',
     'contigs-moved', 'settings-update', 'viewer-update']) {

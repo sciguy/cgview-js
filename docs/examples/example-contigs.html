@@ -28,7 +28,7 @@
     <!-- D3 -->
     <script src="../scripts/d3.min.js"></script>
     <!-- CGView -->
-    <script src='../dist/cgview.min.js?v=contig-lines'></script>
+    <script src='../dist/cgview.min.js?v=contig-labels'></script>
     <link rel="stylesheet" href="../dist/cgview.css" />
     <link rel="stylesheet" href="../styles/controls.css" />
     <!-- CGParse -->
@@ -163,6 +163,11 @@ cgv.draw();
 To mark both edges of each contig with lines across the tracks, use
 `cgv.settings.update({showContigLines: true})`. Lines are radial on circular maps
 and vertical on linear maps. They also work with gaps turned off.
+
+Use `cgv.settings.update({showContigLabels: true})` to show complete contig names
+inside the tracks and ruler. Names are centered on their contig and follow the
+inner arc of circular maps, or sit below linear maps. Names that do not fit are
+hidden; their text is not shortened or shrunk. This also works without gaps.
 
 The default is `0`, which retains continuous maps. Nonzero values are saved in
 CGView JSON as `sequence.contigGap`; changing format uses the same saved value.
