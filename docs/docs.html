@@ -84,6 +84,7 @@
         <li><a class="side-link" href="#s.record-action-advantages">Advantages</a></li>
         <li><a class="side-link" href="#s.events">Events</a></li>
         <li><a class="side-link" href="#s.dirty-data">Dirty Data</a></li>
+        <li><a class="side-link" href="#s.label-settings">Label Settings and JSON</a></li>
         <li><a class="side-link" href="#s.details-by-record-type">Record Types</a></li>
         <!-- REPLACE_NAV START -->
         <li><a class='side-link indent' href='#s.Viewer'>Viewer</a></li>
@@ -472,6 +473,36 @@ cgv.dataHasChanged
 ```
 
 </section>
+<section id="s.label-settings">
+
+# Label Settings and JSON
+
+The outside label settings are saved directly under `annotation` in map JSON.
+Each can be updated independently, for example
+`cgv.annotation.update({labelSpacing: 5})`, without resetting the others.
+Classic and Adaptive share density, spacing, and viewport containment settings.
+Adaptive animates label movements, respecting reduced-motion preferences.
+See [Annotation](api/Annotation.html) for all label settings and defaults.
+
+When loading older JSON, `labelPlacement: "angled"` becomes
+`labelMethod: "adaptive"`, and `labelPlacement: "default"` becomes
+`labelMethod: "classic"`. Maps saved before 1.9 without a placement setting also
+use Classic. New viewers and current-format maps without a method use Adaptive.
+
+Earlier experimental JSON using `externalLabelRenderer` and
+`externalLabelRendererOptions` is also converted on import. The method becomes
+`labelMethod`; nested `labelDensity`, `constrainToViewport`, and `gap` become
+`labelDensity`, `keepLabelsInView`, and `labelSpacing`. Explicit flat fields take
+precedence, including zero and false. Resaving writes only the current fields.
+The old `priorityMax` count is not converted to density; when no density is
+provided, the default is used.
+
+JavaScript integrations must replace the removed `labelPlacement`,
+`labelPlacementFast`, and `labelPlacementFull` APIs with `labelMethod`, and use
+`labelDensity` instead of `priorityMax`. Legacy-name conversion applies to JSON
+imports, not direct property assignments or `annotation.update()` calls.
+
+</section>
 <section id="s.details-by-record-type">
 
 # Details by Record Type
@@ -761,25 +792,6 @@ Attribute                        | Type      | Description
 [inlineLabelColor](api/Annotation.html#inlineLabelColor) | String | Optional inline-label color override. When omitted, `color` is used if defined; otherwise black or white is selected for contrast against the rendered feature color.
 [visible](api/CGObject.html#visible) | Boolean   | Labels are visible [Default: true]
 [meta](api/CGObject.html#meta)       | Object    | [Meta data](tutorials/details-meta-data.html) for Annotation
-
-The outside label settings are saved directly under `annotation` in map JSON.
-Each can be updated independently, for example
-`cgv.annotation.update({labelSpacing: 5})`, without resetting the others.
-Classic and Adaptive share density, spacing, and viewport containment settings.
-Adaptive animates label movements, respecting reduced-motion preferences.
-
-When loading older JSON, `labelPlacement: "angled"` becomes
-`labelMethod: "adaptive"`, and `labelPlacement: "default"` becomes
-`labelMethod: "classic"`. Maps saved before 1.9 without a placement setting also
-use Classic. New viewers and current-format maps without a method use Adaptive.
-
-Earlier experimental JSON using `externalLabelRenderer` and
-`externalLabelRendererOptions` is also converted on import. The method becomes
-`labelMethod`; nested `labelDensity`, `constrainToViewport`, and `gap` become
-`labelDensity`, `keepLabelsInView`, and `labelSpacing`. Explicit flat fields take
-precedence, including zero and false. Resaving writes only the current fields.
-The old `priorityMax` count is not converted to density; when no density is
-provided, the default is used.
 
 </section>
 <section id='s.Bookmark'>

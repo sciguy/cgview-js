@@ -90,176 +90,105 @@
 <div id="wrap" class="clearfix jaguar">
     <div class="main">
 
-        <h1 class="page-title" data-filename="LabelPlacementDefault.js.html">Source: LabelPlacementDefault.js</h1>
+        <h1 class="page-title" data-filename="CircularMap.js.html">Source: CircularMap.js</h1>
 
 
 
 
     <section>
         <article>
-            <pre class="source language-javascript "><code class="language-javascript">//////////////////////////////////////////////////////////////////////////////
-// Label Placement Default
-//////////////////////////////////////////////////////////////////////////////
+            <pre class="source language-javascript "><code class="language-javascript">// Circular projection. Copyright 2016-2026 Jason R. Grant. Apache-2.0.
+import SegmentedMap from './SegmentedMap';
+const TAU = 2 * Math.PI;
 
 /**
- * CGView.js – Interactive Circular Genome Viewer
- * Copyright © 2016–2026 Jason R. Grant
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *     http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
-
-import Rect from './Rect';
-import CGArray from './CGArray';
-import utils from './Utils';
-
-/**
- * LabelPlacementDefault is the default method to find where to place feature
- * [Labels](Label.html) on the map. LabelPlacementDefault is used by
- * [Annotation](Annotation.html) before drawing [feature](Feature.html) names
- * on the map.
- *
- * The default method, only uses straight lines perpendicular to the map and
- * stacks them as necessary to avoid collisions.
- *
- * This class can be extended to provide new ways to place labels.
- *
- * TODO:
- * - What is requires by the class
- *   - array of labels
- *   - access to annotation and viewer object
- *   - some default constants: ...
- * - What should class do
- *   - have placeLabels medthod that take an aray of labels to place
- *   - for each label
- *     - add rect
- *     - attchement point
- *
+ * Immutable angular projection of the shared contig geometry.
  * @private
  */
-class LabelPlacementDefault {
-
+class CircularMap {
   /**
-   * Create a new label placement instance
-   * @param {Annotation} annotation - The CGView annotation object
-   * @param {Object} options - ...
+   * Add a gap after every contig, including the final or sole contig.
+   * @param {Number[]} lengths - Positive visible contig lengths in map order.
+   * @param {Number} ratio - Shared gap setting, from 0 to 1.
+   * @returns {CircularMap} Independent projection; no sequence changes.
    */
-  constructor(annotation, options = {}) {
-    this._annotation = annotation;
-    this._initialLabelLineLength = annotation._labelLineLength;
-    this._labelLineMarginInner = annotation._labelLineMarginInner;
-    this._labelLineMarginOuter = annotation._labelLineMarginOuter;
-  }
-
-  //////////////////////////////////////////////////////////////////////////
-  // Methods / Properties proved to sub classes
-  //////////////////////////////////////////////////////////////////////////
-
-
-  /**
-   * @member {Viewer} - Get the *Viewer*
-   */
-  get viewer() {
-    return this.annotation.viewer;
-  }
-
-  /**
-   * @member {Annotation} - Get the *Annotation*
-   */
-  get annotation() {
-    return this._annotation;
+  constructor(lengths, ratio) {
+    this.geometry = new SegmentedMap(lengths, ratio, {circular: true});
+    this.length = this.geometry.length;
+    this.gapCount = this.geometry.gapCount;
+    this.gapFraction = this.geometry.gapFraction;
+    this.gapBp = this.geometry.gapBp;
+    this.gap = this.geometry.gapSize * TAU;
+    this.radiansPerBp = this.geometry.unitsPerBp * TAU;
+    // Keep the center of base 1 at twelve o'clock.
+    this.origin = -Math.PI / 2 - this.radiansPerBp / 2;
+    this.segments = this.geometry.segments.map(segment => Object.freeze({...segment,
+      startAngle: this.origin + segment.startPosition * TAU,
+      stopAngle: this.origin + segment.stopPosition * TAU}));
+    Object.freeze(this.segments);
+    Object.freeze(this);
   }
 
   /**
-   * @member {Canvas} - Get the *Canvas*
+   * Find the contig containing a biological base cell.
+   * @param {Number} bp - Biological position, possibly fractional or unwrapped.
+   * @returns {Object} Immutable segment; no model changes.
    */
-  get canvas() {
-    return this.viewer.canvas;
+  segmentForBp(bp) { return this.geometry.segmentForBp(bp); }
+
+  /**
+   * Project a bp, using segment context to disambiguate shared cell edges.
+   * @param {Number} bp - Biological bp, possibly fractional or unwrapped.
+   * @param {Object} [segment] - Segment returned by this mapping.
+   * @returns {Number} Display angle in radians; no state changes.
+   */
+  angleForBp(bp, segment) {
+    return this.origin + this.geometry.positionForBp(bp, segment) * TAU;
   }
 
   /**
-   * @member {Number} - Get the initial line length for labels.
+   * Invert an angle, distinguishing gaps from sequence cells.
+   * @param {Number} angle - Display angle in radians, on any turn.
+   * @param {Object} [options] - gap: 'none' returns undefined in gaps; otherwise
+   *   use the nearest boundary base, with ties choosing the preceding contig.
+   * @returns {Number|undefined} Biological bp; no state changes.
    */
-  get initialLabelLineLength() {
-    return this._initialLabelLineLength;
+  bpForAngle(angle, options) {
+    return this.geometry.bpForPosition((angle - this.origin) / TAU, options);
   }
 
   /**
-   * Return the distance from the map center to where the label rect should be placed.
-   * If lineLength is provided it will be included in the calculation, otherwise,
-   * the default labelLineLength will be used.
-   * @param {Number} lineLength - Length of the label line
-   * @return {Number} - Distance from map center ot where label rect should be placed.
+   * Split a biological range into continuous contig pieces.
+   * @param {Number} start - First biological position.
+   * @param {Number} stop - Last position, possibly preceding start across the origin.
+   * @param {Object} [options] - edges: include half-base cell edges.
+   * @returns {Object[]} New {start, stop, segment} pieces; inputs are unchanged.
    */
-  rectCenterOffset(lineLength=this.initialLabelLineLength) {
-    return this._rectOffsetWithoutLineLength + lineLength;
-  }
-
-
-  //////////////////////////////////////////////////////////////////////////
-  // Required Method to override in subclasses
-  //////////////////////////////////////////////////////////////////////////
+  rangesFor(start, stop, options) { return this.geometry.rangesFor(start, stop, options); }
 
   /**
-   * Return the class name as a string.
-   * @return {String} - 'LabelPlacementDefault'
+   * Intersect a clockwise angular viewport with sequence cells.
+   * @param {Number} start - First display angle in radians.
+   * @param {Number} stop - Last angle, wrapping if less than start.
+   * @returns {Object[]} New biological ranges; gap-only intervals return none.
    */
-  toString() {
-    return 'LabelPlacementDefault';
+  rangesForAngles(start, stop) {
+    return this.geometry.rangesForPositions((start - this.origin) / TAU, (stop - this.origin) / TAU);
   }
 
   /**
-   * @member {Viewer} - Get the name of this LabelPlacement
+   * Create a callable angular scale without changing this geometry.
+   * @returns {Function} Scale with inverse, independent copy, domain and range access.
    */
-  get name() {
-    return 'default';
+  scale() {
+    const scale = this.geometry.scale([this.origin, this.origin + TAU]);
+    scale.mapping = this;
+    scale.copy = () => this.scale();
+    return scale;
   }
-
-  /**
-   * Place provided labels.
-   *
-   * Override this method is subclasses.
-   *
-   * @param {Array} labels - The labels to place.
-   // * @param {Number} rectOffset - Initial distance from the map for label rect placement.
-   * @param {Object} options - ...
-   */
-  placeLabels(labels, outerOffset) {
-    const canvas = this.canvas;
-    let label, bp, lineLength, overlappingRect;
-    this._rectOffsetWithoutLineLength = outerOffset + this._labelLineMarginInner + this._labelLineMarginOuter;
-
-    const placedRects = new CGArray();
-    for (let i = 0, len = labels.length; i &lt; len; i++) {
-      label = labels[i];
-      bp = label.bp;
-      lineLength = this.initialLabelLineLength;
-      do {
-        const outerPt = canvas.pointForBp(bp, this.rectCenterOffset(lineLength));
-        const rectOrigin = utils.rectOriginForAttachementPoint(outerPt, label.lineAttachment, label.width, label.height);
-        label.rect = new Rect(rectOrigin.x, rectOrigin.y, label.width, label.height);
-        overlappingRect = label.rect.overlap(placedRects);
-        lineLength += label.height;
-      } while (overlappingRect);
-      placedRects.push(label.rect);
-      label.attachementPt = label.rect.ptForClockPosition(label.lineAttachment);
-    }
-  }
-
-
 }
 
-export default LabelPlacementDefault;
-
+export default CircularMap;
 </code></pre>
         </article>
     </section>

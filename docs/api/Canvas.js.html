@@ -138,6 +138,7 @@ const AUTO_BORDER_BLEND = 0.5;
  * ------------------|---------------
  * background        | for drawing behind the map
  * map               | main layer, where the map is drawn
+ * labels            | external label renderers that animate independently of the map
  * foreground        | for drawing in front of the map (e.g. map-based captions/legend, centerLine)
  * canvas            | layer for drawing static components (e.g. canvas-based captions/legend)
  * debug             | layer to draw debug information
@@ -159,7 +160,7 @@ class Canvas {
 
     // Create layers
     this.determinePixelRatio(container);
-    this._layerNames = ['background', 'map', 'foreground', 'canvas', 'debug', 'ui'];
+    this._layerNames = ['background', 'map', 'labels', 'foreground', 'canvas', 'debug', 'ui'];
     this._layers = this.createLayers(container, this._layerNames, this._width, this._height);
 
     // This value is used to restrict the draw range for testing (see _testDrawRange)
@@ -461,6 +462,25 @@ class Canvas {
   // So when the zoomFactor is large, switch to drawing lines ([path](#path) handles this).
 
   drawElement(options = {}) {
+    const mapping = this.layout?.segmentedMap;
+    if (!mapping) { return this._drawElement(options); }
+    const pieces = mapping.rangesFor(options.start, options.stop);
+    pieces.forEach((piece, index) => {
+      let decoration = options.decoration;
+      // A split feature keeps its arrow only at its biological terminal end.
+      if ((decoration === 'clockwise-arrow' &amp;&amp; index &lt; pieces.length - 1) ||
+        (decoration === 'counterclockwise-arrow' &amp;&amp; index > 0)) {
+        decoration = 'arc';
+      }
+      this._drawElement({...options, ...piece, decoration});
+    });
+  }
+
+  /**
+   * Draw one continuous element, bounded by its segment when present.
+   * @private
+   */
+  _drawElement(options = {}) {
     const settings = this.viewer.settings;
     let {
       layer = 'map',
@@ -479,7 +499,23 @@ class Canvas {
       fast = false,
       selected = false,
       minArcLength = this.viewer.legend.defaultMinArcLength,
+      segment,
     } = options;
+
+    const path = (...args) => {
+      if (segment) { args[6] = segment; }
+      return this.path(...args);
+    };
+    const pointForBp = (...args) => {
+      if (segment) { args[2] = segment; }
+      return this.pointForBp(...args);
+    };
+    const constrainEdges = () => {
+      if (segment) {
+        start = Math.max(start, segment.start - 0.5);
+        stop = Math.min(stop, segment.stop + 0.5);
+      }
+    };
 
     // Nothing to draw
     if (decoration === 'none') { return; }
@@ -558,6 +594,7 @@ class Canvas {
         start = middleBP - (minArcLengthBp / 2);
         stop = middleBP + (minArcLengthBp / 2);
       }
+      constrainEdges();
 
       // Skip drawing features that are too small to see (less than 0.1 pixels)
       // Only skip if minArcLengthPixels is 0 (i.e. no minimum length adjustment)
@@ -573,7 +610,7 @@ class Canvas {
         ctx.beginPath();
         ctx.strokeStyle = color;
         ctx.lineWidth = mainWidth;
-        this.path(layer, centerOffset, start, stop);
+        path(layer, centerOffset, start, stop);
         ctx.stroke();
 
         const shadowOffsetDiff = (mainWidth / 2) + (shadowWidth / 2);
@@ -581,19 +618,19 @@ class Canvas {
         // Highlight
         ctx.beginPath();
         ctx.strokeStyle = new Color(color).lighten(shadowColorDiff).rgbaString;
-        this.path(layer, centerOffset + shadowOffsetDiff, start, stop);
+        path(layer, centerOffset + shadowOffsetDiff, start, stop);
         ctx.stroke();
 
         // Shadow
         ctx.beginPath();
         ctx.strokeStyle = new Color(color).darken(shadowColorDiff).rgbaString;
-        this.path(layer, centerOffset - shadowOffsetDiff, start, stop);
+        path(layer, centerOffset - shadowOffsetDiff, start, stop);
         ctx.stroke();
       } else {
         ctx.beginPath();
         ctx.strokeStyle = color;
         ctx.lineWidth = width;
-        this.path(layer, centerOffset, start, stop);
+        path(layer, centerOffset, start, stop);
         ctx.stroke();
       }
 
@@ -611,12 +648,12 @@ class Canvas {
         // ctx.strokeStyle = 'rgba(0,0,0,0.5)';
         ctx.strokeStyle = borderColor;
         ctx.lineWidth = borderWidth;
-        this.path(layer, centerOffset + halfMainWidth - adjustedBorderWidth, start, stop);
+        path(layer, centerOffset + halfMainWidth - adjustedBorderWidth, start, stop);
 
         // ctx.lineTo(arrowTipPt.x, arrowTipPt.y);
         // ctx.lineTo(shadowPt.x, shadowPt.y);
-        this.path(layer, centerOffset - halfMainWidth + adjustedBorderWidth, stop, stop, true, 'noMoveTo');
-        this.path(layer, centerOffset - halfMainWidth + adjustedBorderWidth, stop, start, true, 'noMoveTo');
+        path(layer, centerOffset - halfMainWidth + adjustedBorderWidth, stop, stop, true, 'noMoveTo');
+        path(layer, centerOffset - halfMainWidth + adjustedBorderWidth, stop, start, true, 'noMoveTo');
         ctx.closePath();
 
         ctx.stroke();
@@ -634,7 +671,7 @@ class Canvas {
       // Using width which changes according zoom factor upto a point
       const arrowHeadLengthPixels = autoArrowHeadLengthPixels ??
         this.arrowHeadLengthPixels({centerOffset, featureLengthBp: this.sequence.lengthOfRange(start, stop), width});
-      const arrowHeadLengthBp = arrowHeadLengthPixels / this.pixelsPerBp(centerOffset);
+      let arrowHeadLengthBp = arrowHeadLengthPixels / this.pixelsPerBp(centerOffset);
 
       // If arrow head length is longer than feature length, adjust start and stop
       const featureLength = this.sequence.lengthOfRange(start, stop);
@@ -648,6 +685,8 @@ class Canvas {
         start = middleBP - adjustedFeatureHalfLength;
         stop = middleBP + adjustedFeatureHalfLength;
       }
+      constrainEdges();
+      if (segment) { arrowHeadLengthBp = Math.min(arrowHeadLengthBp, stop - start); }
 
       // Set up drawing direction
       const arcStartBp = (decoration === 'clockwise-arrow') ? start : stop;
@@ -657,57 +696,57 @@ class Canvas {
       // Calculate important points
       const halfWidth = width / 2;
       const arcStopBp = arrowTipBp - (direction * arrowHeadLengthBp);
-      const arrowTipPt = this.pointForBp(arrowTipBp, centerOffset);
-      // const innerArcStartPt = this.pointForBp(arcStopBp, centerOffset - halfWidth);
+      const arrowTipPt = pointForBp(arrowTipBp, centerOffset);
+      // const innerArcStartPt = pointForBp(arcStopBp, centerOffset - halfWidth);
       let innerArcStartPt;
       if (drawBorder) {
-        innerArcStartPt = this.pointForBp(arcStopBp, centerOffset - halfWidth + (borderWidth / 2));
+        innerArcStartPt = pointForBp(arcStopBp, centerOffset - halfWidth + (borderWidth / 2));
       } else {
-        innerArcStartPt = this.pointForBp(arcStopBp, centerOffset - halfWidth);
+        innerArcStartPt = pointForBp(arcStopBp, centerOffset - halfWidth);
       }
 
       if (showShading &amp;&amp; !fast) {
         const halfMainWidth = (width / 2) - shadowWidth;
-        const shadowPt = this.pointForBp(arcStopBp, centerOffset - halfMainWidth);
+        const shadowPt = pointForBp(arcStopBp, centerOffset - halfMainWidth);
 
         // Main Arrow
         ctx.beginPath();
         ctx.fillStyle = color;
-        this.path(layer, centerOffset + halfMainWidth, arcStartBp, arcStopBp, direction === -1);
+        path(layer, centerOffset + halfMainWidth, arcStartBp, arcStopBp, direction === -1);
         ctx.lineTo(arrowTipPt.x, arrowTipPt.y);
         ctx.lineTo(shadowPt.x, shadowPt.y);
-        this.path(layer, centerOffset - halfMainWidth, arcStopBp, arcStartBp, direction === 1, 'noMoveTo');
+        path(layer, centerOffset - halfMainWidth, arcStopBp, arcStartBp, direction === 1, 'noMoveTo');
         ctx.closePath();
         ctx.fill();
 
         // Highlight
-        const highlightPt = this.pointForBp(arcStopBp, centerOffset + halfMainWidth);
+        const highlightPt = pointForBp(arcStopBp, centerOffset + halfMainWidth);
         ctx.beginPath();
         ctx.fillStyle = new Color(color).lighten(shadowColorDiff).rgbaString;
-        this.path(layer, centerOffset + halfWidth, arcStartBp, arcStopBp, direction === -1);
+        path(layer, centerOffset + halfWidth, arcStartBp, arcStopBp, direction === -1);
         ctx.lineTo(arrowTipPt.x, arrowTipPt.y);
         ctx.lineTo(highlightPt.x, highlightPt.y);
-        this.path(layer, centerOffset + halfMainWidth, arcStopBp, arcStartBp, direction === 1, 'noMoveTo');
+        path(layer, centerOffset + halfMainWidth, arcStopBp, arcStartBp, direction === 1, 'noMoveTo');
         ctx.closePath();
         ctx.fill();
 
         // Shadow
         ctx.beginPath();
         ctx.fillStyle = new Color(color).darken(shadowColorDiff).rgbaString;
-        this.path(layer, centerOffset - halfWidth, arcStartBp, arcStopBp, direction === -1);
+        path(layer, centerOffset - halfWidth, arcStartBp, arcStopBp, direction === -1);
         ctx.lineTo(arrowTipPt.x, arrowTipPt.y);
         ctx.lineTo(shadowPt.x, shadowPt.y);
-        this.path(layer, centerOffset - halfMainWidth, arcStopBp, arcStartBp, direction === 1, 'noMoveTo');
+        path(layer, centerOffset - halfMainWidth, arcStopBp, arcStartBp, direction === 1, 'noMoveTo');
         ctx.closePath();
         ctx.fill();
       } else {
         // Draw arc with arrow head
         ctx.beginPath();
         ctx.fillStyle = color;
-        this.path(layer, centerOffset + halfWidth, arcStartBp, arcStopBp, direction === -1);
+        path(layer, centerOffset + halfWidth, arcStartBp, arcStopBp, direction === -1);
         ctx.lineTo(arrowTipPt.x, arrowTipPt.y);
         ctx.lineTo(innerArcStartPt.x, innerArcStartPt.y);
-        this.path(layer, centerOffset - halfWidth, arcStopBp, arcStartBp, direction === 1, 'noMoveTo');
+        path(layer, centerOffset - halfWidth, arcStopBp, arcStartBp, direction === 1, 'noMoveTo');
         ctx.closePath();
         ctx.fill();
       }
@@ -726,12 +765,12 @@ class Canvas {
         // ctx.strokeStyle = 'rgba(0,0,0,0.5)';
         ctx.strokeStyle = borderColor;
         ctx.lineWidth = borderWidth;
-        this.path(layer, centerOffset + halfMainWidth - adjustedBorderWidth, arcStartBp, arcStopBp, direction === -1);
+        path(layer, centerOffset + halfMainWidth - adjustedBorderWidth, arcStartBp, arcStopBp, direction === -1);
 
         ctx.lineTo(arrowTipPt.x, arrowTipPt.y);
         ctx.lineTo(innerArcStartPt.x, innerArcStartPt.y);
 
-        this.path(layer, centerOffset - halfMainWidth + adjustedBorderWidth, arcStopBp, arcStartBp, direction === 1, 'noMoveTo');
+        path(layer, centerOffset - halfMainWidth + adjustedBorderWidth, arcStopBp, arcStartBp, direction === 1, 'noMoveTo');
         ctx.closePath();
 
         ctx.stroke();
@@ -761,8 +800,8 @@ class Canvas {
    */
   // FIXME: try calling layout.path with object parameters and compare speed
   // e.g. path({layer: 'map', offset = radius, etc})
-  path(layer, centerOffset, startBp, stopBp, anticlockwise = false, startType = 'moveTo') {
-    this.layout.path(layer, centerOffset, startBp, stopBp, anticlockwise, startType);
+  path(layer, centerOffset, startBp, stopBp, anticlockwise = false, startType = 'moveTo', segment) {
+    this.layout.path(layer, centerOffset, startBp, stopBp, anticlockwise, startType, segment);
   }
 
   /**
@@ -798,8 +837,8 @@ class Canvas {
    * Alias for Layout [pointForBp](Layout.html#pointForBp)
    * @private
    */
-  pointForBp(bp, centerOffset) {
-    return this.layout.pointForBp(bp, centerOffset);
+  pointForBp(bp, centerOffset, segment) {
+    return this.layout.pointForBp(bp, centerOffset, segment);
   }
 
   /**
@@ -921,8 +960,13 @@ class Canvas {
         const width = widths[index] * widthScale;
         const pixelOffset = cursor + (width / 2);
         const glyphBp = bp + (textDirection * pixelOffset / pixelsPerBp);
-        const point = this.pointForBp(glyphBp, centerOffset);
-        const angle = this.viewer.scale.bp(glyphBp) + (Math.PI / 2) + (flipped ? Math.PI : 0);
+        // Glyph spacing is display distance. Biological interpolation would
+        // introduce a gap into a word positioned beside a contig boundary.
+        const radians = this.layout?.circularMap ?
+          this.viewer.scale.bp(bp) + textDirection * pixelOffset / centerOffset : this.viewer.scale.bp(glyphBp);
+        const point = this.layout?.circularMap ?
+          this.layout.delegate.pointForAngle(radians, centerOffset) : this.pointForBp(glyphBp, centerOffset);
+        const angle = radians + (Math.PI / 2) + (flipped ? Math.PI : 0);
         ctx.save();
         ctx.translate(point.x, point.y);
         ctx.rotate(angle);
@@ -972,7 +1016,9 @@ class Canvas {
    * Alias for Layout [bpForPoint](Layout.html#bpForPoint)
    * FIXME: this should be removed and everywhere should call layout method OR not
    * @param {Point} - Point object with x and y properties
-   * @param {Object} options - Options for the bpForPoint method (use float: true to get fractional bp)
+   * @param {Object} options - Use float: true for fractional bp. On segmented
+   * circular maps, gap: 'none' returns undefined inside a gap; the default
+   * gap: 'nearest' returns the closest contig boundary base.
    * @private
    */
   bpForPoint(point, options={}) {
