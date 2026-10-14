@@ -10,6 +10,7 @@
 - Added a Legend `defaultDecoration`, defaulting to `auto`, for LegendItems without an explicit decoration.
 - Added `selected` as a Feature attribute, with selected feature rendering support.
 - Added configurable map element borders: `showBorder`, `borderColor`, and `borderThickness`.
+- Feature and backbone borders now default to automatic colors when `settings.borderColor` is omitted, `undefined`, or `null`, blending each fill 50% toward black or white for background contrast while preserving opacity. Automatic coloring is saved as `null` in JSON.
 - Added backbone `showBorder` and `showShading` overrides.
 - Updated canvas element drawing to support border styling, selected outlines, and object-style draw options.
 - Added `Selection` support to the Viewer, disabled by default.
@@ -24,6 +25,10 @@
 - Added legend `backgroundStyle` options for rectangular backgrounds (the default) or text halos with swatch outlines. Legends now inherit the current map background when no explicit background color is set, including after JSON reloads and color inversion.
 - Added `showTrackLabels` for compact feature and plot track identification at close zoom in circular and linear maps. Feature slots include strand, reading-frame, type, or legend details, based on work by @paulstothard.
 - Added `Annotation.labelPosition` modes for outside, inline, and automatic feature labels, with automatic placement as the default. Inline labels include smooth bounded font shrinking, optional ellipsis truncation, internal padding, contrast-aware colors, collision handling, and circular or linear text rendering, based on work by @paulstothard.
+- Added `Annotation.labelMethod` with `adaptive` (the default) and `classic` outside label rendering. Adaptive smoothly animates label placement during panning and zooming and respects reduced-motion preferences.
+- Added shared, flat annotation settings: `labelDensity` (`0..1`, from Clean to Maximum), `keepLabelsInView`, `labelSpacing`, and `labelLineThickness`. Spacing also controls viewport padding. Each setting can be updated independently and is saved in map JSON.
+- Removed `labelPlacement`, `labelPlacementFast`, `labelPlacementFull`, and `priorityMax` from the annotation API. JSON import converts `angled` to `adaptive` and `default` to `classic`; maps saved before 1.9 without an explicit method retain Classic.
+- Added import conversion for earlier experimental `externalLabelRenderer` and nested `externalLabelRendererOptions` JSON to the flat annotation fields, with explicit flat settings taking precedence.
 - Fixed unnamed feature popovers showing `undefined`.
 - Kept hover highlights below legends and captions.
 - Cleared transient hover state when the pointer leaves the viewer.

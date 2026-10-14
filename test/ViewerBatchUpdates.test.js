@@ -118,6 +118,28 @@ describe('Viewer update batching', () => {
     },
   );
 
+  test.each(['map', 'labels', 'all'])('defers %s label cleanup until the next draw', layerName => {
+    const cgv = createViewer();
+    const host = cgv.annotation._externalLabels;
+    const clearLabels = jest.spyOn(host, 'clear');
+    const clearCanvas = jest.spyOn(cgv.canvas, 'clear');
+    const drawnFeatures = cgv.annotation._featureLabelRenderer.drawnFeatures;
+    drawnFeatures.add({});
+    jest.spyOn(cgv.layout, 'drawFull').mockImplementation(() => {});
+
+    cgv.batchUpdates(() => cgv.clear(layerName), {draw: false});
+    expect(clearLabels).not.toHaveBeenCalled();
+    expect(clearCanvas).not.toHaveBeenCalled();
+    expect(drawnFeatures.size).toBe(1);
+
+    cgv.drawFull();
+    expect(clearLabels).toHaveBeenCalledWith('redraw');
+    expect(clearCanvas).toHaveBeenCalledWith(layerName);
+    if (layerName === 'map') expect(clearCanvas).toHaveBeenCalledWith('labels');
+    expect(drawnFeatures.size).toBe(layerName === 'labels' ? 1 : 0);
+    expect(cgv._pendingLayerClears.size).toBe(0);
+  });
+
   test.each(['circular', 'linear'])('retains layout batching, events, and focus in %s maps', format => {
     const cgv = createViewer({format});
     addTracks(cgv);

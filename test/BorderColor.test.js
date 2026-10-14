@@ -124,6 +124,26 @@ describe('Automatic border colors', () => {
     expect(loaded.theme.customized).toBe(false);
   });
 
+  test.each(['circular', 'linear'])('uses alternating backbone fills on a %s map', format => {
+    const viewer = new Viewer('#loaded-map', {
+      settings: {showBorder: true, showShading: false, adaptiveBorderThickness: false},
+      sequence: {contigs: [{length: 1000}, {length: 1000}]},
+      backbone: {color: 'rgba(200,100,40,0.4)', colorAlternate: 'blue'},
+    });
+    viewer.settings.update({format});
+    const context = viewer.canvas.context('map');
+    const borders = [];
+    jest.spyOn(context, 'stroke').mockImplementation(() => {
+      borders.push(new Color(context.strokeStyle).rgbaString);
+    });
+    viewer.backbone.draw();
+    expect(borders.sort()).toEqual(['rgba(0,0,128,1)', 'rgba(100,50,20,0.4)']);
+    viewer.settings.backgroundColor = 'black';
+    borders.length = 0;
+    viewer.backbone.draw();
+    expect(borders.sort()).toEqual(['rgba(128,128,255,1)', 'rgba(228,178,148,0.4)']);
+  });
+
   test.each(['invertMapColors', 'invertAllColors'])('%s preserves automatic mode', method => {
     expect(cgv.settings.borderColor).toBeUndefined();
     cgv[method]();

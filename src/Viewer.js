@@ -1344,6 +1344,15 @@ class Viewer {
       }
       return;
     }
+    if (['map', 'labels', 'all'].includes(layerName)) {
+      if (!this.layout?._exporting) {
+        const annotation = this.annotation;
+        const reason = annotation && (!annotation.visible || annotation.labelPosition === 'inline') ? 'hidden' : 'redraw';
+        annotation?._externalLabels?.clear(reason);
+        if (layerName === 'map' || layerName === 'all') { annotation?._featureLabelRenderer?.drawnFeatures.clear(); }
+      }
+      if (layerName === 'map') { this.canvas.clear('labels'); }
+    }
     this.canvas.clear(layerName);
   }
 
@@ -1448,7 +1457,7 @@ class Viewer {
    */
   _flushCanvasLayer() {
     if (this.updating) { return; }
-    this._pendingLayerClears.forEach(layerName => this.canvas.clear(layerName));
+    this._pendingLayerClears.forEach(layerName => this.clear(layerName));
     this._pendingLayerClears.clear();
     if (this._canvasLayerDirty) {
       this._canvasLayerDirty = false;
