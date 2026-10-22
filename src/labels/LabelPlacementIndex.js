@@ -1,5 +1,5 @@
 /** Production label rendering. Copyright 2016-2026 Jason R. Grant. Apache-2.0. */
-import {segmentsIntersect, segmentsTooClose} from './LabelGeometry';
+import {labelGap, segmentsIntersect, segmentsTooClose} from './LabelGeometry';
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 
@@ -70,12 +70,12 @@ class ShapeGrid {
 }
 
 function conflict(a, b, options) {
-  if (overlap(a.rect, b.rect, options.gap)) { return true; }
-  const [p, q] = a.points, [s, t] = b.points, margin = options.lineWidth + 0.75 + 1e-7;
+  if (overlap(a.placement.rect, b.placement.rect, labelGap(a, b, options))) { return true; }
+  const [p, q] = a.placement.points, [s, t] = b.placement.points, margin = options.lineWidth + 0.75 + 1e-7;
   if (Math.max(p.x, q.x) + margin < Math.min(s.x, t.x) || Math.max(s.x, t.x) + margin < Math.min(p.x, q.x) ||
     Math.max(p.y, q.y) + margin < Math.min(s.y, t.y) || Math.max(s.y, t.y) + margin < Math.min(p.y, q.y)) { return false; }
-  const gap = Math.min(options.lineWidth + 0.75, distance(a.points[0], b.points[0]) * 0.75);
-  return segmentsTooClose(a.points[0], a.points[1], b.points[0], b.points[1], gap);
+  const gap = Math.min(options.lineWidth + 0.75, distance(p, s) * 0.75);
+  return segmentsTooClose(p, q, s, t, gap);
 }
 
 /**
@@ -84,9 +84,10 @@ function conflict(a, b, options) {
  * @example const index = new PlacementIndex(clean); index.add(node); index.conflicts(target);
  */
 export class PlacementIndex {
-  /** @param {Object} options - gap and lineWidth in pixels; no input mutation. */
+  /** @param {Object} options - gap, optional contigSpacing and lineWidth in pixels; no input mutation. */
   constructor(options) {
     this.options = options;
+    this.maxGap = Math.max(options.gap, options.contigSpacing ?? options.gap);
     this.boxes = new ShapeGrid(); this.lines = new ShapeGrid();
     this.entries = new Map(); this.serial = 0;
   }
@@ -116,9 +117,9 @@ export class PlacementIndex {
     const visit = entry => {
       if (entry.seen === serial || entry.node.id === node.id) { return false; }
       entry.seen = serial;
-      return conflict(p, entry.node.placement, this.options);
+      return conflict(node, entry.node, this.options);
     };
-    return this.boxes.some(p.rect, undefined, this.options.gap + 1e-7, visit) ||
+    return this.boxes.some(p.rect, undefined, this.maxGap + 1e-7, visit) ||
       this.lines.some(p.rect, p.points, this.options.lineWidth + 0.75 + 1e-7, visit);
   }
 }
@@ -143,12 +144,13 @@ export class CleanIndex extends PlacementIndex {
     return this[grid].some(rect, points, padding, entry => {
       if (entry.seen === serial) { return false; }
       entry.seen = serial;
-      return test(entry.node.placement);
+      return test(entry.node.placement, entry.node);
     });
   }
 
-  boxesOverlap(rect) {
-    return this.some('boxes', rect, undefined, this.options.gap, p => strictOverlap(rect, p.rect, this.options.gap));
+  boxesOverlap(rect, node) {
+    return this.some('boxes', rect, undefined, this.maxGap,
+      (p, other) => strictOverlap(rect, p.rect, labelGap(node, other, this.options)));
   }
 
   linesHit(rect) { return this.some('lines', rect, undefined, 1.0000001, p => hitsText(...p.points, rect)); }

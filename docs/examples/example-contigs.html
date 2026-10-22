@@ -28,7 +28,7 @@
     <!-- D3 -->
     <script src="../scripts/d3.min.js"></script>
     <!-- CGView -->
-    <script src='../dist/cgview.min.js?v=contig-ruler'></script>
+    <script src='../dist/cgview.min.js?v=contig-label-spacing-3x'></script>
     <link rel="stylesheet" href="../dist/cgview.css" />
     <link rel="stylesheet" href="../styles/controls.css" />
     <!-- CGParse -->
@@ -186,6 +186,11 @@ The default is `0`, which retains continuous maps. Nonzero values are saved in
 CGView JSON as `sequence.contigGap`; changing format uses the same saved value.
 Only finite numbers in the range 0 to 1 are accepted. Invalid values leave the
 current setting unchanged.
+
+When gaps are enabled, Adaptive outside labels use three times `annotation.labelSpacing`
+between different contigs. With the default spacing, labels within a contig keep
+a minimum 3-pixel gap and labels from different contigs keep a minimum 9-pixel gap.
+This applies to both formats and every label density, from Clean to Maximum.
 
 To number ruler ticks relative to each contig, use
 `cgv.ruler.update({coordinateSystem: 'contig'})`, then `cgv.draw()`.

@@ -1,5 +1,5 @@
 import {segmentsTooClose} from '../src/labels/LabelGeometry';
-import {PlacementIndex} from '../src/labels/LabelPlacementIndex';
+import {CleanIndex, PlacementIndex} from '../src/labels/LabelPlacementIndex';
 
 function generator(seed = 31) {
   return () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 2 ** 32; };
@@ -12,16 +12,17 @@ function bruteConflict(a, b, gap, lineWidth) {
 }
 
 test.each([0, 1, 6])('index matches exhaustive checks with line width %s, replacements and removals', lineWidth => {
-  const random = generator(), options = {gap: 3, lineWidth}, index = new PlacementIndex(options), nodes = [];
+  const random = generator(), options = {gap: 3, contigSpacing: 9, lineWidth}, index = new PlacementIndex(options), nodes = [];
   const make = id => {
     const x = random() * 1800 - 500, y = random() * 1400 - 400;
-    return {id, placement: {rect: {x, y, width: random() * 140 + 3, height: random() * 30 + 3},
+    return {id, contigId: id % 4, placement: {rect: {x, y, width: random() * 140 + 3, height: random() * 30 + 3},
       points: [{x: random() * 818, y: random() * 650}, {x, y}]}};
   };
   for (let i = 0; i < 160; i++) { const node = make(i); index.add(node); nodes.push(node); }
   for (let i = 0; i < 500; i++) {
     const target = make(i % 200);
-    expect(index.conflicts(target)).toBe(nodes.some(n => n.id !== target.id && bruteConflict(target.placement, n.placement, 3, lineWidth)));
+    expect(index.conflicts(target)).toBe(nodes.some(n => n.id !== target.id &&
+      bruteConflict(target.placement, n.placement, n.contigId === target.contigId ? 3 : 9, lineWidth)));
     if (i % 3 === 0) {
       index.add(target);
       const old = nodes.findIndex(n => n.id === target.id);
@@ -32,6 +33,21 @@ test.each([0, 1, 6])('index matches exhaustive checks with line width %s, replac
       const old = nodes.findIndex(n => n.id === target.id);
       if (old >= 0) { nodes.splice(old, 1); }
     }
+  }
+});
+
+test.each([PlacementIndex, CleanIndex])('%p finds inter-contig neighbors across cell boundaries', Index => {
+  const node = (id, contigId, x) => ({id, contigId,
+    placement: {rect: {x, y: 20, width: 12, height: 10}, points: [{x, y: 50}, {x, y: 35}]}});
+  const first = node(0, 'a', 18);
+  for (const contigSpacing of [3, 9]) {
+    const index = new Index({gap: 3, contigSpacing, lineWidth: 1});
+    index.add(first);
+    const conflict = target => Index === CleanIndex ? index.boxesOverlap(target.placement.rect, target) : index.conflicts(target);
+    expect(conflict(node(1, 'b', 35))).toBe(contigSpacing === 9);
+    expect(conflict(node(1, 'a', 35))).toBe(false);
+    expect(conflict(node(1, undefined, 35))).toBe(false);
+    expect(conflict(node(1, 'b', 39))).toBe(false);
   }
 });
 

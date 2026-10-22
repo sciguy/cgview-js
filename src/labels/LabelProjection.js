@@ -83,6 +83,7 @@ export default class LabelProjection {
 
   _candidates(labels, map) {
     const nodes = [];
+    const mapping = this.viewer.layout.segmentedMap;
     for (const label of labels) {
       const feature = label.feature;
       const locations = feature.hasLocations ? feature.locations.flatMap(([start, stop]) =>
@@ -102,7 +103,10 @@ export default class LabelProjection {
       if (!ranges.length) { continue; }
       const preferred = ranges.map(([start, stop]) => Math.max(start, Math.min(stop, midpoint)))
         .sort((a, b) => Math.abs(a - midpoint) - Math.abs(b - midpoint))[0];
-      nodes.push({id: label, width: label.width, height: label.height, favorite: feature.favorite, ranges, preferred});
+      // The segment's start is a stable snapshot of contig membership, including
+      // features stored in map coordinates rather than on individual contigs.
+      const contigId = mapping?.segmentForBp(this._bp(preferred, map)).start;
+      nodes.push({id: label, width: label.width, height: label.height, favorite: feature.favorite, ranges, preferred, contigId});
     }
     return nodes;
   }
@@ -116,7 +120,7 @@ export default class LabelProjection {
     return candidates.every((n, i) => {
       const b = old.candidates[i];
       return n.id === b.id && n.width === b.width && n.height === b.height && n.favorite === b.favorite &&
-        n.preferred === b.preferred && n.ranges.length === b.ranges.length &&
+        n.preferred === b.preferred && n.contigId === b.contigId && n.ranges.length === b.ranges.length &&
         n.ranges.every(([start, stop], j) => start === b.ranges[j][0] && stop === b.ranges[j][1]);
     });
   }

@@ -93,8 +93,10 @@ export default class LabelRendererAdaptive {
 
   /** Snapshot geometry and viewport spacing for planning, previews and export. @private */
   _layoutOptions() {
+    const gap = this.geometry.options.gap;
     return {...this.geometry.options, lineWidth: this.annotation.labelLineThickness,
-      obstacles: this.geometry._obstacles(), viewportPadding: this.geometry.options.gap};
+      contigSpacing: this.annotation.viewer.sequence?.contigGap > 0 ? gap * 3 : gap,
+      obstacles: this.geometry._obstacles(), viewportPadding: gap};
   }
 
   _target(node) {

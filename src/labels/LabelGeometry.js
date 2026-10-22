@@ -50,19 +50,32 @@ export function segmentsTooClose(a, b, c, d, gap) {
 }
 
 /**
+ * Resolve text spacing for a pair of projected labels. No side effects.
+ * @param {Object} a - First label, with an optional contigId snapshot.
+ * @param {Object} b - Second label, with an optional contigId snapshot.
+ * @param {Object} options - gap and optional contigSpacing, in pixels.
+ * @returns {Number} Inter-contig spacing for distinct known contigs, otherwise gap.
+ */
+export function labelGap(a, b, options) {
+  return a?.contigId != null && b?.contigId != null && a.contigId !== b.contigId ?
+    options.contigSpacing ?? options.gap : options.gap;
+}
+
+/**
  * Minimum squared-displacement packing of a fixed ordered sequence on a line.
  * Pool adjacent violators after removing the mandatory spacing. No side effects.
  * @param {Array} items - {size, desired, weight?} in fixed display order.
  * @param {Number} low - Start of the available interval, pixels.
  * @param {Number} high - End of the interval, pixels.
- * @param {Number} gap - Minimum gap between boxes, pixels.
+ * @param {Number|Function} gap - Minimum gap in pixels, or (previous, current) => gap.
  * @returns {?Array<Number>} Packed centers, or null if the sequence cannot fit.
  */
 export function packOrdered(items, low, high, gap) {
   if (!items.length) { return []; }
   const offsets = [items[0].size / 2];
   for (let i = 1; i < items.length; i++) {
-    offsets[i] = offsets[i - 1] + (items[i - 1].size + items[i].size) / 2 + gap;
+    const spacing = typeof gap === 'function' ? gap(items[i - 1], items[i]) : gap;
+    offsets[i] = offsets[i - 1] + (items[i - 1].size + items[i].size) / 2 + spacing;
   }
   const upper = high - offsets[offsets.length - 1] - items[items.length - 1].size / 2;
   if (upper < low - 1e-7) { return null; }

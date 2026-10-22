@@ -529,6 +529,65 @@ try {
     results.contigRuler[format] = target;
   }
 
+  // Verify settled live and exported Adaptive text at every density endpoint.
+  results.adaptiveContigSpacing = [];
+  for (const format of ['circular', 'linear']) {
+    await page.evaluate(format => {
+      const contigs = Array.from({length: 8}, (_, i) => ({name: `C${i + 1}`, length: 10000}));
+      const features = contigs.flatMap(contig => Array.from({length: 22}, (_, i) => ({
+        name: `${contig.name} gene ${i + 1}`, contig: contig.name, start: 100 + i * 460, stop: 200 + i * 460,
+        source: 'genes', legend: 'Genes'})));
+      cgv.io.loadJSON({cgview: {version: '1.9.0', sequence: {contigs, contigGap: 0.01},
+        settings: {format, showContigLines: true, showContigLabels: true},
+        features, tracks: [{dataType: 'feature', dataMethod: 'source', dataKeys: 'genes'}],
+        legend: {visible: false}, ruler: {coordinateSystem: 'contig'},
+        annotation: {labelMethod: 'adaptive', labelPosition: 'outside', labelSpacing: 3}}});
+    }, format);
+    for (const density of [0, 0.5, 1]) {
+      await page.evaluate(density => { cgv.annotation.update({labelDensity: density}); cgv.drawFull(); }, density);
+      await page.waitForFunction(() => !cgv.layout.fullDrawInProgress &&
+        cgv.annotation._externalLabels.renderer.stats.phase === 'ready' && cgv.annotation._externalLabels.frames.size === 0);
+      const target = await page.evaluate(() => {
+        const check = placements => {
+          let within = Infinity, between = Infinity;
+          for (let i = 0; i < placements.length; i++) {
+            for (const other of placements.slice(i + 1)) {
+              const node = placements[i], a = node.rect, b = other.rect;
+              const same = node.label.feature.contig === other.label.feature.contig;
+              const clearance = Math.max(b.x - a.x - a.width, a.x - b.x - b.width,
+                b.y - a.y - a.height, a.y - b.y - b.height);
+              if (clearance < (same ? 3 : 9) - 1e-6) {
+                throw new Error(`Labels too close: ${node.label.name}, ${other.label.name}: ${clearance}`);
+              }
+              if (same) { within = Math.min(within, clearance); } else { between = Math.min(between, clearance); }
+            }
+          }
+          return {count: placements.length, contigs: new Set(placements.map(p => p.label.feature.contig)).size, within, between};
+        };
+        const live = check(cgv.annotation.externalLabelPlacements);
+        const prototype = Object.getPrototypeOf(cgv.annotation._externalLabels.renderer), paint = prototype._paint;
+        let exported;
+        prototype._paint = function(frame, placements, ...args) {
+          if (frame.exporting) { exported = placements; }
+          return paint.call(this, frame, placements, ...args);
+        };
+        try {
+          const svg = cgv.io.getSVG();
+          return {live, exported: check(exported), svg};
+        } finally { prototype._paint = paint; }
+      });
+      await writeFile(path.join(artifacts, `contig-label-spacing-${format}-${density}.svg`), target.svg);
+      await page.locator('#map').screenshot({path: path.join(artifacts, `contig-label-spacing-${format}-${density}.png`)});
+      assert.ok(target.live.count > 10 && target.exported.count > 10,
+        `${format}, density ${density}: ${JSON.stringify({live: target.live, exported: target.exported})}`);
+      assert.ok(target.live.contigs >= 4 && target.exported.contigs >= 4);
+      assert.ok(Number.isFinite(target.live.between) && Number.isFinite(target.exported.between));
+      assert.ok(!/NaN|Infinity/.test(target.svg));
+      assert.ok(target.svg.includes('gene '));
+      results.adaptiveContigSpacing.push({format, density, live: target.live, exported: target.exported});
+    }
+  }
+
   await page.route('https://stats.stothardresearch.ca/**', route => route.fulfill({status: 204}));
   await page.goto(`${origin}/examples/example-contigs.html`);
   await page.waitForFunction(() => window.cgv?.contigs().length > 1 && cgv.sequence.contigGap === 0.1);

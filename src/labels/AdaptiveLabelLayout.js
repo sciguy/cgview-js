@@ -1,5 +1,5 @@
 /** Production label rendering. Copyright 2016-2026 Jason R. Grant. Apache-2.0. */
-import {packOrdered} from './LabelGeometry';
+import {labelGap, packOrdered} from './LabelGeometry';
 import {CleanIndex} from './LabelPlacementIndex';
 
 const TAU = Math.PI * 2;
@@ -21,6 +21,7 @@ export default class AdaptiveLabelLayout {
     this.candidates = candidates;
     this.options = options;
     this.gap = options.gap ?? 3;
+    this.contigSpacing = options.contigSpacing ?? this.gap;
     this.lineWidth = options.lineWidth ?? 1;
     this.padding = options.viewportPadding ?? Math.max(6, this.lineWidth / 2 + 1);
     this.maxLabels = MAX_LABELS;
@@ -171,9 +172,12 @@ export default class AdaptiveLabelLayout {
       for (let pass = 0; pass < 2; pass++) {
         const centers = packOrdered(selected.map(n => {
           const sine = Math.sin(n.preferred);
-          return {size: n.height, desired: m.y + (sine < 0 ? topRy : bottomRy) * sine};
-        }), Math.max(low, m.y - topRy + 2, topTip ? topTip.rect.y + topTip.rect.height + this.gap : -Infinity),
-        Math.min(high, m.y + bottomRy - 2, bottomTip ? bottomTip.rect.y - this.gap : Infinity), this.gap);
+          return {contigId: n.contigId, size: n.height, desired: m.y + (sine < 0 ? topRy : bottomRy) * sine};
+        }), Math.max(low, m.y - topRy + 2,
+          topTip ? topTip.rect.y + topTip.rect.height + labelGap(topTip.node, selected[0], this) : -Infinity),
+        Math.min(high, m.y + bottomRy - 2,
+          bottomTip ? bottomTip.rect.y - labelGap(bottomTip.node, selected.at(-1), this) : Infinity),
+        (a, b) => labelGap(a, b, this));
         if (!centers) { selected = selected.slice(0, -1); pass--; continue; }
         const placements = selected.map((n, i) => {
           const y = centers[i];
@@ -389,10 +393,10 @@ export default class AdaptiveLabelLayout {
       // A small cluster can fit together on one band even when accepting its
       // first label at the ideal center would block its neighbors. Pack the
       // whole ordered group before falling back to individual local choices.
-      const centers = packOrdered(chosen.map(n => ({size: n.width,
+      const centers = packOrdered(chosen.map(n => ({contigId: n.contigId, size: n.width,
         desired: this._localPosition(n, 0, step, 0).rect.x + n.width / 2})),
       this.constrainToViewport ? this.padding : -Infinity,
-      this.constrainToViewport ? m.width - this.padding : Infinity, this.gap + 8);
+      this.constrainToViewport ? m.width - this.padding : Infinity, (a, b) => labelGap(a, b, this) + 8);
       if (!centers) { return; }
       for (const [i, node] of chosen.entries()) {
         let shift = 0, item;
@@ -439,7 +443,8 @@ export default class AdaptiveLabelLayout {
     for (const scale of [1, 0.8, 0.6]) {
       this.placed = reserved.slice();
       const selected = this._select(nodes, Math.min(Math.floor(capacity * scale), this.maxLabels - reserved.length));
-      const centers = packOrdered(selected.map(n => ({size: n.height, desired: desired(n)})), low, high, this.gap);
+      const centers = packOrdered(selected.map(n => ({contigId: n.contigId, size: n.height, desired: desired(n)})),
+        low, high, (a, b) => labelGap(a, b, this));
       if (!centers) { continue; }
       for (const [i, node] of selected.entries()) {
         const y = centers[i], x = m.x + side * Math.sqrt(Math.max(0, radius ** 2 - (y - m.y) ** 2));
@@ -482,7 +487,7 @@ export default class AdaptiveLabelLayout {
   _acceptLocal(item) {
     const {node, rect, end, attachment} = item;
     const index = this._index();
-    if (index.boxesOverlap(rect) || index.linesHit(rect)) { return false; }
+    if (index.boxesOverlap(rect, node) || index.linesHit(rect)) { return false; }
     const vertical = attachment === 'top' || attachment === 'bottom';
     const ends = [end];
     if (vertical) {
@@ -505,7 +510,7 @@ export default class AdaptiveLabelLayout {
     }
     if (this.placed.length >= this.maxLabels || !this._boxFits(item.rect)) { return false; }
     const {node, rect, row} = item, index = this._index();
-    if (index.boxesOverlap(rect)) { return false; }
+    if (index.boxesOverlap(rect, node)) { return false; }
     const ends = [item.end];
     if (alternativeSide) { ends.push({x: item.end.x < rect.x ? rect.x + rect.width + 4 : rect.x - 4, y: item.end.y}); }
     for (const end of ends) {
