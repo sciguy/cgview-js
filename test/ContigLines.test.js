@@ -1,4 +1,5 @@
 import Viewer from '../src/Viewer';
+import Color from '../src/Color';
 
 describe.each(['circular', 'linear'])('Contig boundary lines on %s maps', format => {
   let cgv;
@@ -17,7 +18,7 @@ describe.each(['circular', 'linear'])('Contig boundary lines on %s maps', format
     jest.restoreAllMocks();
   });
 
-  function create({sequence = {}, settings = {}} = {}) {
+  function create({sequence = {}, settings = {}, dividers = {}} = {}) {
     cgv = new Viewer('#map', {
       width: 800, height: 600,
       settings: {format, showContigLines: true, showTrackLabels: false, ...settings},
@@ -25,6 +26,7 @@ describe.each(['circular', 'linear'])('Contig boundary lines on %s maps', format
         {name: 'a', length: 1000}, {name: 'b', length: 2000}, {name: 'c', length: 1000},
       ], ...sequence},
       annotation: {visible: false, labelMethod: 'classic'},
+      dividers,
       ruler: {visible: false}, centerLine: {visible: false}, legend: {visible: false},
     });
     cgv.addFeatures({start: 900, stop: 1100, source: 'test'});
@@ -41,6 +43,17 @@ describe.each(['circular', 'linear'])('Contig boundary lines on %s maps', format
     return ctx.moveTo.mock.calls.map(([x, y], i) => ({
       inner: {x, y}, outer: {x: ctx.lineTo.mock.calls[i][0], y: ctx.lineTo.mock.calls[i][1]},
     }));
+  }
+
+  function strokeStyles() {
+    const ctx = cgv.canvas.context('foreground');
+    const styles = [];
+    const stroke = jest.spyOn(ctx, 'stroke').mockImplementation(() => {
+      styles.push({color: ctx.strokeStyle, width: ctx.lineWidth});
+    });
+    lines();
+    stroke.mockRestore();
+    return styles;
   }
 
   // Compare strokes to the half-base edges around the first/last base centers.
@@ -135,7 +148,7 @@ describe.each(['circular', 'linear'])('Contig boundary lines on %s maps', format
     if (format === 'circular') { expectEdges(actual); }
   });
 
-  test('uses the divider color with fixed width and restores context styles', () => {
+  test('uses the divider color and thickness regardless of visibility or zoom, and restores context styles', () => {
     create();
     cgv.dividers.track.update({color: 'rgba(12,34,56,0.4)', visible: false, thickness: 4});
     cgv.layout.zoom(10, 1000);
@@ -148,9 +161,90 @@ describe.each(['circular', 'linear'])('Contig boundary lines on %s maps', format
     ctx.lineWidth = 3;
     ctx.setLineDash([2, 4]);
     cgv.layout._drawContigLines();
-    expect(styles).toEqual([['rgba(12, 34, 56, 0.4)', 1, []]]);
+    expect(styles).toEqual([['rgba(12, 34, 56, 0.4)', 4, []]]);
     expect(ctx.strokeStyle).toBe('#ff0000');
     expect(ctx.lineWidth).toBe(3);
     expect(ctx.getLineDash()).toEqual([2, 4]);
+  });
+
+  test.each([undefined, null])('inherits current divider styles when edge options are %s', value => {
+    create({sequence: {contigEdgeColor: value, contigEdgeThickness: value},
+      dividers: {track: {color: '#123456', thickness: 2}}});
+    expect(strokeStyles()).toEqual([{color: '#123456', width: 2}]);
+    expect(cgv.sequence.toJSON()).not.toHaveProperty('contigEdgeColor');
+    expect(cgv.sequence.toJSON()).not.toHaveProperty('contigEdgeThickness');
+    cgv.dividers.track.update({color: '#abcdef', thickness: 3.5});
+    expect(strokeStyles()).toEqual([{color: '#abcdef', width: 3.5}]);
+    cgv.dividers.track.update({mirror: false});
+    cgv.dividers.track.update({color: '#fedcba', thickness: 4});
+    expect(strokeStyles()).toEqual([{color: '#fedcba', width: 4}]);
+  });
+
+  test.each([undefined, null])('overrides styles independently and resets inheritance with %s', reset => {
+    create({dividers: {track: {color: '#123456', thickness: 2}}});
+    const changed = jest.fn();
+    cgv.on('sequence-update.edge-styles', changed);
+    const color = new Color('rgba(100,50,150,0.5)');
+    cgv.sequence.update({contigEdgeColor: color});
+    expect(changed).toHaveBeenCalledWith(expect.objectContaining({attributes: {contigEdgeColor: color}}));
+    expect(cgv.sequence.contigEdgeColor).toBe(color);
+    expect(strokeStyles()).toEqual([{color: 'rgba(100, 50, 150, 0.5)', width: 2}]);
+    cgv.dividers.track.update({color: '#abcdef', thickness: 4});
+    expect(strokeStyles()).toEqual([{color: 'rgba(100, 50, 150, 0.5)', width: 4}]);
+    cgv.sequence.update({contigEdgeColor: reset, contigEdgeThickness: 0.5});
+    expect(strokeStyles()).toEqual([{color: '#abcdef', width: 0.5}]);
+    cgv.dividers.track.update({color: '#fedcba', thickness: 3});
+    expect(strokeStyles()).toEqual([{color: '#fedcba', width: 0.5}]);
+    cgv.sequence.update({contigEdgeThickness: reset});
+    expect(strokeStyles()).toEqual([{color: '#fedcba', width: 3}]);
+  });
+
+  test.each([false, true])('preserves explicit styles and inheritance through JSON with includeDefaults=%s', includeDefaults => {
+    create({sequence: {contigEdgeColor: 'rgba(100,50,150,0.5)', contigEdgeThickness: 2.5}});
+    expect(strokeStyles()).toEqual([{color: 'rgba(100, 50, 150, 0.5)', width: 2.5}]);
+    for (const color of ['rgba(100,50,150,0.5)', 'rgba(100,50,150,0)', null]) {
+      for (const width of [2.5, 0, null]) {
+        cgv.sequence.update({contigEdgeColor: color, contigEdgeThickness: width});
+        const saved = JSON.parse(JSON.stringify(cgv.io.toJSON({includeDefaults})));
+        expect(saved.cgview.sequence.contigEdgeColor).toBe(color ?? (includeDefaults ? null : undefined));
+        expect(saved.cgview.sequence.contigEdgeThickness).toBe(width ?? (includeDefaults ? null : undefined));
+        cgv.io.loadJSON(saved);
+        cgv.dividers.track.update({color: '#123456', thickness: 4});
+        cgv.settings.update({format: cgv.format === 'circular' ? 'linear' : 'circular'});
+        expect(cgv.sequence.contigEdgeColor.rgbaString).toBe(color ?? 'rgba(18,52,86,1)');
+        expect(cgv.sequence.contigEdgeThickness).toBe(width ?? 4);
+        if (width === 0) { expect(strokeStyles()).toHaveLength(0); }
+      }
+    }
+  });
+
+  test('ignores invalid thicknesses and omits zero-width strokes', () => {
+    create({sequence: {contigEdgeThickness: -1}, dividers: {track: {thickness: 3}}});
+    expect(cgv.sequence.contigEdgeThickness).toBe(3);
+    cgv.sequence.update({contigEdgeThickness: 2});
+    for (const value of [-1, NaN, Infinity, -Infinity, '3', true]) {
+      cgv.sequence.update({contigEdgeThickness: value});
+      expect(cgv.sequence.contigEdgeThickness).toBe(2);
+    }
+    cgv.sequence.update({contigEdgeThickness: 0});
+    expect(strokeStyles()).toHaveLength(0);
+    cgv.sequence.update({contigEdgeThickness: null});
+    cgv.dividers.track.update({thickness: 0});
+    expect(strokeStyles()).toHaveLength(0);
+    cgv.sequence.update({contigEdgeThickness: 2});
+    expect(strokeStyles()).toHaveLength(1);
+  });
+
+  test('inverts explicit colors while preserving inherited colors', () => {
+    create({dividers: {track: {color: 'rgba(20,40,60,0.25)'}}});
+    cgv.sequence.invertColors();
+    expect(cgv.dividers.track.color.rgbaString).toBe('rgba(20,40,60,0.25)');
+    cgv.invertMapColors();
+    expect(cgv.sequence.contigEdgeColor.rgbaString).toBe('rgba(235,215,195,0.25)');
+    expect(cgv.sequence.toJSON()).not.toHaveProperty('contigEdgeColor');
+    cgv.sequence.update({contigEdgeColor: 'rgba(10,30,50,0.5)'});
+    cgv.invertMapColors();
+    expect(cgv.sequence.contigEdgeColor.rgbaString).toBe('rgba(245,225,205,0.5)');
+    expect(cgv.dividers.track.color.rgbaString).toBe('rgba(20,40,60,0.25)');
   });
 });

@@ -51,7 +51,7 @@ class ContigLabelRenderer {
         if (this.viewer.format === 'circular' && ruler.labelOrientation === 'horizontal') {
           // Horizontal labels near the sides can extend inward by their full width.
           const widths = ruler.majorTicks.map(bp =>
-            ruler.font.width(ctx, ruler.tickFormater(bp).replace(/([kM])?$/, ' $1bp')));
+            ruler.font.width(ctx, ruler._labelForTick(bp).replace(/([kM])?$/, ' $1bp')));
           labelDepth = Math.hypot(Math.max(0, ...widths), ruler.font.height);
         }
         labelDepth += ruler.rulerPadding + 2.5; // Ruler text halo.

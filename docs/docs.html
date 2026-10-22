@@ -854,6 +854,8 @@ Attribute                        | Type      | Description
 [length](api/Sequence.html#length)<sup>iu</sup>   | Number    | The length of the sequence. This is ignored if a seq is provided. [Default: 1000]
 [contigs](api/Sequence.html#contigs)<sup>iu</sup> | Array     | Array of contigs. Contigs are ignored if a seq is provided.
 [contigGap](api/Sequence.html#contigGap)         | Number    | Relative total gap size from 0 (off) to 1 (half the map), shared by circular and linear formats [Default: 0].
+[contigEdgeColor](api/Sequence.html#contigEdgeColor) | String | Contig boundary line color. Omit or set to null to follow the track divider color.
+[contigEdgeThickness](api/Sequence.html#contigEdgeThickness) | Number | Contig boundary line width in pixels. Omit or set to null to follow the track divider thickness; 0 hides the lines.
 [font](api/Sequence.html#font)                    | String    | A string describing the font [Default: 'SansSerif, plain, 14']. See <a href="api/Font.html"><code>Font</code></a> for details.
 [color](api/Sequence.html#color)                  | String    | A string describing the sequence color [Default: 'black']. See <a href="api/Color.html"><code>Color</code></a> for details.
 [baseDisplayMode](api/Sequence.html#baseDisplayMode) | String | Base presentation: `coloredBoxes`, `uniformBoxes`, or `lettersOnly` [Default: `coloredBoxes`].
@@ -904,6 +906,7 @@ Attribute                        | Type      | Description
 ---------------------------------|-----------|------------
 [font](api/Ruler.html#font)                    | String    | A string describing the font [Default: 'sans-serif, plain, 10']. See <a href="api/Font.html"><code>Font</code></a> for details.
 [color](api/Ruler.html#color)                  | String    | A string describing the color [Default: 'black']. See <a href="api/Color.html"><code>Color</code></a> for details.
+[coordinateSystem](api/Ruler.html#coordinateSystem) | String | Coordinate numbering: 'map' for cumulative positions, or 'contig' to restart at 1 in each contig [Default: 'map']
 [labelPosition](api/Ruler.html#labelPosition)  | String    | Side on which labels are drawn: 'inside', 'outside', 'both', or 'none' [Default: 'inside']
 [labelOrientation](api/Ruler.html#labelOrientation) | String | Label presentation: 'horizontal' or 'curved' [Default: 'curved']
 [visible](api/CGObject.html#visible) | Boolean   | Rulers are visible [Default: true]

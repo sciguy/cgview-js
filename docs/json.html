@@ -93,7 +93,7 @@ It uses a contig length without sequence data. To include sequence data, provide
 the complete sequence in a contig's `seq` property instead of `length`.
 
 The following two options are available for most sections of the JSON but are
-only present when they have non-default values (see the first [feature](#lines.114-127) for an example with non-default values):
+only present when they have non-default values (see the first [feature](#lines.115-128) for an example with non-default values):
 - _visible_ [Default: true]
 - _meta_ [Default: {}].  The _meta_ key is a place to store [user/app-defined meta data](tutorials/details-meta-data.html).
 
@@ -101,6 +101,12 @@ Ruler labels can be placed `inside`, `outside`, on `both` sides, or hidden with
 `none` while retaining the ruler ticks. Their orientation can be `horizontal`
 or `curved` (the default); curved labels follow circular maps and fall back to horizontal text
 in linear maps.
+
+Set `ruler.coordinateSystem` to `"contig"` to restart tick positions and labels
+at base 1 of each contig's displayed sequence. The default, `"map"`, uses
+cumulative map coordinates. Both modes use bp units and work in circular and
+linear maps, with or without gaps. In contig mode, the tick interval is shared
+across the visible span; zoom in to see more detail on short contigs.
 
 Captions and the legend default to a rectangular background (`backgroundStyle: "rect"`).
 Use `"halo"` for text halos and, in the legend, swatch outlines. Omit `backgroundColor`
@@ -119,7 +125,12 @@ coordinates remain unchanged. See the [contig example](examples/example-contigs.
 
 Set `settings.showContigLines` to `true` to draw lines across the tracks at both
 edges of each visible contig. Lines are radial on circular maps and vertical on
-linear maps, use the track divider color, and stay 1 pixel wide at every zoom.
+linear maps. Set `sequence.contigEdgeColor` and `sequence.contigEdgeThickness`
+to override their color and pixel width. Omit either option or set it to `null`
+to follow the corresponding `dividers.track` value, including future changes.
+Inherited values are omitted when saving, or written as `null` with
+`includeDefaults`. A thickness of `0` hides the lines. Widths stay fixed during
+zoom, and the track divider's visibility does not affect contig lines.
 This also works when `sequence.contigGap` is zero; shared edges have one line.
 The default is `false`.
 
@@ -162,6 +173,7 @@ or the legend. They also work with gaps off. The default is `false`.
         "ruler": {
             "font": "sans-serif,plain,10",
             "color": "rgba(0,0,0,1)",
+            "coordinateSystem": "map",
             "labelPosition": "inside",
             "labelOrientation": "curved"
         },

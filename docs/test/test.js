@@ -202,7 +202,8 @@ cgv.on('cgv-json-load.border-testing', () => {
 });
 syncBorderControls();
 
-// Ruler Labels
+// Ruler coordinates and labels
+const rulerCoordinateSystemRadios = document.querySelectorAll('input[name="ruler-coordinate-system"]');
 const rulerLabelPositionRadios = document.querySelectorAll('input[name="ruler-label-position"]');
 const rulerLabelOrientationRadios = document.querySelectorAll('input[name="ruler-label-orientation"]');
 function syncRadioGroup(radios, value) {
@@ -211,6 +212,7 @@ function syncRadioGroup(radios, value) {
   });
 }
 function syncRulerLabelOptions() {
+  syncRadioGroup(rulerCoordinateSystemRadios, cgv.ruler.coordinateSystem);
   syncRadioGroup(rulerLabelPositionRadios, cgv.ruler.labelPosition);
   syncRadioGroup(rulerLabelOrientationRadios, cgv.ruler.labelOrientation);
 }
@@ -218,6 +220,13 @@ function updateRulerLabelOption(attribute, value) {
   cgv.ruler.update({[attribute]: value});
   cgv.draw();
 }
+rulerCoordinateSystemRadios.forEach((radio) => {
+  radio.addEventListener('change', (e) => {
+    if (e.target.checked) {
+      updateRulerLabelOption('coordinateSystem', e.target.value);
+    }
+  });
+});
 rulerLabelPositionRadios.forEach((radio) => {
   radio.addEventListener('change', (e) => {
     if (e.target.checked) {
@@ -233,6 +242,7 @@ rulerLabelOrientationRadios.forEach((radio) => {
   });
 });
 cgv.on('ruler-update.ruler-label-options', syncRulerLabelOptions);
+cgv.on('cgv-json-load.ruler-label-options', () => queueMicrotask(syncRulerLabelOptions));
 syncRulerLabelOptions();
 // Sequence detail
 const baseDisplayModeSelect = document.getElementById('sequence-base-display-mode');

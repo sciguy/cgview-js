@@ -10,6 +10,7 @@
   const status = document.getElementById('segmented-map-status');
   const contigLines = document.getElementById('segmented-map-contig-lines');
   const contigLabels = document.getElementById('segmented-map-contig-labels');
+  const contigRuler = document.getElementById('segmented-map-contig-ruler');
   let editingNumber = false;
   let syncFrame;
   let drawFrame;
@@ -19,6 +20,7 @@
     const gap = cgv.sequence.contigGap;
     contigLines.checked = cgv.settings.showContigLines;
     contigLabels.checked = cgv.settings.showContigLabels;
+    contigRuler.checked = cgv.ruler.coordinateSystem === 'contig';
     const mapping = cgv.layout.segmentedMap;
     const effective = (cgv.layout.circularMap?.gap || 0) * 180 / Math.PI;
     const count = cgv.sequence.contigs().filter(contig => contig.visible && contig.length > 0).length;
@@ -78,8 +80,12 @@
   contigLabels.addEventListener('change', () => {
     cgv.settings.update({showContigLabels: contigLabels.checked});
   });
+  contigRuler.addEventListener('change', () => {
+    cgv.ruler.update({coordinateSystem: contigRuler.checked ? 'contig' : 'map'});
+    requestDraw(false);
+  });
   for (const event of ['sequence-update', 'contigs-add', 'contigs-update', 'contigs-remove',
-    'contigs-moved', 'settings-update', 'viewer-update']) {
+    'contigs-moved', 'settings-update', 'ruler-update', 'viewer-update']) {
     cgv.on(`${event}.segmented-map`, requestSync);
   }
   cgv.on('cgv-json-load.segmented-map', () => {

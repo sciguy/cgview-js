@@ -27,7 +27,7 @@
     <script src="../scripts/d3.min.js"></script>
     <script src="../scripts/svgcanvas.iife.js"></script>
     <!-- CGView -->
-    <script src='../dist/cgview.min.js?v=contig-labels'></script>
+    <script src='../dist/cgview.min.js?v=contig-ruler'></script>
 
     <link rel="stylesheet" href="../dist/cgview.css" />
     <link rel="stylesheet" href="../styles/controls.css" />
@@ -166,6 +166,7 @@
             <p id='segmented-map-status' role='status' aria-live='polite'></p>
             <label title='Draw a line across the tracks at the start and end of each contig, even when the gap size is zero.'><input id='segmented-map-contig-lines' type='checkbox' /> Show contig boundary lines</label>
             <div><label title='Show full contig names inside the map when they fit. Names are centered on their contig and hidden when space is too limited.'><input id='segmented-map-contig-labels' type='checkbox' /> Show contig names</label></div>
+            <div><label title='Restart ruler coordinates at base 1 of each contig. Uncheck to use cumulative map coordinates.'><input id='segmented-map-contig-ruler' type='checkbox' /> Use contig coordinates for ruler</label></div>
           </div>
           <hr />
         </section>
@@ -265,6 +266,11 @@
           <div class='test-heading'>Ruler Testing</div>
           <div class='ruler-options'>
             <fieldset>
+              <legend>Coordinates</legend>
+              <label><input type='radio' name='ruler-coordinate-system' value='map' /> Map</label>
+              <label title='Restart coordinates at base 1 in each contig.'><input type='radio' name='ruler-coordinate-system' value='contig' /> Contig</label>
+            </fieldset>
+            <fieldset>
               <legend>Label Position</legend>
               <label><input type='radio' name='ruler-label-position' value='inside' /> Inside</label>
               <label><input type='radio' name='ruler-label-position' value='outside' /> Outside</label>
@@ -354,8 +360,8 @@
     <!-- Bootstrap JavaScript -->
     <script src="../scripts/bootstrap.min.js"></script>
 
-    <script src='test.js?v=segmented-maps'></script>
-    <script src='segmented-map.js?v=4'></script>
+    <script src='test.js?v=contig-ruler'></script>
+    <script src='segmented-map.js?v=5'></script>
     <script src='track-sizing.js?v=3'></script>
     <script src='../scripts/controls.js'></script>
 

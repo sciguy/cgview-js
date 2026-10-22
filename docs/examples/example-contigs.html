@@ -28,7 +28,7 @@
     <!-- D3 -->
     <script src="../scripts/d3.min.js"></script>
     <!-- CGView -->
-    <script src='../dist/cgview.min.js?v=contig-labels'></script>
+    <script src='../dist/cgview.min.js?v=contig-ruler'></script>
     <link rel="stylesheet" href="../dist/cgview.css" />
     <link rel="stylesheet" href="../styles/controls.css" />
     <!-- CGParse -->
@@ -164,6 +164,19 @@ To mark both edges of each contig with lines across the tracks, use
 `cgv.settings.update({showContigLines: true})`. Lines are radial on circular maps
 and vertical on linear maps. They also work with gaps turned off.
 
+The lines follow the track divider color and thickness by default. Override
+either independently with `sequence.contigEdgeColor` or
+`sequence.contigEdgeThickness`, or reset it to `null` or `undefined` to follow
+the current track divider again. Thickness is in pixels; `0` hides the lines.
+
+```js
+cgv.sequence.update({contigEdgeColor: 'rgba(100,50,150,0.5)', contigEdgeThickness: 2});
+cgv.draw();
+// Restore both track divider defaults, including future changes:
+cgv.sequence.update({contigEdgeColor: null, contigEdgeThickness: null});
+cgv.draw();
+```
+
 Use `cgv.settings.update({showContigLabels: true})` to show complete contig names
 inside the tracks and ruler. Names are centered on their contig and follow the
 inner arc of circular maps, or sit below linear maps. Names that do not fit are
@@ -173,6 +186,13 @@ The default is `0`, which retains continuous maps. Nonzero values are saved in
 CGView JSON as `sequence.contigGap`; changing format uses the same saved value.
 Only finite numbers in the range 0 to 1 are accepted. Invalid values leave the
 current setting unchanged.
+
+To number ruler ticks relative to each contig, use
+`cgv.ruler.update({coordinateSystem: 'contig'})`, then `cgv.draw()`.
+Coordinates restart at base 1 of each contig's displayed sequence. This works
+with or without gaps, in both circular and linear formats. Tick spacing adapts
+to the visible span as you zoom. Use `coordinateSystem: 'map'` (the default) to
+restore cumulative map coordinates. The choice is saved under `ruler` in JSON.
 
 If `f = contigGap / 2`, circular gaps each occupy `360 * f / n` degrees for `n`
 visible contigs. For a biological length `L` and `k` gaps, each gap's bp equivalent

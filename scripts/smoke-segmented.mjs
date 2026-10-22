@@ -194,6 +194,20 @@ try {
     const svg = await page.evaluate(() => { cgv.annotation.visible = false; return cgv.io.getSVG(); });
     assert.ok(svg.startsWith('<svg') || svg.includes('<svg'));
     assert.ok(!/NaN|Infinity/.test(svg));
+    if (contigLines) {
+      const style = await page.evaluate(svg => {
+        const document = new DOMParser().parseFromString(svg, 'image/svg+xml');
+        const color = cgv.sequence.contigEdgeColor.rgbString;
+        const edges = cgv.layout.segmentedMap.segments.length * 2;
+        const line = Array.from(document.querySelectorAll('path')).find(node =>
+          node.getAttribute('stroke') === color &&
+          (node.getAttribute('d')?.match(/\bM\b/g) || []).length === edges);
+        return line && {color: line.getAttribute('stroke'),
+          thickness: Number(line.getAttribute('stroke-width') || 1),
+          opacity: Number(line.getAttribute('stroke-opacity') || 1)};
+      }, svg);
+      assert.deepEqual(style, target.style, 'SVG retains the resolved edge color, opacity, and thickness');
+    }
     await writeFile(path.join(artifacts, `${prefix}.svg`), svg);
     target.svg = await page.evaluate(async ({svg, contigLines, contigLabels}) => {
       const image = new Image();
@@ -348,8 +362,8 @@ try {
     await page.evaluate(format => new Promise(resolve => {
       cgv.settings.update({format, showContigLines: false, showTrackLabels: false});
       cgv.ruler.visible = false;
-      cgv.dividers.track.update({color: '#e11387'});
-      cgv.sequence.update({contigGap: 0.4});
+      cgv.dividers.track.update({color: '#e11387', thickness: 4});
+      cgv.sequence.update({contigGap: 0.4, contigEdgeColor: null, contigEdgeThickness: null});
       cgv.zoomTo(0, 1, {duration: 0, callback: resolve});
     }), format);
     const off = await page.evaluate(() => {
@@ -360,7 +374,9 @@ try {
     await page.evaluate(() => cgv.settings.update({showContigLines: true}));
     await page.waitForFunction(() => !cgv.layout.fullDrawInProgress);
     const target = await page.evaluate(() => ({sampleCount: contigLineSamples().length,
-      painted: paintedContigLineSamples(cgv.canvas.context('foreground'))}));
+      painted: paintedContigLineSamples(cgv.canvas.context('foreground')),
+      style: {color: cgv.sequence.contigEdgeColor.rgbString, thickness: cgv.sequence.contigEdgeThickness,
+        opacity: cgv.sequence.contigEdgeColor.opacity}}));
     assert.equal(target.sampleCount, 18);
     assert.equal(target.painted, target.sampleCount, 'all boundary lines survive full slot rendering');
     // Gap sampling remains layout-specific, as it was for the earlier export checks.
@@ -378,6 +394,18 @@ try {
     await checkExports(`contig-lines-${format}`, target, true);
     await page.locator('#map').screenshot({path: path.join(artifacts, `contig-lines-${format}.png`)});
     results.contigLines[format] = target;
+    const explicit = await page.evaluate(() => {
+      cgv.sequence.update({contigEdgeColor: 'rgba(225,19,135,0.75)', contigEdgeThickness: 6});
+      cgv.dividers.track.update({color: '#246d82', thickness: 2});
+      cgv.layout.drawExport();
+      return {sampleCount: contigLineSamples().length,
+        painted: paintedContigLineSamples(cgv.canvas.context('foreground')),
+        style: {color: cgv.sequence.contigEdgeColor.rgbString, thickness: cgv.sequence.contigEdgeThickness,
+          opacity: cgv.sequence.contigEdgeColor.opacity}};
+    });
+    assert.equal(explicit.painted, explicit.sampleCount, 'explicit edge color overrides the changed divider');
+    await checkExports(`contig-edge-styles-${format}`, explicit, true);
+    results.contigLines[format].explicit = explicit;
   }
 
   await page.evaluate(() => {
@@ -433,6 +461,72 @@ try {
     });
     assert.deepEqual(noGaps, target.names, 'labels also fit with gaps turned off');
     results.contigLabels[format] = target;
+  }
+
+  results.contigRuler = {};
+  for (const format of ['circular', 'linear']) {
+    await page.evaluate(format => cgv.io.loadJSON({cgview: {version: '1.9.0', ...fixture,
+      captions: [], annotation: {visible: false}, settings: {format, showContigLabels: true},
+      ruler: {coordinateSystem: 'contig', labelPosition: 'both', labelOrientation: 'horizontal'},
+      sequence: {contigGap: 0.3, contigs: [
+        {name: 'Chromosome', length: 18003}, {name: 'Replicon', length: 10007}, {name: 'Plasmid', length: 5990},
+      ]},
+    }}), format);
+    await page.waitForFunction(() => !cgv.layout.fullDrawInProgress);
+    const target = await page.evaluate(() => {
+      const labels = [];
+      const drawLabel = cgv.ruler.drawLabel;
+      cgv.ruler.drawLabel = function(bp, label, ...args) {
+        labels.push({bp, label});
+        return drawLabel.call(this, bp, label, ...args);
+      };
+      try { cgv.layout.drawExport(); } finally { cgv.ruler.drawLabel = drawLabel; }
+      cgv.refreshCanvasLayer();
+      return {labels, majorTicks: cgv.ruler.majorTicks,
+        contigNames: cgv.layout._contigLabelRenderer.plans().map(plan => plan.text)};
+    });
+    assert.ok(target.majorTicks.includes(23003), 'tick grid restarts at the second contig');
+    assert.ok(target.labels.some(tick => tick.bp === 23003 && tick.label === '5k'), 'second contig shows 5 kbp at map bp 23003');
+    assert.ok(!target.labels.some(tick => /^(20|25|30)k$/.test(tick.label)), 'no cumulative map labels');
+    assert.deepEqual(target.contigNames, ['Chromosome', 'Replicon', 'Plasmid']);
+    const svg = await page.evaluate(() => cgv.io.getSVG());
+    const text = await page.evaluate(svg => Array.from(new DOMParser().parseFromString(svg, 'image/svg+xml')
+      .querySelectorAll('text[stroke="none"]')).map(node => node.textContent), svg);
+    assert.equal(text.filter(label => label === '5 kbp').length, 6, 'SVG has a 5 kbp label on both sides of each contig');
+    assert.ok(!/NaN|Infinity/.test(svg));
+    await writeFile(path.join(artifacts, `contig-ruler-${format}.svg`), svg);
+    await page.locator('#map').screenshot({path: path.join(artifacts, `contig-ruler-${format}.png`)});
+    // Compare a rendered export with and without the ruler to verify PNG text/ticks.
+    target.png = await page.evaluate(async () => {
+      const render = visible => new Promise(resolve => {
+        cgv.ruler.visible = visible;
+        const download = cgv.io.download;
+        cgv.io.download = async blob => {
+          cgv.io.download = download;
+          const bitmap = await createImageBitmap(blob);
+          const canvas = document.createElement('canvas');
+          canvas.width = bitmap.width; canvas.height = bitmap.height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(bitmap, 0, 0);
+          bitmap.close();
+          resolve(ctx.getImageData(0, 0, canvas.width, canvas.height).data);
+        };
+        cgv.io.downloadImage(1800, 1600);
+      });
+      cgv.settings.showContigLabels = false;
+      const on = await render(true), off = await render(false);
+      cgv.ruler.visible = true;
+      cgv.settings.showContigLabels = true;
+      return {changedPixels: on.reduce((count, value, i) => count + Number(value !== off[i]), 0)};
+    });
+    assert.ok(target.png.changedPixels > 100, 'PNG includes the contig ruler');
+    await page.evaluate(() => {
+      cgv.ruler.update({labelOrientation: 'curved'});
+      cgv.layout.drawExport();
+      cgv.refreshCanvasLayer();
+    });
+    await page.locator('#map').screenshot({path: path.join(artifacts, `contig-ruler-${format}-curved.png`)});
+    results.contigRuler[format] = target;
   }
 
   await page.route('https://stats.stothardresearch.ca/**', route => route.fulfill({status: 204}));
@@ -524,6 +618,22 @@ try {
   await page.evaluate(() => cgv.settings.update({format: 'circular'}));
   await page.waitForFunction(() => document.getElementById('segmented-map-effective').value === '180');
   assert.equal(await page.locator('#segmented-map-bp').textContent(), '1000');
+  await page.locator('#option-show-ruler').check();
+  const mapCoordinates = page.locator('input[name="ruler-coordinate-system"][value="map"]');
+  const contigCoordinates = page.locator('input[name="ruler-coordinate-system"][value="contig"]');
+  assert.equal(await mapCoordinates.isChecked(), true);
+  await contigCoordinates.check();
+  assert.equal(await page.evaluate(() => cgv.io.toJSON().cgview.ruler.coordinateSystem), 'contig');
+  await page.evaluate(() => cgv.ruler.update({coordinateSystem: 'map'}));
+  await page.waitForFunction(() => document.querySelector('input[name="ruler-coordinate-system"][value="map"]').checked);
+  await page.evaluate(() => {
+    cgv.ruler.update({coordinateSystem: 'contig'});
+    cgv.io.loadJSON(cgv.io.toJSON());
+  });
+  await page.waitForFunction(() => document.querySelector('input[name="ruler-coordinate-system"][value="contig"]').checked);
+  await page.evaluate(() => cgv.io.loadJSON({cgview: {version: '1.9.0', sequence: {length: 1000}}}));
+  await page.waitForFunction(() => document.querySelector('input[name="ruler-coordinate-system"][value="map"]').checked);
+  results.rulerControls = 'passed';
   results.optionsControls = 'passed';
   assert.deepEqual(errors, []);
   await writeFile(path.join(artifacts, 'results.json'), JSON.stringify(results, null, 2));
