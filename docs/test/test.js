@@ -413,18 +413,6 @@ function uniqueThemeColors(colors) {
   });
 }
 
-function effectiveCDSColor(theme) {
-  const legendItems = theme.legendItems || {};
-  if (legendItems.colors?.cds !== undefined) {
-    return legendItems.colors.cds;
-  }
-  const palette = Array.isArray(legendItems.palette) ? legendItems.palette : [];
-  const cdsIndex = Array.isArray(legendItems.colorOrder)
-    ? legendItems.colorOrder.findIndex((name) => `${name}`.trim().toLowerCase() === 'cds')
-    : -1;
-  return palette[cdsIndex >= 0 ? cdsIndex : 0] ?? palette[0];
-}
-
 function createThemeSwatch(color, label) {
   const value = themeColorValue(color);
   const swatch = document.createElement('span');
@@ -462,9 +450,10 @@ function renderThemeButton(button, sourceTheme, mode = selectedThemeMode()) {
   const paletteSwatches = document.createElement('span');
   paletteSwatches.className = 'theme-swatch-group theme-swatch-palette';
   const palette = Array.isArray(theme.legendItems.palette) ? theme.legendItems.palette : [];
-  const categoricalColors = uniqueThemeColors([effectiveCDSColor(theme), ...palette]);
+  const cdsColor = theme.legendItems.colors?.cds;
+  const categoricalColors = uniqueThemeColors([cdsColor, ...palette]);
   categoricalColors.forEach((color, index) => {
-    const label = index === 0 ? 'CDS' : 'Palette';
+    const label = index === 0 && cdsColor != null ? 'CDS' : 'Palette';
     paletteSwatches.append(createThemeSwatch(color, label));
   });
 

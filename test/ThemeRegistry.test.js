@@ -141,8 +141,12 @@ describe('Map themes and registered presets', () => {
     const legendItems = definition.legendItems;
     expect(cgv.theme.matches({...definition, legendItems: {...legendItems, palette: [...legendItems.palette].reverse()}}))
       .toBe(false);
-    expect(cgv.theme.matches({...definition, legendItems: {...legendItems, colorOrder: [...legendItems.colorOrder].reverse()}}))
-      .toBe(false);
+  });
+
+  test('compares custom colorOrder arrays by their preferred positions', () => {
+    const definition = {...ocean, legendItems: {colorOrder: ['Alpha', 'Beta']}};
+    cgv.theme.apply(definition, {draw: false});
+    expect(cgv.theme.matches({...definition, legendItems: {colorOrder: ['Beta', 'Alpha']}})).toBe(false);
   });
 
   test('matches an anonymous theme without registering an ID', () => {

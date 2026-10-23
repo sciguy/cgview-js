@@ -194,6 +194,47 @@ try {
   assert.deepEqual(await page.evaluate(() => cgv.theme.overrides),
     await page.evaluate(() => backgroundSmoke.saved.cgview.theme.overrides));
   console.log(`PASS custom backgrounds: immediate derived-color refresh, sources and opacity retained, ${beforeReload.length} identical canvas layers after reload, and repeated mode cycles`);
+
+  await page.locator('[data-theme-id="blueprint"]').click();
+  const builtinLegend = await page.evaluate(() => cgv.theme.toJSON().definition.legendItems);
+  assert.equal(Object.hasOwn(builtinLegend, 'colorOrder'), false);
+  assert.deepEqual(Object.keys(builtinLegend.colors), ['cds', 'trna', 'rrna', 'gc content', 'gc skew+', 'gc skew-']);
+  const customPalette = ['#114477', '#aa2255', '#338866'];
+  const paletteState = await page.evaluate((palette) => {
+    cgv.io.loadJSON({cgview: {
+      version: '1.9.0', sequence: {length: 2400},
+      legend: {items: ['CDS', 'tRNA', 'rRNA'].map(name => ({name}))},
+      features: [{name: 'Coding sequence', start: 100, stop: 1200, legend: 'CDS', source: 'palette-smoke'}],
+      tracks: [{name: 'Features', dataMethod: 'source', dataKeys: ['palette-smoke']}],
+    }});
+    cgv.theme.apply({id: 'palette-only', name: 'Palette only', legendItems: {palette}}, {mode: 'light'});
+    return {
+      colors: cgv.legend.items().map(item => item.swatchColor.rgbaString),
+      named: cgv.theme.definition.legendItems.colors,
+      feature: cgv.features()[0].color.rgbaString,
+    };
+  }, customPalette);
+  assert.deepEqual(paletteState.named, {});
+  assert.deepEqual(new Set(paletteState.colors), new Set(['rgba(17,68,119,1)', 'rgba(170,34,85,1)', 'rgba(51,136,102,1)']));
+  assert.equal(paletteState.feature, paletteState.colors[0]);
+  assert.equal(await mapButton.isVisible(), true);
+  const previewLabels = await mapButton.locator('.theme-swatch-palette .theme-swatch').evaluateAll(swatches => swatches.map(swatch => swatch.title));
+  assert.equal(previewLabels.length, customPalette.length);
+  assert.ok(previewLabels.every(label => label.startsWith('Palette:')));
+  await page.locator('[name="theme-mode"][value="dark"]').check();
+  await page.evaluate(() => cgv.io.loadJSON(JSON.parse(JSON.stringify(cgv.io.toJSON()))));
+  await page.locator('[name="theme-mode"][value="light"]').check();
+  assert.deepEqual(await page.evaluate(() => cgv.legend.items().map(item => item.swatchColor.rgbaString)), paletteState.colors);
+  assert.equal(await page.evaluate(() => cgv.theme.customized), false);
+  console.log('PASS explicit built-in core colors and palette-only custom colors, feature inheritance, accurate preview labels, mode changes, and reload');
+
+  await page.goto(`http://127.0.0.1:${server.address().port}/tutorials/details-themes.html`);
+  await page.locator('#themeable-elements').waitFor();
+  const documentedTheme = JSON.parse(await page.locator('#markdown-out code.language-json').first().textContent());
+  const downloadedTheme = JSON.parse(await readFile(path.join(docs, 'data/themes/ocean-theme.json'), 'utf8'));
+  assert.deepEqual(documentedTheme, downloadedTheme);
+  assert.equal(Object.hasOwn(documentedTheme.legendItems, 'colorOrder'), false);
+  console.log('PASS rendered theme inventory and downloadable JSON example agree');
   assert.deepEqual(errors, []);
   console.log(`PASS detachment, unthemed and invalid-theme loads; no page errors; Chromium ${browser.version()}`);
   console.log(`Screenshot: ${path.join(artifacts, 'map-theme.png')}`);

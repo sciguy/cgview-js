@@ -551,16 +551,17 @@ describe('ThemePlugin', () => {
     expect(new Set(assignedColors)).toEqual(new Set(palette.map((color) => rgba(color))));
   });
 
-  test('does not reserve seed colors for absent common names', () => {
-    const item = cgv.legend.addItems({name: 'Unlisted category'})[0];
-
-    cgv.theme.apply('blueprint', {draw: false});
-
-    expect(Themes.blueprint.legendItems.palette.map((color) => rgba(color)))
-      .toContain(item.swatchColor.rgbaString);
+  test('uses a palette seed for AMR in every preset without reserving absent categories', () => {
+    const item = cgv.legend.addItems({name: 'AMR'})[0];
+    Object.values(Themes).forEach((theme) => {
+      cgv.theme.apply(theme.id, {draw: false, mode: 'default'});
+      expect(theme.legendItems.palette.map(rgba)).toContain(item.swatchColor.rgbaString);
+      expect(cgv.theme.toJSON().definition.legendItems).not.toHaveProperty('colorOrder');
+    });
   });
 
-  test('reserves explicit semantic colors and exhausts the remaining seed colors', () => {
+  test('reserves present named colors and exhausts the remaining seed colors', () => {
+    const cds = cgv.legend.addItems({name: 'CDS'})[0];
     const amr = cgv.legend.addItems({name: 'AMR'})[0];
     const fallbackItems = cgv.legend.addItems(
       Array.from({length: Themes.blueprint.legendItems.palette.length}, (_, index) => ({
@@ -570,14 +571,42 @@ describe('ThemePlugin', () => {
 
     cgv.theme.apply('blueprint', {draw: false});
 
-    const fallbackColors = fallbackItems.map((item) => item.swatchColor.rgbaString);
+    const fallbackColors = [amr, ...fallbackItems].map((item) => item.swatchColor.rgbaString);
     const cdsColor = rgba(Themes.blueprint.legendItems.colors.cds);
     Themes.blueprint.legendItems.palette.slice(1).forEach((color) => {
       expect(fallbackColors).toContain(rgba(color));
     });
     expect(fallbackColors).not.toContain(cdsColor);
-    expect(new Set(fallbackColors).size).toBe(fallbackItems.length);
-    expect(fallbackColors).not.toContain(amr.swatchColor.rgbaString);
+    expect(new Set(fallbackColors).size).toBe(fallbackItems.length + 1);
+    expect(cds.swatchColor.rgbaString).toBe(cdsColor);
+  });
+
+  test('unknown and hypothetical categories use palette colors instead of divider gray', () => {
+    const names = ['Other', 'Unknown', 'Unknown function', 'Hypothetical', 'Hypothetical protein'];
+    const items = cgv.legend.addItems(names.map(name => ({name})));
+    cgv.theme.apply('blueprint', {draw: false});
+
+    const palette = Themes.blueprint.legendItems.palette.map(rgba);
+    items.forEach(item => expect(palette).toContain(item.swatchColor.rgbaString));
+    expect(new Set(items.map(item => item.swatchColor.rgbaString)).size).toBe(items.length);
+    expect(Object.keys(cgv.theme.toJSON().legendAssignments)).toEqual(names.map(name => name.toLowerCase()).sort());
+  });
+
+  test('every preset has explicit core colors that do not depend on palette positions at runtime', () => {
+    const names = ['cds', 'trna', 'rrna', 'gc content', 'gc skew+', 'gc skew-'];
+    const items = cgv.legend.addItems(names.map(name => ({name})));
+    Object.values(Themes).forEach((theme) => {
+      const expected = theme.id === 'classic'
+        ? ['#000099', '#990099', '#009935', '#555555', '#009900', '#990099']
+        : theme.legendItems.palette.slice(0, 6);
+      expect(Object.keys(theme.legendItems.colors)).toEqual(names);
+      cgv.theme.apply({
+        ...theme,
+        legendItems: {...theme.legendItems, palette: [...theme.legendItems.palette].reverse()},
+      }, {draw: false, mode: 'default'});
+      expect(items.map(item => item.swatchColor.rgbaString)).toEqual(expected.map(rgba));
+      expect(cgv.theme.toJSON()).not.toHaveProperty('legendAssignments');
+    });
   });
 
   test('generates distinct colors when legend items outnumber the seed palette', () => {
@@ -593,7 +622,7 @@ describe('ThemePlugin', () => {
     palette.forEach((color) => expect(assignedColors).toContain(rgba(color)));
   });
 
-  test('gives common legend names unique stable positions beyond the seed palette', () => {
+  test('assigns explicit core colors and distinct automatic colors across a large legend', () => {
     const names = [
       'CDS',
       'tRNA',
@@ -633,8 +662,10 @@ describe('ThemePlugin', () => {
 
     const assignedColors = items.map((item) => item.swatchColor.rgbaString);
     expect(new Set(assignedColors).size).toBe(items.length);
-    expect(assignedColors.slice(0, Themes.blueprint.legendItems.palette.length))
-      .toEqual(Themes.blueprint.legendItems.palette.map((color) => rgba(color)));
+    expect(assignedColors.slice(0, 6))
+      .toEqual(Themes.blueprint.legendItems.palette.slice(0, 6).map(rgba));
+    Themes.blueprint.legendItems.palette.forEach(color => expect(assignedColors).toContain(rgba(color)));
+    expect(Object.keys(cgv.theme.toJSON().legendAssignments)).toHaveLength(names.length - 6);
   });
 
   test('honors intentional explicit duplicates without reusing them for fallbacks', () => {
@@ -794,6 +825,52 @@ describe('ThemePlugin', () => {
 
     expect(item.swatchColor.rgbaString).toBe(rgba('#abcdef'));
     expect(cgv.backbone.color.rgbaString).toBe(rgba(Themes.classic.backbone.color));
+  });
+
+  test('a palette-only custom theme colors biological categories without Classic mappings', () => {
+    const items = cgv.legend.addItems(['CDS', 'tRNA', 'rRNA'].map(name => ({name})));
+    const palette = ['#114477', '#aa2255', '#338866'];
+    const theme = {legendItems: {palette}};
+    cgv.theme.apply(theme, {draw: false});
+
+    const colors = items.map(item => item.swatchColor.rgbaString);
+    expect(new Set(colors)).toEqual(new Set(palette.map(rgba)));
+    expect(cgv.theme.definition.legendItems.colors).toEqual({});
+    expect(cgv.theme.definition.backbone).toEqual(Themes.classic.backbone);
+    expect(theme).toEqual({legendItems: {palette}});
+
+    cgv.theme.setMode('dark', {draw: false});
+    const saved = JSON.parse(JSON.stringify(cgv.io.toJSON()));
+    document.body.insertAdjacentHTML('beforeend', '<div id="loaded-map"></div>');
+    const loaded = new Viewer('#loaded-map');
+    loaded.io.loadJSON(saved);
+    expect(loaded.theme.definition.legendItems.colors).toEqual({});
+    expect(loaded.theme.customized).toBe(false);
+    loaded.theme.setMode('light', {draw: false});
+    expect(loaded.legend.items().map(item => item.swatchColor.rgbaString)).toEqual(colors);
+  });
+
+  test('custom named colors replace the default mapping and inherit only omitted palette and style', () => {
+    const [cds, trna] = cgv.legend.addItems([{name: 'CDS'}, {name: 'tRNA'}]);
+    cgv.theme.apply({legendItems: {colors: {cds: '#abcdef'}}}, {draw: false});
+    expect(cgv.theme.definition.legendItems.colors).toEqual({cds: '#abcdef'});
+    expect(cds.swatchColor.rgbaString).toBe(rgba('#abcdef'));
+    expect(Themes.classic.legendItems.palette.map(rgba)).toContain(trna.swatchColor.rgbaString);
+
+    cgv.theme.apply({legendItems: {colors: {}}}, {draw: false});
+    expect(cgv.theme.definition.legendItems.colors).toEqual({});
+    [cds, trna].forEach(item => {
+      expect(Themes.classic.legendItems.palette.map(rgba)).toContain(item.swatchColor.rgbaString);
+    });
+  });
+
+  test('style-only customizations inherit Classic mappings and explicit spreads extend them', () => {
+    cgv.theme.apply({legendItems: {fontColor: '#123456'}}, {draw: false});
+    expect(cgv.theme.definition.legendItems.colors).toEqual(Themes.classic.legendItems.colors);
+
+    const colors = {...Themes.classic.legendItems.colors, cds: '#abcdef'};
+    cgv.theme.apply({legendItems: {colors}}, {draw: false});
+    expect(cgv.theme.definition.legendItems.colors).toEqual(colors);
   });
 
   test('materializes partial presets independently of existing custom colors', () => {

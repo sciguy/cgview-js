@@ -42,16 +42,8 @@
       "rrna": "#0a7f68",
       "gc content": "#546e7a",
       "gc skew+": "#2a9d8f",
-      "gc skew-": "#b85c38",
-      "other": "#667780",
-      "unknown": "#667780"
+      "gc skew-": "#b85c38"
     },
-    "colorOrder": [
-      "repeat region",
-      "regulatory",
-      "rep origin",
-      "orf"
-    ],
     "palette": [
       "#315f9b",
       "#aa3377",

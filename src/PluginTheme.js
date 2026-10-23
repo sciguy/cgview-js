@@ -27,42 +27,6 @@ const themeSchemaVersion = 1;
 // Only explicit data-validation failures are recoverable during map loading.
 class ThemeDataError extends Error {}
 
-// Ordered by common usage in Proksee. The order gives each name a stable
-// semantic position in every built-in palette.
-const commonLegendNames = [
-  'cds',
-  'trna',
-  'rrna',
-  'gc content',
-  'gc skew+',
-  'gc skew-',
-  'tmrna',
-  'card',
-  'ncrna',
-  'integration/excision',
-  'replication/recombination/repair',
-  'transfer',
-  'stability/transfer/defense',
-  'crispr',
-  'phage',
-  'ncrna region',
-  'orf',
-  'repeat region',
-  'oric',
-  'regulatory',
-  'misc feature',
-  'rep origin',
-  'alien hunter',
-  'gene',
-  'orit',
-  'lysis',
-  'terminase',
-  'tail protein',
-  'integrase',
-  'transposase',
-  'amr',
-];
-
 const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
 const colorValue = (color) => color?.toString() === 'Color' ? color.rgbaString : color;
 
@@ -402,14 +366,14 @@ const createTheme = ({
   },
   legendItems: {
     colors: normalizedLegendColors({
-      other: mutedColor,
-      unknown: mutedColor,
-      'unknown function': mutedColor,
-      hypothetical: mutedColor,
-      'hypothetical protein': mutedColor,
+      cds: primaryColor,
+      trna: palette[1],
+      rrna: palette[2],
+      'gc content': palette[3],
+      'gc skew+': palette[4],
+      'gc skew-': palette[5],
       ...legendColors,
     }),
-    colorOrder: [...commonLegendNames],
     palette,
     // Reset item-specific font colors so the themed legend default is used.
     fontColor: null,
@@ -745,8 +709,9 @@ const prokseeThemeSpecs = {
 const prokseeThemes = Object.entries(prokseeThemeSpecs)
   .reduce((themes, [id, scheme]) => {
     // The source ramps run from low to high identity. For categorical
-    // legend items, reserve a curated defining color for CDS, then retain the
-    // complementary highlight and high-contrast ramp for the remaining names.
+    // legend items, put the defining color first, then retain the complementary
+    // highlight and reversed ramp. Core category colors are explicit in the
+    // resulting theme; other categories use available colors from this palette.
     const palette = [
       scheme.primary,
       scheme.highlight,
@@ -764,7 +729,6 @@ const prokseeThemes = Object.entries(prokseeThemeSpecs)
       primaryColor: scheme.primary,
       backboneAlternateColor: scheme.noHit,
       palette,
-      legendColors: {cds: scheme.primary},
     });
     return themes;
   }, {});
@@ -1077,8 +1041,9 @@ const sameThemeValue = (first, second) => {
  * used for display, and a `mode` describing its default light or dark
  * appearance. Built-in theme keys match their IDs.
  *
- * Optional theme sections inherit Classic's colors, adapted to the definition's
- * declared mode. Supported color sections are `settings`,
+ * Omitted component colors inherit Classic, adapted to the definition's declared
+ * mode. A custom palette or named-color map replaces its named legend defaults.
+ * Supported color sections are `settings`,
  * `backbone`, `ruler`, `dividers`, `annotation`,
  * `legend`, `captions`, and `legendItems`.
  * `annotation.color` is applied only when the map already has an explicit
@@ -1128,10 +1093,14 @@ const sameThemeValue = (first, second) => {
  * and `CDS-2` receive separate named or automatic colors. Map-specific overrides
  * use the full case-insensitive item name, preserving whitespace and separators
  * while treating `CDS` and `cds` as the same item identity.
- * `legendItems.colors` supplies authoritative named colors,
- * `legendItems.colorOrder` reserves stable palette positions, and
- * `legendItems.palette` supplies seed colors. Seed colors are assigned without
- * replacement and expanded with contrasting HCL colors when necessary.
+ * `legendItems.colors` supplies authoritative named colors, and
+ * `legendItems.palette` supplies seed colors for other categories. Built-in
+ * themes name six core categories: CDS, tRNA, rRNA, GC content, and GC skew+/-.
+ * Available seeds are assigned without replacement and expanded with contrasting
+ * HCL colors when necessary. Only present categories reserve named colors.
+ * Existing automatic assignments stay stable, even if a later named or custom
+ * color coincides with them. Custom themes may opt into preferred palette
+ * positions using `legendItems.colorOrder`; built-ins do not include this list.
  *
  * @example
  * // Apply a built-in theme.
@@ -1346,10 +1315,12 @@ export class ThemeManager {
    * Theme sections are optional. Supported sections are settings, backbone,
    * ruler, dividers, annotation, legend, captions, and
    * legendItems. `legendItems.colors` maps normalized names to authoritative
-   * colors, `legendItems.colorOrder` reserves stable positions, and
-   * `legendItems.palette` supplies seeds for deterministic, non-repeating
-   * generated colors. Omitted colors inherit Classic, adapted to the declared
-   * mode, so partial presets are independent of the map's editing history.
+   * colors, and `legendItems.palette` supplies seeds for deterministic automatic
+   * colors. Custom themes may optionally use `legendItems.colorOrder` for
+   * preferred palette positions. Omitted component colors inherit Classic,
+   * adapted to the declared mode. Supplying a palette or named-color map starts
+   * a separate legend color policy without inheriting Classic's named colors.
+   * Partial presets are independent of the map's editing history.
    * Applying a theme replaces the base definition and clears
    * current RGB overrides while preserving map opacity. Use {@link ThemeManager#setMode|setMode()} to change
    * modes while preserving overrides.
@@ -2068,6 +2039,11 @@ export class ThemeManager {
     const mode = defaultThemeMode(theme) || 'light';
     const base = themeForMode(Themes.classic, mode);
     const sections = Object.fromEntries(themeSectionNames.map((section) => [section, base[section]]));
+    // A custom color policy must not silently retain Classic's named categories.
+    // To extend those mappings, callers can explicitly spread a preset's colors.
+    if (theme.legendItems?.palette !== undefined || theme.legendItems?.colors !== undefined) {
+      sections.legendItems = {...base.legendItems, colors: {}};
+    }
     const primaryBlend = primaryBackboneColor(theme.primaryColor, mode);
     if (primaryBlend) {
       sections.backbone = {...sections.backbone, color: primaryBlend};
@@ -2246,11 +2222,6 @@ export class ThemeManager {
       assignments: new Map(),
       usedColors: new Set(),
     };
-    Object.values(colors).forEach((color) => {
-      if (color !== undefined && color !== null) {
-        state.usedColors.add(colorKey(color));
-      }
-    });
     this._legendAssignments.forEach((source, name) => {
       const color = this._resolveColorSource(source);
       state.assignments.set(name, color);
@@ -2418,10 +2389,21 @@ export class ThemeManager {
     const state = hasCurrentState
       ? this._legendColorState
       : this._createLegendColorState(themeSection);
+    // Rebuild reservations from current categories so absent or renamed named
+    // categories do not consume palette seeds. Saved assignments stay stable,
+    // including when a later explicit color happens to duplicate one of them.
+    state.usedColors = new Set(Array.from(state.assignments.values(), colorKey));
     this.viewer.legend.items().forEach((item) => {
       const source = this._colorState.get(item)?.overrides.swatchColor;
+      const name = normalizeLegendName(item.name);
+      let color;
       if (source) {
-        state.usedColors.add(colorKey(this._resolveColorSource(source, item)));
+        color = this._resolveColorSource(source, item);
+      } else if (hasOwn(state.colors, name)) {
+        color = state.colors[name] ?? colorValue(item.swatchColor);
+      }
+      if (color !== undefined && color !== null) {
+        state.usedColors.add(colorKey(color));
       }
     });
     const assignmentItems = hasCurrentState ? items : this.viewer.legend.items();

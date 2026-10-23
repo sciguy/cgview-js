@@ -157,6 +157,80 @@ describe('Theme legend assignment cleanup', () => {
     expect(cgv.theme.customized).toBe(false);
   });
 
+  test('renaming a named category releases its old color without recoloring automatic categories', () => {
+    cgv.theme.apply({legendItems: {
+      colors: {fixed: '#ff0000', 'second fixed': '#00ff00'},
+      palette: ['#ff0000', '#0000ff'],
+    }}, {draw: false});
+    const [fixed, survivor] = cgv.legend.addItems([{name: 'Fixed'}, {name: 'Beta'}]);
+    const source = assignments(cgv).beta;
+    expect(survivor.swatchColor.rgbaString).toBe(rgba('#0000ff'));
+
+    fixed.update({name: 'Second fixed'});
+    const added = cgv.legend.addItems({name: 'Gamma'})[0];
+    expect(fixed.swatchColor.rgbaString).toBe(rgba('#00ff00'));
+    expect(added.swatchColor.rgbaString).toBe(rgba('#ff0000'));
+    expect(assignments(cgv).beta).toEqual(source);
+    expect(survivor.swatchColor.rgbaString).toBe(rgba('#0000ff'));
+    expect(cgv.theme.customized).toBe(false);
+  });
+
+  test('a later named color may coincide with a saved assignment without recoloring it', () => {
+    cgv.theme.apply({legendItems: {
+      colors: {fixed: '#ff0000'}, palette: ['#ff0000'],
+    }}, {draw: false});
+    const automatic = cgv.legend.addItems({name: 'Alpha'})[0];
+    const source = assignments(cgv).alpha;
+    expect(automatic.swatchColor.rgbaString).toBe(rgba('#ff0000'));
+
+    const fixed = cgv.legend.addItems({name: 'Fixed'})[0];
+    expect(fixed.swatchColor.rgbaString).toBe(rgba('#ff0000'));
+    expect(automatic.swatchColor.rgbaString).toBe(rgba('#ff0000'));
+    expect(assignments(cgv).alpha).toEqual(source);
+    const added = cgv.legend.addItems({name: 'Beta'})[0];
+    expect(added.swatchColor.rgbaString).not.toBe(rgba('#ff0000'));
+
+    cgv.theme.setMode('dark', {draw: false});
+    const loaded = new Viewer('#loaded-map');
+    loaded.io.loadJSON(savedMap(cgv));
+    loaded.theme.setMode('light', {draw: false});
+    expect(loaded.legend.items('Alpha').swatchColor.rgbaString).toBe(rgba('#ff0000'));
+    expect(loaded.legend.items('Fixed').swatchColor.rgbaString).toBe(rgba('#ff0000'));
+    expect(assignments(loaded).alpha).toEqual(source);
+    expect(loaded.theme.customized).toBe(false);
+  });
+
+  test('only the visible override reserves a named category color', () => {
+    cgv.theme.apply({legendItems: {
+      colors: {fixed: '#ff0000'}, palette: ['#ff0000', '#0000ff'],
+    }}, {draw: false});
+    const fixed = cgv.legend.addItems({name: 'Fixed'})[0];
+    fixed.update({swatchColor: '#0000ff'});
+    const automatic = cgv.legend.addItems({name: 'Alpha'})[0];
+    expect(automatic.swatchColor.rgbaString).toBe(rgba('#ff0000'));
+    expect(fixed.swatchColor.rgbaString).toBe(rgba('#0000ff'));
+  });
+
+  test('custom colorOrder remains opt-in and survives saved-map and appearance round trips', () => {
+    const definition = {legendItems: {
+      colors: {fixed: '#00ff00'},
+      palette: ['#ff0000', '#0000ff'],
+      colorOrder: ['Second', 'First', 'Fixed'],
+    }};
+    cgv.legend.addItems([{name: 'First'}, {name: 'Second'}, {name: 'Fixed'}]);
+    cgv.theme.apply(definition, {draw: false});
+    const colors = cgv.legend.items().map(item => item.swatchColor.rgbaString);
+    expect(colors).toEqual(['#0000ff', '#ff0000', '#00ff00'].map(rgba));
+
+    cgv.theme.setMode('dark', {draw: false});
+    const loaded = new Viewer('#loaded-map');
+    loaded.io.loadJSON(savedMap(cgv));
+    expect(loaded.theme.definition.legendItems.colorOrder).toEqual(definition.legendItems.colorOrder);
+    loaded.theme.setMode('light', {draw: false});
+    expect(loaded.legend.items().map(item => item.swatchColor.rgbaString)).toEqual(colors);
+    expect(loaded.theme.customized).toBe(false);
+  });
+
   test('custom swatch and text sources follow renames through automatic and named colors', () => {
     const item = cgv.legend.addItems({name: 'Alpha'})[0];
     item.update({swatchColor: 'rgba(255,136,0,0.4)', fontColor: '#112233'});
