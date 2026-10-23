@@ -147,6 +147,10 @@ Use <a href="#on">on</a> to add a callback and <a href="#off">off</a> to remove 
 <td>Called when mouse clicks on the Viewer. Returns <a href="EventMonitor.html">event-like object</a></td>
 </tr>
 <tr>
+<td>contextmenu</td>
+<td>Called when a context menu is requested on the Viewer. Returns <a href="EventMonitor.html">event-like object</a>. Call event.d3.preventDefault() to replace the browser menu.</td>
+</tr>
+<tr>
 <td>zoom-start</td>
 <td>Called once before the viewer is zoomed or moved</td>
 </tr>
@@ -190,7 +194,7 @@ Use <a href="#on">on</a> to add a callback and <a href="#off">off</a> to remove 
 
 
         <div class="tag-source">
-            <a href="Events.js.html">Events.js</a>, <a href="Events.js.html#line47">line 47</a>
+            <a href="Events.js.html">Events.js</a>, <a href="Events.js.html#line48">line 48</a>
         </div>
 
     </div>
@@ -280,7 +284,7 @@ Accessible via <a href="Viewer.html#events">Viewer.events</a>.</p>
 
 
         <div class="tag-source">
-            <a href="Events.js.html">Events.js</a>, <a href="Events.js.html#line101">line 101</a>
+            <a href="Events.js.html">Events.js</a>, <a href="Events.js.html#line102">line 102</a>
         </div>
 
     </div>
@@ -432,7 +436,7 @@ cgv.off('.my_plugin');
 
 
         <div class="tag-source">
-            <a href="Events.js.html">Events.js</a>, <a href="Events.js.html#line72">line 72</a>
+            <a href="Events.js.html">Events.js</a>, <a href="Events.js.html#line73">line 73</a>
         </div>
 
     </div>
@@ -578,7 +582,7 @@ cgv.on('zoom-start.my_plugin', function() { console.log('Zooming has begun!') };
 
 
         <div class="tag-source">
-            <a href="Events.js.html">Events.js</a>, <a href="Events.js.html#line141">line 141</a>
+            <a href="Events.js.html">Events.js</a>, <a href="Events.js.html#line142">line 142</a>
         </div>
 
     </div>
