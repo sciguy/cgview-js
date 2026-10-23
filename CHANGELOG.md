@@ -3,6 +3,7 @@
 --------------------------------------------------------------------------------
 
 ## 1.9.0 - Unreleased
+- Added `contextmenu` events with map element details for custom right-click menus and restricted Shift-drag selection to the primary mouse button.
 - Added `trackLabel` mouse-event targets for visible track labels, exposing the Track as `element` and the clicked lane as `slot`.
 - Added bookmark reordering through `Bookmark.move(newIndex)` and `Viewer.moveBookmark(oldIndex, newIndex)`, with a `bookmarks-moved` event.
 - Added screen-aware line-plot contours and `showPlotOutline`, based on work by @paulstothard. Retained `plotRenderer` as an experimental testing switch that may change or be removed without notice.
@@ -25,6 +26,7 @@
 - Added `showTrackLabels` for compact feature and plot track identification at close zoom in circular and linear maps. Feature slots include strand, reading-frame, type, or legend details, based on work by @paulstothard.
 - Added `Annotation.labelPosition` modes for outside, inline, and automatic feature labels, with automatic placement as the default. Inline labels include smooth bounded font shrinking, optional ellipsis truncation, internal padding, contrast-aware colors, collision handling, and circular or linear text rendering, based on work by @paulstothard.
 - Added `Annotation.labelMethod` with `adaptive` (the default) and `classic` outside label rendering. Adaptive smoothly animates label placement during panning and zooming and respects reduced-motion preferences.
+- Updated Adaptive from `adaptive-test-4`: overview labels use spare horizontal space for a rounder outline, keep outward pole fans as the circle fills the view, and avoid legends and captions during placement and animation.
 - Added shared, flat annotation settings: `labelDensity` (`0..1`, from Clean to Maximum), `keepLabelsInView`, `labelSpacing`, and `labelLineThickness`. Spacing also controls viewport padding. Each setting can be updated independently and is saved in map JSON.
 - Removed `labelPlacement`, `labelPlacementFast`, `labelPlacementFull`, and `priorityMax` from the annotation API. JSON import converts `angled` to `adaptive` and `default` to `classic`; maps saved before 1.9 without an explicit method retain Classic.
 - Added import conversion for earlier experimental `externalLabelRenderer` and nested `externalLabelRendererOptions` JSON to the flat annotation fields, with explicit flat settings taking precedence.

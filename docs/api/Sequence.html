@@ -1612,7 +1612,7 @@ The Sequence.seq (or length) is the same as Sequence.mapContig.seq (or length).<
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line1235">line 1235</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line1184">line 1184</a>
         </div>
 
     </div>
@@ -1683,7 +1683,7 @@ The Sequence.seq (or length) is the same as Sequence.mapContig.seq (or length).<
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line723">line 723</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line672">line 672</a>
         </div>
 
     </div>
@@ -1974,7 +1974,7 @@ See <a href="../docs.html#s.adding-records">adding records</a> for details.</p>
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line998">line 998</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line947">line 947</a>
         </div>
 
     </div>
@@ -2113,7 +2113,7 @@ See <a href="../docs.html#s.adding-records">adding records</a> for details.</p>
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line939">line 939</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line888">line 888</a>
         </div>
 
     </div>
@@ -2342,7 +2342,7 @@ See <a href="../docs.html#s.reading-records">reading records</a> for details.</p
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line1067">line 1067</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line1016">line 1016</a>
         </div>
 
     </div>
@@ -2661,7 +2661,7 @@ See <a href="../docs.html#s.reading-records">reading records</a> for details.</p
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line801">line 801</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line750">line 750</a>
         </div>
 
     </div>
@@ -2950,7 +2950,7 @@ See <a href="../docs.html#s.reading-records">reading records</a> for details.</p
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line750">line 750</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line699">line 699</a>
         </div>
 
     </div>
@@ -3076,7 +3076,7 @@ Notes:</p>
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line1489">line 1489</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line1438">line 1438</a>
         </div>
 
     </div>
@@ -3147,7 +3147,7 @@ Notes:</p>
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line351">line 351</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line300">line 300</a>
         </div>
 
     </div>
@@ -3250,7 +3250,7 @@ Notes:</p>
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line1468">line 1468</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line1417">line 1417</a>
         </div>
 
     </div>
@@ -3367,7 +3367,7 @@ See <a href="../docs.html#s.updating-records">updating records</a> for details.<
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line777">line 777</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line726">line 726</a>
         </div>
 
     </div>
@@ -3649,12 +3649,12 @@ See <a href="../docs.html#s.updating-records">updating records</a> for details.<
     <div class="nameContainer">
         <h4 class="name" id=".complement">
 
-            <span class="type-signature static">static</span>Sequence.complement<span class="signature">()</span><span class="return-arrow" aria-hidden="true">➜</span><span class="type-signature returnType">{String}</span>
+            <span class="type-signature static">static</span>Sequence.complement<span class="signature">(seq)</span><span class="return-arrow" aria-hidden="true">➜</span><span class="type-signature returnType">{String}</span>
         </h4>
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line212">line 212</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line214">line 214</a>
         </div>
 
     </div>
@@ -3665,7 +3665,8 @@ See <a href="../docs.html#s.updating-records">updating records</a> for details.<
 
 
     <div class="description">
-        <p>Return the Complement the sequence</p>
+        <p>Complement DNA/IUPAC bases, retaining case and alignment gap characters.
+Unknown symbols remain unchanged instead of inheriting the preceding base.</p>
     </div>
 
 
@@ -3673,6 +3674,51 @@ See <a href="../docs.html#s.updating-records">updating records</a> for details.<
 
 
 
+
+
+
+<table class="params">
+    <thead>
+	<tr>
+
+		<th>Name</th>
+
+
+		<th>Type</th>
+
+
+
+		<th class="last">Description</th>
+	</tr>
+	</thead>
+
+	<tbody>
+
+
+        <tr>
+
+                <td class="name"><code>seq</code></td>
+
+
+            <td class="type">
+
+
+<span class="param-type">String</span>
+
+
+
+            </td>
+
+
+
+            <td class="description last">
+
+                <p>Nucleotide sequence.</p></td>
+        </tr>
+
+
+	</tbody>
+</table>
 
 
 
@@ -3732,15 +3778,21 @@ See <a href="../docs.html#s.updating-records">updating records</a> for details.<
 
 
             </td>
-            <td class="description last"><ul>
-<li>'Sequence'</li>
-</ul></td>
+            <td class="description last">Complemented sequence, without changing the input.</td>
         </tr>
 
     </tbody>
 </table>
 
 
+
+
+
+        <h5>Example</h5>
+
+
+
+    <pre class="language-javascript"><code><p>Sequence.complement('ARY'); // 'TYR'</p></code></pre>
 
 
 
@@ -3757,7 +3809,7 @@ See <a href="../docs.html#s.updating-records">updating records</a> for details.<
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line313">line 313</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line262">line 262</a>
         </div>
 
     </div>

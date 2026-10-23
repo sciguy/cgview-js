@@ -228,7 +228,7 @@ describe('Segmented circular maps', () => {
     cgv.addTracks({dataType: 'feature', dataMethod: 'source', dataKeys: 'test'});
     for (const index of [0, 1]) {
       const point = gapPoint(index);
-      const event = cgv.eventMonitor._createEvent({offsetX: point.x, offsetY: point.y, shiftKey: true});
+      const event = cgv.eventMonitor._createEvent({offsetX: point.x, offsetY: point.y, button: 0, shiftKey: true});
       expect(event.bp).toBeUndefined();
       expect(event.inGap).toBe(true);
       expect(event.elementType).toBeUndefined();

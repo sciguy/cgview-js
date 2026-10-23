@@ -31,7 +31,7 @@ const selection = false;
 const showTrackLabels = true;
 const showPlotsSettings = false;
 const showSequenceTest = false;
-const showTranslationTest = true;
+const showTranslationTest = false;
 const showTrackSizingTest = false;
 const showBordersTest = false;
 const showSegmentedMapTest = false;
@@ -555,6 +555,10 @@ updatePageLayout();
 ///////////////////////////////////////////////////////////////////////////////
 // Events
 ///////////////////////////////////////////////////////////////////////////////
+
+// Inspect click payloads in the browser console.
+cgv.on('click.test-page', (event) => console.log('click', event));
+cgv.on('contextmenu.test-page', (event) => console.log('contextmenu', event));
 
 cgv.on('mousemove', (e) => {
   // const elements = ['caption', 'legendItem', 'label'];
