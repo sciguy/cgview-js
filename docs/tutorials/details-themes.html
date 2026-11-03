@@ -116,7 +116,10 @@ plus 25 additional presets in the Proksee Theme set. Use `cgv.theme.ids` to list
 registered presets. The active map can have its own unregistered definition.
 
 Vibrant defaults to light mode, with saturated categorical colors on a white
-background. Select dark mode to use its adapted palette on a dark background.
+background. Select dark mode to use its separately chosen dark palette.
+All built-in presets provide explicit light and dark primary, backbone, named
+legend colors, and seed palettes. Their reviewed colors remain exact, including
+intentional low-contrast choices such as Modern's light yellow GC skew-.
 
 A theme has three color responsibilities:
 
@@ -168,9 +171,9 @@ are also independent of themes. All center-line settings, including color, belon
 to the viewer: applying a theme or changing appearance leaves them unchanged,
 and editing them does not customize the map's theme.
 
-**Backbone:** built-in presets blend their original primary color 50% toward
+**Backbone:** built-in presets blend each appearance's primary color 50% toward
 black in light mode and 50% toward white in dark mode, preserving the backbone's
-opacity. The primary source is stored as `primaryColor`, so switching modes or
+opacity. Paired choices are stored in `colorModes`, so switching modes or
 reloading a saved map does not accumulate color changes. Alternate contig colors
 retain their own settings.
 
@@ -274,8 +277,10 @@ component update methods to edit colors; there is no separate override workflow.
 `cgv.theme.customized` indicates whether the active theme has custom RGB values.
 Changing opacity keeps the existing RGB source and authored appearance.
 
-Automatic legend assignments also retain their original source color and
-appearance. Their derived light/dark shades use the map and legend backgrounds
+Automatic legend assignments retain their source color and appearance. When a
+seed has an explicit light/dark pair, the same seed position supplies its color
+in the other appearance. Those paired colors remain exact. Generated colors and
+palettes without explicit pairs use derived shades based on the map and legend backgrounds
 after custom background colors have been applied. Editing a background through
 `update()` immediately refreshes dependent automatic colors and custom foreground
 colors derived from another appearance. Caption background edits refresh their
@@ -401,12 +406,23 @@ Field | Format | Meaning
 `description` | String | Optional explanatory text for applications displaying theme information; it does not change rendering.
 `mode` | `"light"` or `"dark"` | Appearance in which the definition's colors were chosen. If omitted, CGView infers it from the background, falling back to light when no background is given.
 `primaryColor` | Color string | Optional original primary used to derive the backbone shade. An explicit different backbone color takes precedence. Built-in presets use their named CDS color or first palette color.
+`colorModes` | Object with `light` and `dark` entries | Optional paired defaults for `primaryColor`, `backbone.color`, `legendItems.colors`, and `legendItems.palette`. Both entries supply corresponding values; palette positions are paired across modes.
 
-A definition supplies one set of colors. CGView derives the other appearance
-when requested. The selected mode passed to `apply()` or `setMode()` can also be
+A definition supplies the colors for its declared appearance. CGView uses exact
+`colorModes` pairs where provided and derives other colors when requested.
+The selected mode passed to `apply()` or `setMode()` can also be
 `"default"`, which uses the definition's own appearance. Supplying `{mode: 'default'}`
 when applying this example ensures that its light colors are used even if the map
 previously selected dark mode.
+
+Built-in presets include these pairs in their saved definitions. A custom theme
+can omit `colorModes` to use automatic contrast adaptation. When copying a preset,
+changing a concrete color or replacing its palette opts that value out of its
+paired default and back into automatic adaptation. Other unchanged paired values
+continue using their authored partner. Set corresponding values in both
+`colorModes` entries to author new pairs, keeping the declared appearance's
+concrete colors in sync with its entry. Map-specific manual edits always use
+their own color source, even when that color happens to equal a palette seed.
 
 All color sections are optional. Omitted component fields inherit Classic's
 colors adapted to the definition's appearance. When supplied, `primaryColor`

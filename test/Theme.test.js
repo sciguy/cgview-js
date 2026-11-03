@@ -184,14 +184,14 @@ describe('ThemePlugin', () => {
     });
     expect(Themes.deep_ocean.name).toBe('Deep Ocean');
     expect(Themes.magma_ocean.legendItems.palette).toEqual([
-      '#e05c2a',
-      '#00e5ff',
-      '#f9f871',
+      '#e7784e',
+      '#b49adf',
+      '#e2bc60',
       '#f39c12',
       '#c0392b',
       '#7b2d8b',
-      '#4a1070',
-      '#2e1050',
+      '#c9b2de',
+      '#b8a58c',
     ]);
 
     const cds = cgv.legend.addItems({name: 'CDS'})[0];

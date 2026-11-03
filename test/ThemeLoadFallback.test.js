@@ -59,6 +59,14 @@ describe('Theme load fallback', () => {
     ['invalid named color', theme => { theme.definition.legendItems.colors.cds = 'bad-color'; }],
     ['invalid palette', theme => { theme.definition.legendItems.palette = 'red'; }],
     ['invalid palette color', theme => { theme.definition.legendItems.palette = ['bad-color']; }],
+    ['missing color mode', theme => { theme.definition.colorModes = {light: {}}; }],
+    ['invalid color mode name', theme => { theme.definition.colorModes = {light: {}, dark: {}, paper: {}}; }],
+    ['invalid paired palette', theme => {
+      theme.definition.colorModes = {light: {}, dark: {legendItems: {palette: ['bad-color']}}};
+    }],
+    ['nested color modes', theme => {
+      theme.definition.colorModes = {light: {}, dark: {colorModes: {}}};
+    }],
     ['invalid color order', theme => { theme.definition.legendItems.colorOrder = [42]; }],
     ['invalid override section', theme => { theme.overrides.settings = []; }],
     ['invalid override source', theme => {

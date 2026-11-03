@@ -119,6 +119,7 @@
  */
 
 import {color as d3Color, hcl as d3Hcl, lab as d3Lab} from 'd3';
+import themePalettes from './ThemePalettes.js';
 
 const pluginID = 'pluginTheme';
 const themeSchemaVersion = 1;
@@ -435,387 +436,297 @@ const createTheme = ({
   foregroundColor,
   mutedColor,
   backboneAlternateColor,
-  palette,
+  palettes,
   legendColors = {},
-  primaryColor = legendColors.cds ?? palette[0],
-}) => ({
-  id,
-  name,
-  description,
-  mode,
   primaryColor,
-  settings: {
-    backgroundColor,
-    borderColor: null,
-  },
-  backbone: {
-    color: primaryBackboneColor(primaryColor, mode),
-    colorAlternate: backboneAlternateColor,
-  },
-  ruler: {color: foregroundColor},
-  dividers: {color: mutedColor},
-  annotation: {color: foregroundColor},
-  legend: {
-    backgroundColor: panelColor,
-    defaultFontColor: foregroundColor,
-  },
-  captions: {
-    backgroundColor: panelColor,
-    fontColor: foregroundColor,
-  },
-  legendItems: {
-    colors: normalizedLegendColors({
-      cds: primaryColor,
-      trna: palette[1],
-      rrna: palette[2],
-      'gc content': palette[3],
-      'gc skew+': palette[4],
-      'gc skew-': palette[5],
-      ...legendColors,
-    }),
-    palette,
-    // Reset item-specific font colors so the themed legend default is used.
-    fontColor: null,
-  },
-});
-
-const classicPalette = [
-  '#1f78b4', '#33a02c', '#e31a1c', '#ff7f00', '#6a3d9a', '#b15928',
-  '#a6cee3', '#b2df8a', '#fb9a99', '#fdbf6f', '#cab2d6', '#ffff99',
-];
-
-const modernPalette = [
-  '#4e79a7', '#f28e2b', '#e15759', '#76b7b2', '#59a14f',
-  '#edc948', '#b07aa1', '#ff9da7', '#9c755f', '#7f8c8d',
-];
-
-const vibrantPalette = [
-  '#0088ff', '#ed007c', '#00a843', '#df9300', '#6746ff',
-  '#ed6500', '#b620e0', '#009f98', '#eb274c', '#7d9e00',
-];
-
-// Petroff10: https://github.com/mpetroff/accessible-color-cycles
-const colorblindPalette = [
-  '#3f90da', '#ffa90e', '#bd1f01', '#94a4a2', '#832db6',
-  '#a96b59', '#e76300', '#b9ac70', '#717581', '#92dadd',
-];
+}) => {
+  const colorModes = Object.fromEntries(['light', 'dark'].map(appearance => {
+    const palette = palettes[appearance];
+    const primary = primaryColor ?? palette[0];
+    return [appearance, {
+      primaryColor: primary,
+      backbone: {color: primaryBackboneColor(primary, appearance)},
+      legendItems: {
+        colors: normalizedLegendColors({
+          cds: primary,
+          trna: palette[1],
+          rrna: palette[2],
+          'gc content': palette[3],
+          'gc skew+': palette[4],
+          'gc skew-': palette[5],
+          ...legendColors[appearance],
+        }),
+        palette,
+      },
+    }];
+  }));
+  const native = colorModes[mode];
+  return {
+    id,
+    name,
+    description,
+    mode,
+    primaryColor: native.primaryColor,
+    colorModes,
+    settings: {
+      backgroundColor,
+      borderColor: null,
+    },
+    backbone: {
+      color: native.backbone.color,
+      colorAlternate: backboneAlternateColor,
+    },
+    ruler: {color: foregroundColor},
+    dividers: {color: mutedColor},
+    annotation: {color: foregroundColor},
+    legend: {
+      backgroundColor: panelColor,
+      defaultFontColor: foregroundColor,
+    },
+    captions: {
+      backgroundColor: panelColor,
+      fontColor: foregroundColor,
+    },
+    legendItems: {
+      ...copyThemeValue(native.legendItems),
+      // Reset item-specific font colors so the themed legend default is used.
+      fontColor: null,
+    },
+  };
+};
 
 // Adapted from the MIT-licensed Genome Artistry color schemes by Paul Stothard:
 // https://github.com/paulstothard/genome-artistry
 const prokseeThemeSpecs = {
   arctic: {
     label: 'Arctic',
-    description: 'Icy blues from pale sky to deep navy, with red accents on a cool blue gray background.',
+    description: 'Icy blues and teal, with cool blue gray surfaces and blue GC plots.',
     mode: 'light',
     background: '#f0f4f8',
     noHit: '#e4e8ec',
-    highlight: '#d92d20',
-    primary: '#0d4080',
     panel: '#dce6f0',
     foreground: '#111111',
-    colors: ['#c9e4f7', '#7ec8e3', '#3a9fc8', '#1a6fa8', '#0d4080', '#07245c', '#020f2e'],
   },
   aurora: {
     label: 'Aurora',
-    description: 'Emerald and mint greens with lavender and orange accents on a midnight blue background.',
+    description: 'Emerald, mint, violet, and rose with gold accents on midnight blue.',
     mode: 'dark',
     background: '#020810',
     noHit: '#161c23',
-    highlight: '#ff8a00',
-    primary: '#7ee8c4',
     panel: '#010608',
     foreground: '#ffffff',
-    colors: ['#0d2e44', '#0d3347', '#005c4a', '#00875e', '#00c47e', '#7ee8c4', '#c084fc', '#f0e6ff'],
   },
   bioluminescence: {
     label: 'Bioluminescence',
-    description: 'Glowing teal, turquoise, and pale mint with magenta accents on a deep navy background.',
+    description: 'Glowing teal, orchid, ice blue, and lime on deep navy.',
     mode: 'dark',
     background: '#020c14',
     noHit: '#161f27',
-    highlight: '#ff3bd4',
-    primary: '#00bfa5',
     panel: '#010a10',
     foreground: '#ffffff',
-    colors: ['#013825', '#024d30', '#00876a', '#00bfa5', '#39e8cc', '#a0ffee', '#e8fff9'],
   },
   blueprint: {
     label: 'Blueprint',
-    description: 'Steel and sky blues fading to icy white, with orange accents on a dark navy background.',
+    description: 'Blue ink, gold, and ice-blue features with the blue GC plots on navy.',
     mode: 'dark',
     background: '#071724',
     noHit: '#1b2a36',
-    highlight: '#ff7a00',
-    primary: '#2185c5',
     panel: '#040e18',
     foreground: '#ffffff',
-    colors: ['#1a4a6e', '#1e6699', '#2185c5', '#5ba8d9', '#9ed0f0', '#dff0fc'],
   },
   botanical: {
     label: 'Botanical',
-    description: 'Leafy greens from pale sage to deep forest, with magenta accents on a greenish white background.',
+    description: 'Leaf greens, floral purple, and olive with green GC plots on greenish white.',
     mode: 'light',
     background: '#f8faf5',
     noHit: '#eceee9',
-    highlight: '#c026d3',
-    primary: '#2d7025',
     panel: '#edf3e4',
     foreground: '#111111',
-    colors: ['#d4e8be', '#a8d08a', '#72b357', '#48923a', '#2d7025', '#174f12', '#072e06'],
   },
   copper: {
     label: 'Copper',
-    description: 'Warm browns, copper, and peach with cyan accents on a nearly black brown background.',
+    description: 'Copper, verdigris, and bronze with brown GC plots on nearly black brown.',
     mode: 'dark',
     background: '#120a00',
     noHit: '#251e14',
-    highlight: '#00d9ff',
-    primary: '#e8a96a',
     panel: '#0a0600',
     foreground: '#ffffff',
-    colors: ['#4a2800', '#5c2e00', '#8b4513', '#b5651d', '#cd853f', '#e8a96a', '#ffd7a0'],
   },
   crystal: {
     label: 'Crystal',
-    description: 'Sapphire and sky blues brightening to white, with orange accents on a nearly black navy background.',
+    description: 'Sapphire, amethyst, and aquamarine with blue GC plots on nearly black navy.',
     mode: 'dark',
     background: '#010510',
     noHit: '#151923',
-    highlight: '#ff7a00',
-    primary: '#55bbff',
     panel: '#010408',
     foreground: '#ffffff',
-    colors: ['#0a1a55', '#1144aa', '#2288ee', '#55bbff', '#aaddff', '#ffffff'],
   },
   daylight: {
     label: 'Daylight',
-    description: 'Powder blue through deep navy with burnt orange accents on a clean white background.',
+    description: 'Blue and burnt orange with teal, green, gold, and violet accents on white.',
     mode: 'light',
     background: '#ffffff',
     noHit: '#f2f2f2',
-    highlight: '#c2410c',
-    primary: '#1558a0',
     panel: '#f0f4f8',
     foreground: '#111111',
-    colors: ['#ccdff0', '#99c2e3', '#5ca0d3', '#2b7bbf', '#1558a0', '#0b3a7a', '#041e52'],
   },
   deep_crimson: {
     label: 'Deep Crimson',
-    description: 'Rich burgundy, crimson, and bright pink with cyan accents on a nearly black burgundy background.',
+    description: 'Bright pink, cyan, and burgundy with a lighter rose negative GC skew on nearly black burgundy.',
     mode: 'dark',
     background: '#050002',
     noHit: '#191416',
-    highlight: '#00e5ff',
-    primary: '#ee1166',
     panel: '#08000a',
     foreground: '#ffffff',
-    colors: ['#3d0018', '#2a0015', '#660030', '#bb0045', '#ee1166', '#ff88bb'],
   },
   deep_ocean: {
     label: 'Deep Ocean',
-    description: 'Deep teal, vivid cyan, and icy blue with coral orange accents on a deep navy background.',
+    description: 'Cyan, coral, and blue features with cyan GC plots on deep navy.',
     mode: 'dark',
     background: '#020c14',
     noHit: '#161f27',
-    highlight: '#ff5a36',
-    primary: '#67e8f9',
     panel: '#010810',
     foreground: '#ffffff',
-    colors: ['#0c3550', '#0d4f6e', '#0e7490', '#06b6d4', '#67e8f9', '#bfefff', '#f0faff'],
   },
   forest: {
     label: 'Forest',
-    description: 'Deep woodland greens through pale mint, with magenta accents on a nearly black green background.',
+    description: 'Woodland green and muted floral purple with green GC plots on nearly black green.',
     mode: 'dark',
     background: '#040a04',
     noHit: '#181e18',
-    highlight: '#ff3bd4',
-    primary: '#85d485',
     panel: '#020602',
     foreground: '#ffffff',
-    colors: ['#122a12', '#1a3d1a', '#2d6a2d', '#3a8c3a', '#52b052', '#85d485', '#c8f0c8'],
   },
   glacier: {
     label: 'Glacier',
-    description: 'Muted blue grays and deep teal with red accents on a pale blue gray background.',
+    description: 'Muted blue grays and deep teal with blue GC plots on pale blue gray.',
     mode: 'light',
     background: '#edf3f6',
     noHit: '#e1e7ea',
-    highlight: '#d92d20',
-    primary: '#145c7a',
     panel: '#d8e8f0',
     foreground: '#111111',
-    colors: ['#c8dce8', '#9dc4d8', '#5da0bd', '#2a7fa0', '#145c7a', '#063d54', '#001e2c'],
   },
   heatwave: {
     label: 'Heatwave',
-    description: 'Dark reds, fiery orange, golden yellow, and white with cyan accents on a nearly black red background.',
+    description: 'Gold, coral, and pale gold with orange and red GC plots on nearly black red.',
     mode: 'dark',
     background: '#050000',
     noHit: '#191414',
-    highlight: '#00d9ff',
-    primary: '#ffcc00',
     panel: '#080000',
     foreground: '#ffffff',
-    colors: ['#3d0a00', '#440000', '#880000', '#cc3300', '#ff6600', '#ffcc00', '#ffffff'],
   },
   infrared: {
     label: 'Infrared',
-    description: 'Deep purple, vivid magenta, and pale pink with lime green accents on a nearly black purple background.',
+    description: 'Magenta, green, and violet with coral, gold, and turquoise accents on nearly black purple.',
     mode: 'dark',
     background: '#08000c',
     noHit: '#1c141f',
-    highlight: '#7dff3a',
-    primary: '#cc00aa',
     panel: '#050008',
     foreground: '#ffffff',
-    colors: ['#3d0050', '#6b0070', '#9b0090', '#cc00aa', '#ff4dc4', '#ffccf0'],
   },
   ink: {
     label: 'Ink',
-    description: 'Lavender grays and deep indigo with burnt orange accents on a white background.',
+    description: 'Indigo, copper, and sky blue with muted violet, teal, and rose accents on white.',
     mode: 'light',
     background: '#ffffff',
     noHit: '#f2f2f2',
-    highlight: '#c2410c',
-    primary: '#2a2a6e',
     panel: '#f4f4f8',
     foreground: '#111111',
-    colors: ['#d8d8e8', '#a8a8cc', '#7070aa', '#484888', '#2a2a6e', '#141450', '#050520'],
   },
   iron_oxide: {
     label: 'Iron Oxide',
-    description: 'Rust browns, burnt orange, amber, and pale gold with cyan accents on a nearly black brown background.',
+    description: 'Rust, verdigris, bronze, brick, and olive on nearly black brown.',
     mode: 'dark',
     background: '#0e0800',
     noHit: '#211c14',
-    highlight: '#00d9ff',
-    primary: '#f5a623',
     panel: '#080500',
     foreground: '#ffffff',
-    colors: ['#442200', '#5c2800', '#8b3a00', '#c45200', '#e87020', '#f5a623', '#fde68a'],
   },
   lava_flow: {
     label: 'Lava Flow',
-    description: 'Dark reds, molten orange, and lemon yellow with cyan accents on a nearly black red background.',
+    description: 'Molten orange and scarlet with gray features and orange/gold GC plots on nearly black red.',
     mode: 'dark',
     background: '#080000',
     noHit: '#1c1414',
-    highlight: '#00d9ff',
-    primary: '#ff8c00',
     panel: '#050000',
     foreground: '#ffffff',
-    colors: ['#3d0800', '#5c0a00', '#991400', '#cc2200', '#ff4500', '#ff8c00', '#fff176'],
   },
   magma_ocean: {
     label: 'Magma Ocean',
-    description: 'Deep purple, crimson, orange, and bright yellow with cyan accents on a charcoal background.',
+    description: 'Orange, volcanic violet, and gold with red and purple GC plots on charcoal.',
     mode: 'dark',
     background: '#0b0b0f',
     noHit: '#1f1f22',
-    highlight: '#00e5ff',
-    primary: '#e05c2a',
     panel: '#080810',
     foreground: '#ffffff',
-    colors: ['#2e1050', '#4a1070', '#7b2d8b', '#c0392b', '#e05c2a', '#f39c12', '#f9f871'],
   },
   neon_cyber: {
     label: 'Neon Cyber',
-    description: 'Electric purple, cyan, neon green, and white with orange accents on a nearly black background.',
+    description: 'Electric green, cyan, and violet with copper, rose, and gold accents on nearly black.',
     mode: 'dark',
     background: '#020304',
     noHit: '#161718',
-    highlight: '#ff7a00',
-    primary: '#39ff14',
     panel: '#010203',
     foreground: '#ffffff',
-    colors: ['#1a0050', '#4a0080', '#7b00d4', '#00e5ff', '#39ff14', '#ffffff'],
   },
   obsidian: {
     label: 'Obsidian',
-    description: 'Muted slate violet, lavender gray, and silver with amber accents on a dark charcoal background.',
+    description: 'Graphite, violet gray, and mineral accents on dark charcoal.',
     mode: 'dark',
     background: '#08080a',
     noHit: '#1c1c1e',
-    highlight: '#ffb000',
-    primary: '#b0b0cc',
     panel: '#050507',
     foreground: '#ffffff',
-    colors: ['#222236', '#2a2a3d', '#3d3d5c', '#5c5c80', '#8080a8', '#b0b0cc', '#e8e8f0'],
   },
   quantum: {
     label: 'Quantum',
-    description: 'Midnight and electric blues paired with amber and yellow, plus magenta accents on a nearly black navy background.',
+    description: 'Electric blue and gold with violet, teal, coral, and ice-blue accents on nearly black navy.',
     mode: 'dark',
     background: '#000510',
     noHit: '#141923',
-    highlight: '#ff3bd4',
-    primary: '#00aaff',
     panel: '#000408',
     foreground: '#ffffff',
-    colors: ['#002055', '#001166', '#0044cc', '#00aaff', '#ffaa00', '#ffdd44'],
   },
   radiant_ocean: {
     label: 'Radiant Ocean',
-    description: 'Vivid reds and oranges paired with royal and deep blues, plus lime green accents on a midnight blue background.',
+    description: 'Royal blue and orange with ice blue, teal, red, and gold on midnight blue.',
     mode: 'dark',
     background: '#03030f',
     noHit: '#171722',
-    highlight: '#5cff3b',
-    primary: '#ff7700',
     panel: '#02020c',
     foreground: '#ffffff',
-    colors: ['#bb1100', '#ff3300', '#ff7700', '#0044cc', '#0011aa'],
   },
   sepia: {
     label: 'Sepia',
-    description: 'Tan, warm brown, and dark chocolate with blue accents on a parchment background.',
+    description: 'Warm brown, antique blue, bronze, olive, and rust on parchment.',
     mode: 'light',
     background: '#f3eadb',
     noHit: '#e7ded0',
-    highlight: '#0057b8',
-    primary: '#5c2e0a',
     panel: '#e8dbc8',
     foreground: '#111111',
-    colors: ['#d4c4a8', '#b8956a', '#96683a', '#7a4820', '#5c2e0a', '#3d1a00', '#1a0800'],
   },
   solar_flare: {
     label: 'Solar Flare',
-    description: 'Deep browns, glowing orange, golden yellow, and white with cyan accents on a nearly black brown background.',
+    description: 'Solar gold and pale gold with violet, copper, and blue accents on nearly black brown.',
     mode: 'dark',
     background: '#060200',
     noHit: '#1a1614',
-    highlight: '#00d9ff',
-    primary: '#f5b800',
     panel: '#030100',
     foreground: '#ffffff',
-    colors: ['#3a1400', '#4a1a00', '#7a2e00', '#b05000', '#e07800', '#f5b800', '#fff176', '#ffffff'],
   },
   supernova: {
     label: 'Supernova',
-    description: 'Deep violet, magenta, fiery red, orange, and white with cyan accents on a black background.',
+    description: 'Scarlet, stellar blue, and pale gold with red and violet GC plots on black.',
     mode: 'dark',
     background: '#000000',
     noHit: '#141414',
-    highlight: '#00e5ff',
-    primary: '#ff3300',
     panel: '#050505',
     foreground: '#ffffff',
-    colors: ['#200066', '#330088', '#aa0066', '#ff3300', '#ff9900', '#ffffff'],
   },
 };
 
 const prokseeThemes = Object.entries(prokseeThemeSpecs)
   .reduce((themes, [id, scheme]) => {
-    // The source ramps run from low to high identity. For categorical
-    // legend items, put the defining color first, then retain the complementary
-    // highlight and reversed ramp. Core category colors are explicit in the
-    // resulting theme; other categories use available colors from this palette.
-    const palette = [
-      scheme.primary,
-      scheme.highlight,
-      ...scheme.colors.slice().reverse().filter((color) => color !== scheme.primary),
-    ];
     themes[id] = createTheme({
       id,
       name: scheme.label,
@@ -825,9 +736,8 @@ const prokseeThemes = Object.entries(prokseeThemeSpecs)
       panelColor: scheme.panel,
       foregroundColor: scheme.foreground,
       mutedColor: scheme.noHit,
-      primaryColor: scheme.primary,
       backboneAlternateColor: scheme.noHit,
-      palette,
+      palettes: themePalettes[id],
     });
     return themes;
   }, {});
@@ -849,14 +759,17 @@ export const Themes = {
     foregroundColor: '#000000',
     mutedColor: '#808080',
     backboneAlternateColor: '#c8c8c8',
-    palette: classicPalette,
+    palettes: themePalettes.classic,
+    primaryColor: '#000099',
     legendColors: {
-      cds: '#000099',
-      trna: '#990099',
-      rrna: '#009935',
-      'gc content': '#555555',
-      'gc skew+': '#009900',
-      'gc skew-': '#990099',
+      light: {
+        cds: '#000099', trna: '#990099', rrna: '#009935',
+        'gc content': '#555555', 'gc skew+': '#009900', 'gc skew-': '#990099',
+      },
+      dark: {
+        cds: '#7c53f4', trna: '#bc37ba', rrna: '#009935',
+        'gc content': '#727272', 'gc skew+': '#009900', 'gc skew-': '#bc37ba',
+      },
     },
   }),
   modern: createTheme({
@@ -869,7 +782,7 @@ export const Themes = {
     foregroundColor: '#172033',
     mutedColor: '#94a3b8',
     backboneAlternateColor: '#cbd5e1',
-    palette: modernPalette,
+    palettes: themePalettes.modern,
   }),
   vibrant: createTheme({
     id: 'vibrant',
@@ -881,7 +794,7 @@ export const Themes = {
     foregroundColor: '#172033',
     mutedColor: '#6b7280',
     backboneAlternateColor: '#cbd5e1',
-    palette: vibrantPalette,
+    palettes: themePalettes.vibrant,
   }),
   colorblind: createTheme({
     id: 'colorblind',
@@ -893,7 +806,7 @@ export const Themes = {
     foregroundColor: '#000000',
     mutedColor: '#777777',
     backboneAlternateColor: '#bbbbbb',
-    palette: colorblindPalette,
+    palettes: themePalettes.colorblind,
   }),
   ...prokseeThemes,
 };
@@ -973,9 +886,34 @@ const colorForThemeMode = (value, mode, backgrounds, targetContrast = 3) => {
   return withSourceOpacity(mode === 'light' ? '#000000' : '#ffffff');
 };
 
+const samePalette = (first, second) => (
+  Array.isArray(first) &amp;&amp; Array.isArray(second) &amp;&amp; first.length === second.length
+    &amp;&amp; first.every((color, index) => sameColor(color, second[index]))
+);
+
+// Paired defaults replace only unchanged source values. Editing a copied
+// preset's concrete colors or palette still opts those values into adaptation.
+const applyPairedColors = (original, adapted, source, target) => {
+  if (!source || !target) return adapted;
+  const result = {...adapted};
+  Object.entries(target).forEach(([key, value]) => {
+    if (!hasOwn(original || {}, key) || !hasOwn(source, key)) return;
+    if (value &amp;&amp; typeof value === 'object' &amp;&amp; !Array.isArray(value)) {
+      result[key] = applyPairedColors(original[key], adapted[key], source[key], value);
+    } else if (Array.isArray(value)
+      ? samePalette(original[key], source[key]) : sameColor(original[key], source[key])) {
+      result[key] = copyThemeValue(value);
+    }
+  });
+  return result;
+};
+
 /**
  * Return a theme adapted to a light or dark mode while preserving its
- * categorical hues. A `default` request, or a request matching the theme's
+ * categorical hues. Optional `colorModes.light` and `colorModes.dark` supply
+ * exact paired primary, backbone, and legend colors. Edits to a copied preset's
+ * source values use automatic adaptation instead of their paired defaults.
+ * A `default` request, or a request matching the theme's
  * declared mode, preserves its source colors. Legacy center-line settings are
  * omitted from returned definitions; the input is not mutated. Themes without
  * mode metadata fall back to inference from their background color.
@@ -1051,7 +989,7 @@ export const themeForMode = (theme, mode = 'default') => {
     legendItems.fontColor = modeColors.foreground;
   }
 
-  return {
+  const adapted = {
     ...theme,
     mode,
     settings: {
@@ -1079,6 +1017,13 @@ export const themeForMode = (theme, mode = 'default') => {
     },
     ...(legendItems &amp;&amp; {legendItems}),
   };
+  const sourceColors = theme.colorModes?.[sourceMode];
+  const targetColors = theme.colorModes?.[mode];
+  const paired = applyPairedColors(theme, adapted, sourceColors, targetColors);
+  if (sourceColors &amp;&amp; !sameColor(theme.primaryColor, sourceColors.primaryColor)) {
+    paired.backbone.color = adapted.backbone.color;
+  }
+  return paired;
 };
 
 const stableHash = (name) => {
@@ -1151,7 +1096,11 @@ const sameThemeValue = (first, second) => {
  * Theme colors supply RGB only; any alpha in a theme color is ignored.
  * Opacity-only map edits do not customize the theme. Legend text can inherit
  * its default RGB while retaining individual `fontColorOpacity`.
- * Automatic legend assignments and custom foreground colors retain their
+ * Built-in `colorModes` store exact light/dark primary, backbone, named legend
+ * colors, and seed palettes. Automatic seed assignments follow paired palette
+ * positions across appearances. Copied presets can opt individual colors or
+ * replacement palettes back into adaptation by changing their concrete values.
+ * Generated legend colors and custom foreground colors retain their
  * original color and authored appearance. Their derived shades use the final
  * backgrounds, including custom backgrounds, and refresh when those change.
  * Refreshing a derived shade preserves its source and the map color's opacity;
@@ -1420,6 +1369,9 @@ export class ThemeManager {
    * adapted to the declared mode. Supplying a palette or named-color map starts
    * a separate legend color policy without inheriting Classic's named colors.
    * Partial presets are independent of the map's editing history.
+   * Optional `colorModes.light` and `colorModes.dark` define exact paired defaults
+   * for primaryColor, backbone.color, legendItems.colors, and legendItems.palette.
+   * Both appearances supply corresponding values, with seeds paired by position.
    * Applying a theme replaces the base definition and clears
    * current RGB overrides while preserving map opacity. Use {@link ThemeManager#setMode|setMode()} to change
    * modes while preserving overrides.
@@ -1659,6 +1611,23 @@ export class ThemeManager {
   // Validate saved colors before mode conversion and reconciliation can use them.
   // Unknown properties and independent color settings remain ignored.
   _validateThemeDefinition(definition) {
+    if (definition.colorModes !== undefined) {
+      const modes = definition.colorModes;
+      if (!modes || typeof modes !== 'object' || Array.isArray(modes)
+        || Object.keys(modes).some(mode => !appearanceModes.includes(mode))) {
+        throw new ThemeDataError('Theme colorModes must contain light and dark color definitions.');
+      }
+      appearanceModes.forEach(mode => {
+        const colors = modes[mode];
+        if (!colors || typeof colors !== 'object' || Array.isArray(colors)
+          || Object.keys(colors).some(key => !['primaryColor', 'backbone', 'legendItems'].includes(key))
+          || Object.keys(colors.backbone || {}).some(key => key !== 'color')
+          || Object.keys(colors.legendItems || {}).some(key => !['colors', 'palette'].includes(key))) {
+          throw new ThemeDataError(`Theme colorModes.${mode} must define primary, backbone, or legend colors.`);
+        }
+        this._validateThemeDefinition(colors);
+      });
+    }
     const validateColor = (value, path, nullable = false) => {
       if (!(nullable &amp;&amp; value === null) &amp;&amp; (typeof value !== 'string' || !parsedColor(value))) {
         throw new ThemeDataError(`Theme ${path} must be a valid color${nullable ? ' or null' : ''}.`);
@@ -1868,6 +1837,15 @@ export class ThemeManager {
     const mode = this._currentAppearanceMode();
     if (source.color === null || source.authoredMode === mode) {
       return source.color;
+    }
+    // Automatic seed assignments follow their reviewed partner in the other
+    // appearance. Manual overrides and generated colors keep source adaptation.
+    if (!record &amp;&amp; this._hasPairedLegendPalette()) {
+      const palettes = this._currentDefinition.colorModes;
+      const index = palettes[source.authoredMode].legendItems.palette
+        .findIndex(color => sameColor(color, source.color));
+      const paired = palettes[mode].legendItems.palette[index];
+      if (paired !== undefined) return paired;
     }
     if (key === 'backgroundColor') {
       const background = record === this.viewer.settings
@@ -2282,6 +2260,14 @@ export class ThemeManager {
     this._legendColorState = undefined;
   }
 
+  _hasPairedLegendPalette() {
+    const definition = this._currentDefinition;
+    if (!definition) return false;
+    const sourceMode = defaultThemeMode(definition);
+    return appearanceModes.every(mode => Array.isArray(definition.colorModes?.[mode]?.legendItems?.palette))
+      &amp;&amp; samePalette(definition.legendItems?.palette, definition.colorModes[sourceMode]?.legendItems?.palette);
+  }
+
   // Keep shared categories and release unused colors before the next allocation.
   _pruneLegendAssignments() {
     const names = new Set(this.viewer.legend.items().map((item) => normalizeLegendName(item.name)));
@@ -2304,7 +2290,7 @@ export class ThemeManager {
       colorValue(this.viewer.legend.backgroundColor),
     ];
     const mode = this._currentAppearanceMode();
-    const derived = mode !== defaultThemeMode(this._currentDefinition);
+    const derived = mode !== defaultThemeMode(this._currentDefinition) &amp;&amp; !this._hasPairedLegendPalette();
     // Adapt original seeds once, using the same backgrounds as saved sources.
     const sourcePalette = derived ? this._currentDefinition.legendItems?.palette : themeSection.palette;
     const seeds = Array.isArray(sourcePalette) ? sourcePalette : [];

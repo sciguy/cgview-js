@@ -878,7 +878,10 @@ distinct. A trailing plus or minus sign is retained for GC skew.</p>
 
     <div class="description">
         <p>Return a theme adapted to a light or dark mode while preserving its
-categorical hues. A <code>default</code> request, or a request matching the theme's
+categorical hues. Optional <code>colorModes.light</code> and <code>colorModes.dark</code> supply
+exact paired primary, backbone, and legend colors. Edits to a copied preset's
+source values use automatic adaptation instead of their paired defaults.
+A <code>default</code> request, or a request matching the theme's
 declared mode, preserves its source colors. Legacy center-line settings are
 omitted from returned definitions; the input is not mutated. Themes without
 mode metadata fall back to inference from their background color.
@@ -1906,7 +1909,7 @@ transform. This lets horizontal letters sit inside directional circular cells.</
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line221">line 221</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line222">line 222</a>
         </div>
 
     </div>

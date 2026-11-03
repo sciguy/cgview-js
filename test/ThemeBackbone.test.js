@@ -7,23 +7,23 @@ const savedMap = viewer => JSON.parse(JSON.stringify(viewer.io.toJSON()));
 
 describe('Primary-derived theme backbone with automatic borders', () => {
   test.each([
-    ['classic', '#000099', '#00004d', '#8080cc'],
-    ['modern', '#4e79a7', '#273d54', '#a7bcd3'],
-    ['vibrant', '#0088ff', '#004480', '#80c4ff'],
-    ['colorblind', '#3f90da', '#20486d', '#9fc8ed'],
-    ['arctic', '#0d4080', '#072040', '#86a0c0'],
-    ['aurora', '#7ee8c4', '#3f7462', '#bff4e2'],
-    ['blueprint', '#2185c5', '#114363', '#90c2e2'],
-  ])('%s uses the original primary for both appearances', (id, primary, light, dark) => {
+    ['classic', '#000099', '#000099', '#00004d', '#8080cc'],
+    ['modern', '#4e79a7', '#4e79a7', '#273d54', '#a7bcd3'],
+    ['vibrant', '#0088ff', '#0088ff', '#004480', '#80c4ff'],
+    ['colorblind', '#3f90da', '#3f90da', '#20486d', '#9fc8ed'],
+    ['arctic', '#0d4080', '#75b8ef', '#072040', '#badcf7'],
+    ['aurora', '#12856d', '#7ee8c4', '#094337', '#bff4e2'],
+    ['blueprint', '#156aab', '#4d99d8', '#0b3556', '#a6ccec'],
+  ])('%s blends the reviewed primary for each appearance', (id, lightPrimary, darkPrimary, light, dark) => {
     const source = Themes[id];
     const original = JSON.parse(JSON.stringify(source));
-    expect(source.primaryColor).toBe(primary);
+    expect(source.primaryColor).toBe(source.mode === 'light' ? lightPrimary : darkPrimary);
     expect(source.backbone.color).toBe(source.mode === 'light' ? light : dark);
     expect(source.settings.borderColor).toBeNull();
 
     ['light', 'dark'].forEach(mode => {
       const theme = themeForMode(source, mode);
-      expect(theme.primaryColor).toBe(primary);
+      expect(theme.primaryColor).toBe(mode === 'light' ? lightPrimary : darkPrimary);
       expect(theme.backbone.color).toBe(mode === 'light' ? light : dark);
       expect(theme.settings.borderColor).toBeNull();
     });
@@ -44,7 +44,7 @@ describe('Primary-derived theme backbone with automatic borders', () => {
       backbone: {...source.backbone, color: '#ff8800'},
     };
     expect(themeForMode(customBorder, 'dark').settings.borderColor).toBe('#ff8800');
-    expect(themeForMode(customBorder, 'dark').backbone.color).toBe('#86a0c0');
+    expect(themeForMode(customBorder, 'dark').backbone.color).toBe('#badcf7');
     expect(themeForMode(customBackbone, 'dark').backbone.color).toBe('#ff8800');
     expect(themeForMode(customBackbone, 'dark').settings.borderColor).toBeNull();
   });
@@ -71,7 +71,7 @@ describe('Primary colors through map edits and saves', () => {
     expect(cgv.settings.borderColor).toBeUndefined();
     for (let cycle = 0; cycle < 3; cycle++) {
       cgv.theme.setMode('dark', {draw: false});
-      expect(cgv.backbone.color.rgbaString).toBe('rgba(134,160,192,0.4)');
+      expect(cgv.backbone.color.rgbaString).toBe('rgba(186,220,247,0.4)');
       expect(cgv.settings.borderColor).toBeUndefined();
       cgv.theme.setMode('light', {draw: false});
       expect(cgv.backbone.color.rgbaString).toBe('rgba(7,32,64,0.4)');
