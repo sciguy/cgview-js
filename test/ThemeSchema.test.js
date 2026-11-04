@@ -98,6 +98,22 @@ describe('Compact theme schema 1', () => {
     expect(JSON.stringify(example)).toBe(original);
   });
 
+  test.each(['slot', 'track'])('loading a custom %s divider does not copy its source to the other divider', name => {
+    cgv.dividers.track.update({mirror: false});
+    cgv.theme.apply('modern', {mode: 'light', draw: false});
+    cgv.dividers[name].update({color: 'rgba(100,120,80,0.6)'});
+    const saved = savedMap(cgv);
+    loaded.io.loadJSON(saved);
+    expect(mapContent(loaded)).toEqual(mapContent(cgv));
+    expect(loaded.theme.toJSON()).toEqual(saved.cgview.theme);
+    for (const mode of ['dark', 'light', 'dark']) {
+      cgv.theme.setMode(mode, {draw: false});
+      loaded.theme.setMode(mode, {draw: false});
+      expect(mapContent(loaded)).toEqual(mapContent(cgv));
+      expect(loaded.theme.toJSON()).toEqual(cgv.theme.toJSON());
+    }
+  });
+
   test('legend default fonts remain inherited with one independent item font and opacity', () => {
     const [first, second, explicit] = cgv.legend.addItems(['A', 'B', 'C'].map(name => ({name})));
     cgv.theme.apply('aurora', {mode: 'light', draw: false});

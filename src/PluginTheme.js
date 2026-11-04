@@ -1451,6 +1451,9 @@ export class ThemeManager {
     this._currentTheme = theme;
     this._currentId = definition.id;
     this._currentMode = mode;
+    // Loaded records already have independent sources. Initialize them before
+    // restoring overrides so divider-copy inheritance only applies to edits.
+    this._colorEntries().forEach(({record}) => this._stateFor(record));
     this._overrideRecords(overrides).forEach(({record, key, source}) => {
       this._stateFor(record).overrides[key] = source;
     });
