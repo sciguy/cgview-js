@@ -593,12 +593,12 @@ describe('ThemePlugin', () => {
   });
 
   test('every preset has explicit core colors that do not depend on palette positions at runtime', () => {
-    const names = ['cds', 'trna', 'rrna', 'gc content', 'gc skew+', 'gc skew-'];
+    const names = ['cds', 'trna', 'rrna', 'gc content', 'gc skew+', 'gc skew-', 'orf'];
     const items = cgv.legend.addItems(names.map(name => ({name})));
     Object.values(Themes).forEach((theme) => {
       const expected = theme.id === 'classic'
-        ? ['#000099', '#990099', '#009935', '#555555', '#009900', '#990099']
-        : theme.legendItems.palette.slice(0, 6);
+        ? ['#000099', '#990099', '#009935', '#555555', '#009900', '#990099', theme.legendItems.palette[6]]
+        : theme.legendItems.palette.slice(0, 7);
       expect(Object.keys(theme.legendItems.colors)).toEqual(names);
       cgv.theme.apply({
         ...theme,
@@ -665,7 +665,9 @@ describe('ThemePlugin', () => {
     expect(assignedColors.slice(0, 6))
       .toEqual(Themes.blueprint.legendItems.palette.slice(0, 6).map(rgba));
     Themes.blueprint.legendItems.palette.forEach(color => expect(assignedColors).toContain(rgba(color)));
-    expect(Object.keys(cgv.theme.toJSON().legendAssignments)).toHaveLength(names.length - 6);
+    expect(items[names.indexOf('ORF')].swatchColor.rgbaString)
+      .toBe(rgba(Themes.blueprint.legendItems.palette[6]));
+    expect(Object.keys(cgv.theme.toJSON().legendAssignments)).toHaveLength(names.length - 7);
   });
 
   test('honors intentional explicit duplicates without reusing them for fallbacks', () => {

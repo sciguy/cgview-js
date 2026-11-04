@@ -314,6 +314,7 @@ const createTheme = ({
           'gc content': palette[3],
           'gc skew+': palette[4],
           'gc skew-': palette[5],
+          orf: palette[6],
           ...legendColors[appearance],
         }),
         palette,
@@ -1010,7 +1011,7 @@ const sameThemeValue = (first, second, compareColors = false) => {
  * while treating `CDS` and `cds` as the same item identity.
  * `legendItems.colors` supplies authoritative named colors, and
  * `legendItems.palette` supplies seed colors for other categories. Built-in
- * themes name six core categories: CDS, tRNA, rRNA, GC content, and GC skew+/-.
+ * themes name seven core categories: CDS, tRNA, rRNA, ORF, GC content, and GC skew+/-.
  * Available seeds are assigned without replacement and expanded with contrasting
  * HCL colors when necessary. Only present categories reserve named colors.
  * Existing automatic assignments stay stable, even if a later named or custom

@@ -107,6 +107,29 @@ describe('Paired palettes through legend editing and persistence', () => {
     expect(loaded.legend.items('One').swatchColor.rgbaString).toBe(rgba('#345678'));
   });
 
+  test('ORF has a named palette pair in every preset through mode changes and reloads', () => {
+    const [orf] = cgv.legend.addItems([{name: ' OrF '}, {name: 'ORF-2'}]);
+    orf.swatchColor.opacity = 0.4;
+    for (const id of Object.keys(Themes)) {
+      cgv.theme.apply(id, {mode: 'light', draw: false});
+      for (const mode of ['light', 'dark']) {
+        cgv.theme.setMode(mode, {draw: false});
+        const expected = themeForMode(Themes[id], mode).legendItems.palette[6];
+        expect(orf.swatchColor.rgbString).toBe(new Color(expected).rgbString);
+        expect(orf.swatchColor.opacity).toBe(0.4);
+        const saved = snapshot(cgv);
+        expect(saved.cgview.theme.legendColors.orf).toBe(6);
+        expect(saved.cgview.theme.legendAssignments).not.toHaveProperty('orf');
+        expect(saved.cgview.theme.legendAssignments).toHaveProperty('orf 2');
+        loaded.io.loadJSON(saved);
+        expect(loaded.legend.items(' OrF ').swatchColor.rgbaString).toBe(orf.swatchColor.rgbaString);
+        expect(loaded.theme.toJSON()).toEqual(saved.cgview.theme);
+        expect(loaded.theme.customized).toBe(false);
+        expect(loaded.theme.matches(id)).toBe(true);
+      }
+    }
+  });
+
   test('a copied preset with a replacement palette uses that palette for new dark categories', () => {
     const definition = pairedTheme();
     definition.legendItems = {colors: {}, palette: ['#dd8844']};

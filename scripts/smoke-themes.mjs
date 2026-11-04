@@ -199,7 +199,13 @@ try {
   await page.locator('[data-theme-id="blueprint"]').click();
   const builtinLegend = await page.evaluate(() => cgv.theme.toJSON());
   assert.equal(Object.hasOwn(builtinLegend, 'colorOrder'), false);
-  assert.deepEqual(Object.keys(builtinLegend.legendColors).sort(), ['cds', 'trna', 'rrna', 'gc content', 'gc skew+', 'gc skew-'].sort());
+  assert.deepEqual(Object.keys(builtinLegend.legendColors).sort(), ['cds', 'trna', 'rrna', 'gc content', 'gc skew+', 'gc skew-', 'orf'].sort());
+  assert.equal(builtinLegend.legendColors.orf, 6);
+  assert.equal(await page.evaluate(() => {
+    const orf = cgv.legend.addItems({name: 'ORF'})[0];
+    return orf.swatchColor.rgbString === new CGView.Color(cgv.theme.current.legendItems.palette[6]).rgbString
+      && !Object.hasOwn(cgv.theme.toJSON().legendAssignments || {}, 'orf');
+  }), true);
   const customPalette = ['#114477', '#aa2255', '#338866'];
   const paletteState = await page.evaluate((palette) => {
     cgv.io.loadJSON({cgview: {
