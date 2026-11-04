@@ -144,8 +144,8 @@ describe('Sequence base coloring', () => {
 
     const saved = JSON.parse(JSON.stringify(cgv.io.toJSON()));
     expect(saved.cgview.sequence.color).toBe(color);
-    expect(saved.cgview.theme.definition).not.toHaveProperty('sequence');
-    expect(saved.cgview.theme.overrides).not.toHaveProperty('sequence');
+    expect(saved.cgview.theme).not.toHaveProperty('sequence');
+    expect(saved.cgview.theme).not.toHaveProperty('overrides.sequence');
     const loaded = new Viewer('#second-map');
     loaded.io.loadJSON(saved);
     loaded.theme.setMode('dark', {draw: false});
@@ -214,8 +214,8 @@ describe('Sequence base coloring', () => {
     expect(exported.cgview.sequence).not.toHaveProperty('baseDisplayMode');
     expect(exported.cgview.sequence.baseColors.onLight.C).toBe('#654321');
     expect(exported.cgview.sequence.baseColors.onDark.A).toBe('#abcdef');
-    expect(exported.cgview.theme.definition).not.toHaveProperty('sequence');
-    expect(exported.cgview.theme.overrides).not.toHaveProperty('sequence');
+    expect(exported.cgview.theme).not.toHaveProperty('sequence');
+    expect(exported.cgview.theme).not.toHaveProperty('overrides.sequence');
 
     const secondViewer = new Viewer('#second-map');
     secondViewer.io.loadJSON(exported);

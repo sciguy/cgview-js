@@ -4,6 +4,7 @@ import {readFile, mkdir} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from '@playwright/test';
+import {decodeTheme} from '../src/ThemeSchema.js';
 
 // Verify the real theme controls against rebuilt docs bundles.
 // Usage: cgview-run node scripts/smoke-themes.mjs
@@ -114,7 +115,7 @@ try {
     await page.evaluate(() => cgv.ruler.update({color: '#abcdef'}));
     await mapButton.click();
     assert.equal(await page.evaluate(fixture => cgv.ruler.color.rgbaString
-      === new CGView.Color(themeFixtures[fixture].cgview.theme.definition.ruler.color).rgbaString, fixture), true);
+      === new CGView.Color(themeFixtures[fixture].cgview.ruler.color).rgbaString, fixture), true);
     await page.evaluate(() => cgv.io.loadJSON(JSON.parse(JSON.stringify(cgv.io.toJSON()))));
     assert.equal(await mapButton.locator('.theme-name').textContent(), name);
   }
@@ -151,7 +152,7 @@ try {
     }});
     cgv.theme.apply({id: 'paper', name: 'Paper', mode: 'light', legendItems: {
       colors: {manual: '#336699'}, colorOrder: [], palette: ['#222222'],
-    }}, {mode: 'light'});
+    }}, {mode: 'light', legendAssignments: {automatic: ['#222222', 'light']}});
     cgv.legend.items('Automatic').swatchColor.opacity = 0.4;
     window.backgroundSmoke = {sources: cgv.theme.toJSON().legendAssignments};
   });
@@ -191,14 +192,14 @@ try {
     assert.equal(await page.evaluate(() => cgv.legend.items('Automatic').swatchColor.rgbaString), refreshed.automatic);
     assert.equal(await page.evaluate(() => cgv.legend.items('Manual').swatchColor.rgbaString), refreshed.manual);
   }
-  assert.deepEqual(await page.evaluate(() => cgv.theme.overrides),
+  assert.deepEqual(await page.evaluate(() => cgv.theme.toJSON().overrides),
     await page.evaluate(() => backgroundSmoke.saved.cgview.theme.overrides));
   console.log(`PASS custom backgrounds: immediate derived-color refresh, sources and opacity retained, ${beforeReload.length} identical canvas layers after reload, and repeated mode cycles`);
 
   await page.locator('[data-theme-id="blueprint"]').click();
-  const builtinLegend = await page.evaluate(() => cgv.theme.toJSON().definition.legendItems);
+  const builtinLegend = await page.evaluate(() => cgv.theme.toJSON());
   assert.equal(Object.hasOwn(builtinLegend, 'colorOrder'), false);
-  assert.deepEqual(Object.keys(builtinLegend.colors), ['cds', 'trna', 'rrna', 'gc content', 'gc skew+', 'gc skew-']);
+  assert.deepEqual(Object.keys(builtinLegend.legendColors).sort(), ['cds', 'trna', 'rrna', 'gc content', 'gc skew+', 'gc skew-'].sort());
   const customPalette = ['#114477', '#aa2255', '#338866'];
   const paletteState = await page.evaluate((palette) => {
     cgv.io.loadJSON({cgview: {
@@ -227,6 +228,79 @@ try {
   assert.deepEqual(await page.evaluate(() => cgv.legend.items().map(item => item.swatchColor.rgbaString)), paletteState.colors);
   assert.equal(await page.evaluate(() => cgv.theme.customized), false);
   console.log('PASS explicit built-in core colors and palette-only custom colors, feature inheritance, accurate preview labels, mode changes, and reload');
+
+
+  const compactExample = JSON.parse(await readFile(path.join(root, 'test/fixtures/compact-theme.json'), 'utf8'));
+  const exampleDefinition = decodeTheme(compactExample).definition;
+  const compactResult = await page.evaluate(({compact, definition}) => {
+    cgv.io.loadJSON({cgview: {version: '1.9.0', sequence: {length: 2400},
+      legend: {items: ['CDS', 'Transport', 'New category'].map(name => ({name}))},
+      captions: [{name: 'Compact theme'}],
+      features: [
+        {name: 'CDS', start: 100, stop: 500, legend: 'CDS'},
+        {name: 'Transport', start: 700, stop: 1200, legend: 'Transport'},
+        {name: 'New category', start: 1500, stop: 2200, legend: 'New category'},
+      ],
+      tracks: [{name: 'Features', dataMethod: 'source', dataKeys: ['']}],
+    }});
+    cgv.theme.apply(definition, {mode: 'dark', overrides: compact.overrides,
+      legendAssignments: compact.legendAssignments});
+    cgv.legend.items('Transport').update({fontColorOpacity: 0.3});
+    cgv.legend.items('New category').update({fontColorOpacity: 0});
+    window.compactSmoke = {saved: JSON.parse(JSON.stringify(cgv.io.toJSON()))};
+    cgv.drawFull();
+    return {theme: cgv.theme.toJSON(), inherited: cgv.legend.items().map(item => item.usingDefaultFontColor)};
+  }, {compact: compactExample, definition: exampleDefinition});
+  assert.deepEqual(compactResult.theme, compactExample);
+  assert.deepEqual(compactResult.inherited, [false, true, true]);
+  await page.waitForTimeout(100);
+  const compactPixels = await page.locator('#my-viewer canvas').evaluateAll(canvases => canvases.map(canvas => canvas.toDataURL()));
+  await page.evaluate(() => { cgv.io.loadJSON(compactSmoke.saved); cgv.drawFull(); });
+  await page.waitForTimeout(100);
+  assert.deepEqual(await page.locator('#my-viewer canvas').evaluateAll(canvases => canvases.map(canvas => canvas.toDataURL())), compactPixels);
+  const expanded = await page.evaluate(() => {
+    cgv.legend.addItems(Array.from({length: 12}, (_, i) => ({name: 'Extra ' + i})));
+    const assignments = cgv.theme.toJSON().legendAssignments;
+    const generated = Object.entries(assignments).filter(([name, value]) => name.startsWith('extra') && Array.isArray(value));
+    const generatedColors = Object.fromEntries(generated.map(([name]) => [name, cgv.legend.items(name).swatchColor.rgbString]));
+    cgv.theme.setMode('light');
+    cgv.settings.update({backgroundColor: '#eeeeee'});
+    cgv.legend.update({backgroundColor: '#dddddd'});
+    cgv.io.loadJSON(JSON.parse(JSON.stringify(cgv.io.toJSON())));
+    cgv.theme.setMode('dark');
+    const exactGenerated = generated.every(([name]) => cgv.legend.items(name).swatchColor.rgbString === generatedColors[name]);
+    const sourcesUnchanged = JSON.stringify(cgv.theme.toJSON().legendAssignments) === JSON.stringify(assignments);
+    cgv.theme.setMode('light');
+    cgv.theme.setMode('dark');
+    return {generatedCount: generated.length, exactGenerated, sourcesUnchanged,
+      inherited: cgv.legend.items().slice(0, 3).map(item => item.usingDefaultFontColor),
+      opacity: cgv.legend.items().slice(0, 3).map(item => item.fontColor.opacity),
+      fontNames: Object.keys(cgv.theme.toJSON().overrides.legendItemFonts),
+      font: cgv.legend.items('CDS').fontColor.rgbString,
+    };
+  });
+  assert.ok(expanded.generatedCount > 0);
+  assert.equal(expanded.exactGenerated, true);
+  assert.equal(expanded.sourcesUnchanged, true);
+  assert.deepEqual(expanded.inherited, [false, true, true]);
+  assert.deepEqual(expanded.opacity, [1, 0.3, 0]);
+  assert.deepEqual(expanded.fontNames, ['cds']);
+  assert.equal(expanded.font, 'rgb(238,238,238)');
+  console.log('PASS compact component defaults, inherited and explicit fonts, opacity, palette exhaustion, background edits, and identical canvas layers on load');
+
+  const ordinary = JSON.parse(await readFile(path.join(docs, 'test/maps/version_linear.1.6.json'), 'utf8'));
+  const ordinaryResult = await page.evaluate(map => {
+    cgv.io.loadJSON(map);
+    const first = cgv.io.toJSON();
+    cgv.io.loadJSON(JSON.parse(JSON.stringify(first)));
+    const second = cgv.io.toJSON();
+    const {created: a, updated: b, ...firstContent} = first.cgview;
+    const {created: c, updated: d, ...secondContent} = second.cgview;
+    return {unthemed: !cgv.theme.current && !second.cgview.theme,
+      stable: JSON.stringify(firstContent) === JSON.stringify(secondContent)};
+  }, ordinary);
+  assert.deepEqual(ordinaryResult, {unthemed: true, stable: true});
+  console.log('PASS ordinary released map conversion and unthemed round trip');
 
   await page.goto(`http://127.0.0.1:${server.address().port}/tutorials/details-themes.html`);
   await page.locator('#themeable-elements').waitFor();

@@ -82,16 +82,15 @@ describe('ThemePlugin', () => {
 
   test('serializes Classic only after explicitly applying it', () => {
     cgv.theme.apply('classic', {draw: false});
-    expect(cgv.theme.current).toBe(Themes.classic);
-    expect(cgv.theme.definition).toBe(Themes.classic);
+    expect(cgv.theme.matches(Themes.classic)).toBe(true);
+    expect(cgv.theme.definition.mode).toBe(Themes.classic.mode);
     expect(cgv.theme.currentId).toBe('classic');
     expect(cgv.theme.currentMode).toBe('default');
-    expect(cgv.io.toJSON().cgview.theme).toEqual({
-      schemaVersion: 1,
-      appliedMode: 'default',
-      definition: Themes.classic,
-      overrides: {legendItems: {}},
+    expect(cgv.io.toJSON().cgview.theme).toMatchObject({
+      schemaVersion: 1, id: 'classic', mode: 'default', defaultMode: 'light',
     });
+    expect(cgv.io.toJSON().cgview.theme).not.toHaveProperty('definition');
+    expect(cgv.io.toJSON().cgview.theme).not.toHaveProperty('overrides');
   });
 
   test('does not serialize registered themes that are not active', () => {
@@ -105,7 +104,7 @@ describe('ThemePlugin', () => {
     expect(cgv.io.toJSON().cgview).not.toHaveProperty('theme');
     cgv.theme.apply('classic', {draw: false});
     const themeJSON = cgv.io.toJSON().cgview.theme;
-    expect(themeJSON.definition.id).toBe('classic');
+    expect(themeJSON.id).toBe('classic');
     expect(JSON.stringify(themeJSON)).not.toContain('Unused');
   });
 
@@ -135,7 +134,7 @@ describe('ThemePlugin', () => {
     expect(saved.cgview).not.toHaveProperty('theme');
     expect(cgv.theme.current).toBeUndefined();
     expect(cgv.theme.customized).toBe(false);
-    expect(cgv.theme.overrides).toEqual({legendItems: {}});
+    expect(cgv.theme.overrides).toEqual({});
 
     cgv.theme.apply('modern', {draw: false});
     cgv.io.loadJSON(saved);
@@ -259,7 +258,8 @@ describe('ThemePlugin', () => {
     }));
 
     const defaultAurora = cgv.theme.apply('aurora', {draw: false, mode: 'default'});
-    expect(defaultAurora).toBe(Themes.aurora);
+    expect(defaultAurora).toBe(cgv.theme.definition);
+    expect(cgv.theme.matches(Themes.aurora)).toBe(true);
     expect(defaultAurora.mode).toBe('dark');
     expect(cgv.theme.currentMode).toBe('default');
     expect(updates.at(-1)).toEqual(expect.objectContaining({
@@ -275,11 +275,11 @@ describe('ThemePlugin', () => {
 
     expect(themeForMode(legacy, mode)).not.toHaveProperty('centerLine');
     cgv.theme.apply(legacy, {draw: false, mode});
-    expect(cgv.theme.definition).toEqual(Themes.modern);
+    expect(cgv.theme.definition).not.toHaveProperty('centerLine');
     expect(cgv.theme.current).not.toHaveProperty('centerLine');
     expect(cgv.theme.matches('modern')).toBe(true);
     expect(cgv.theme.matches(legacy)).toBe(true);
-    expect(cgv.io.toJSON().cgview.theme.definition).toEqual(Themes.modern);
+    expect(cgv.io.toJSON().cgview.theme).not.toHaveProperty('definition');
 
     cgv.theme.register('legacy', legacy);
     expect(cgv.theme.themes.legacy).not.toHaveProperty('centerLine');
@@ -556,7 +556,7 @@ describe('ThemePlugin', () => {
     Object.values(Themes).forEach((theme) => {
       cgv.theme.apply(theme.id, {draw: false, mode: 'default'});
       expect(theme.legendItems.palette.map(rgba)).toContain(item.swatchColor.rgbaString);
-      expect(cgv.theme.toJSON().definition.legendItems).not.toHaveProperty('colorOrder');
+      expect(cgv.theme.toJSON()).not.toHaveProperty('colorOrder');
     });
   });
 
@@ -741,7 +741,7 @@ describe('ThemePlugin', () => {
     const color = Themes[id].legendItems.colors.cds;
     const item = cgv.legend.addItems({name: 'CDS', swatchColor: color})[0];
     expect(cgv.theme.customized).toBe(false);
-    expect(cgv.theme.overrides.legendItems).toEqual({});
+    expect(cgv.theme.overrides.legendItems).toBeUndefined();
 
     cgv.theme.toggleMode({draw: false});
     cgv.theme.toggleMode({draw: false});
@@ -788,7 +788,7 @@ describe('ThemePlugin', () => {
     cgv.theme.setMode('dark', {draw: false});
     expect(item.swatchColor.rgbaString)
       .toBe(rgba(themeForMode(Themes.classic, 'dark').legendItems.colors.cds));
-    expect(cgv.theme.overrides.legendItems).toEqual({});
+    expect(cgv.theme.overrides.legendItems).toBeUndefined();
     expect(cgv.theme.customized).toBe(false);
   });
 
@@ -965,8 +965,8 @@ describe('ThemePlugin', () => {
 
     expect(loadedViewer.theme.currentId).toBe('ocean');
     expect(loadedViewer.theme.currentMode).toBe('light');
-    expect(loadedViewer.theme.definition).toEqual(exportedTheme.definition);
-    expect(loadedViewer.theme.overrides).toEqual(exportedTheme.overrides);
+    expect(loadedViewer.theme.matches(cgv.theme.definition)).toBe(true);
+    expect(loadedViewer.theme.toJSON().overrides).toEqual(exportedTheme.overrides);
     expect(loadedViewer.theme.ids).not.toContain('ocean');
     expect(loadedViewer.legend.items('CDS').swatchColor.rgbaString)
       .toBe(item.swatchColor.rgbaString);

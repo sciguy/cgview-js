@@ -79,7 +79,10 @@ describe('Paired palettes through legend editing and persistence', () => {
     const saved = snapshot(cgv);
     loaded.io.loadJSON(saved);
     expect(loaded.theme.customized).toBe(false);
-    expect(loaded.theme.definition.colorModes).toEqual(definition.colorModes);
+    for (const mode of ['light', 'dark']) {
+      expect(loaded.theme.definition.colorModes[mode].legendItems.palette).toEqual(definition.colorModes[mode].legendItems.palette);
+      expect(loaded.theme.definition.colorModes[mode].legendItems.colors).toEqual(definition.colorModes[mode].legendItems.colors);
+    }
     for (let cycle = 0; cycle < 3; cycle++) {
       loaded.theme.setMode(start, {draw: false});
       loaded.legend.items().slice(0, 2).forEach((item, i) => {

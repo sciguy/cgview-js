@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "id": "aurora-custom",
+  "name": "Aurora variant",
+  "mode": "dark",
+  "defaultMode": "dark",
+  "colors": {
+    "background": ["#ffffff", "#020810"],
+    "panel": ["#f8fafc", "#010608"],
+    "foreground": ["#172033", "#ffffff"],
+    "muted": ["#64748b", "#161c23"],
+    "backbone": ["#094337", "#bff4e2"]
+  },
+  "componentDefaults": {
+    "ruler": ["#172033", "#b8c7dc"],
+    "legend": {
+      "backgroundColor": ["#f8fafc", "#071522"]
+    }
+  },
+  "palette": {
+    "light": [
+      "#12856d", "#6d28b7", "#4d762c", "#526b7a",
+      "#2563eb", "#b52b60", "#087f8c", "#96701d"
+    ],
+    "dark": [
+      "#7ee8c4", "#b49adf", "#a9ce75", "#9fb9c9",
+      "#60a5fa", "#ee8bb0", "#22b8c8", "#e2bc60"
+    ]
+  },
+  "primary": 0,
+  "legendColors": {
+    "cds": 0,
+    "trna": 1,
+    "rrna": 2,
+    "gc content": 3,
+    "gc skew+": 4,
+    "gc skew-": 5
+  },
+  "legendAssignments": {
+    "new category": ["#6b85c9", "light"],
+    "transport": 6
+  },
+  "overrides": {
+    "ruler": ["#334455", "light"],
+    "legend": {
+      "defaultFontColor": ["#334455", "light"]
+    },
+    "legendItems": {
+      "cds": ["#222222", "light"]
+    },
+    "legendItemFonts": {
+      "cds": ["#eeeeee", "dark"]
+    }
+  }
+}

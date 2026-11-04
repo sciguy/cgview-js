@@ -95,9 +95,12 @@ the complete sequence in a contig's `seq` property instead of `length`.
 The example includes optional [theme metadata](tutorials/details-themes.html#saving-and-loading).
 New maps start without a theme and omit the `theme` section when saved. Loading
 JSON without that section preserves its colors and leaves the map unthemed.
+Compact schema 1 stores shared light/dark color pairs, paired palettes, and sparse
+`[sourceColor, authoredMode]` custom sources. Normal component fields remain
+authoritative for displayed colors, opacity, and inheritance.
 
 The following two options are available for most sections of the JSON but are
-only present when they have non-default values (see the first [feature](#lines.172-185) for an example with non-default values):
+only present when they have non-default values (see the first [feature](#lines.241-254) for an example with non-default values):
 - _visible_ [Default: true]
 - _meta_ [Default: {}].  The _meta_ key is a place to store [user/app-defined meta data](tutorials/details-meta-data.html).
 
@@ -125,44 +128,113 @@ automatic mode; an explicit color applies the same border color to all elements.
         "id": "f078a696a89c4c97d526f588933ddcbafd6ba037",
         "theme": {
             "schemaVersion": 1,
-            "appliedMode": "light",
-            "definition": {
-                "id": "classic",
-                "name": "Classic",
-                "description": "Traditional CGView colors on a white background.",
-                "mode": "light",
-                "settings": {
-                    "backgroundColor": "#ffffff",
-                    "borderColor": "#000000"
-                },
-                "ruler": {
-                    "color": "#000000"
-                },
-                "legendItems": {
-                    "colors": {
-                        "cds": "#000099"
-                    },
-                    "palette": ["#1f78b4", "#33a02c", "#e31a1c"]
+            "mode": "light",
+            "id": "classic",
+            "name": "Classic",
+            "defaultMode": "light",
+            "colors": {
+                "background": [
+                    "#ffffff",
+                    "#111827"
+                ],
+                "panel": [
+                    "#ffffff",
+                    "#1f2937"
+                ],
+                "foreground": [
+                    "#000000",
+                    "#f3f4f6"
+                ],
+                "muted": [
+                    "#808080",
+                    "#94a3b8"
+                ],
+                "backbone": [
+                    "#00004d",
+                    "#8080cc"
+                ]
+            },
+            "componentDefaults": {
+                "backbone": {
+                    "colorAlternate": [
+                        "#c8c8c8",
+                        "#94a3b8"
+                    ]
                 }
+            },
+            "palette": {
+                "light": [
+                    "#1f78b4",
+                    "#33a02c",
+                    "#e31a1c",
+                    "#e5740c",
+                    "#6a3d9a",
+                    "#b15928",
+                    "#739aae",
+                    "#74a04f",
+                    "#d77a7a",
+                    "#c28a3c",
+                    "#a38dae",
+                    "#969938"
+                ],
+                "dark": [
+                    "#1f78b4",
+                    "#33a02c",
+                    "#e31a1c",
+                    "#ff7f00",
+                    "#8d5dbe",
+                    "#b15928",
+                    "#a6cee3",
+                    "#b2df8a",
+                    "#fb9a99",
+                    "#fdbf6f",
+                    "#cab2d6",
+                    "#ffff99"
+                ]
+            },
+            "primary": [
+                "#000099",
+                "#000099"
+            ],
+            "legendColors": {
+                "cds": [
+                    "#000099",
+                    "#7c53f4"
+                ],
+                "gc content": [
+                    "#555555",
+                    "#727272"
+                ],
+                "gc skew-": [
+                    "#990099",
+                    "#bc37ba"
+                ],
+                "gc skew+": [
+                    "#009900",
+                    "#009900"
+                ],
+                "rrna": [
+                    "#009935",
+                    "#009935"
+                ],
+                "trna": [
+                    "#990099",
+                    "#bc37ba"
+                ]
             },
             "legendAssignments": {
-                "unlisted category": {
-                    "color": "#1f78b4",
-                    "authoredMode": "light"
-                }
+                "unlisted category": 0
             },
             "overrides": {
-                "ruler": {
-                    "color": {
-                        "color": "rgba(20,40,60,1)",
-                        "authoredMode": "light"
-                    }
-                },
+                "ruler": [
+                    "rgba(20,40,60,1)",
+                    "light"
+                ],
                 "legendItems": {
-                    "cds-2": {
-                        "color": "rgba(255,165,0,1)",
-                        "authoredMode": "light"
-                    }
+                    "cds-2": [
+                        "rgba(255,165,0,1)",
+                        "light"
+                    ]
                 }
             }
         },

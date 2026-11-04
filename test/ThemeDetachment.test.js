@@ -52,7 +52,7 @@ describe('Theme detachment', () => {
     expect(cgv.theme.currentId).toBeUndefined();
     expect(cgv.theme.currentMode).toBeUndefined();
     expect(cgv.theme.customized).toBe(false);
-    expect(cgv.theme.overrides).toEqual({legendItems: {}});
+    expect(cgv.theme.overrides).toEqual({});
     expect(savedMap(cgv).cgview).not.toHaveProperty('theme');
     expect(cgv.dataHasChanged).toBe(true);
     expect(onTheme).toHaveBeenCalledTimes(1);
@@ -93,7 +93,7 @@ describe('Theme detachment', () => {
     expect(after.legend.items[0].swatchColor).toBe(excludeLegends
       ? before.legend.items[0].swatchColor : inverted(before.legend.items[0].swatchColor));
     expect(cgv.theme.customized).toBe(false);
-    expect(cgv.theme.overrides).toEqual({legendItems: {}});
+    expect(cgv.theme.overrides).toEqual({});
     expect(onTheme).toHaveBeenCalledTimes(1);
     expect(savedMap(cgv).cgview).not.toHaveProperty('theme');
 

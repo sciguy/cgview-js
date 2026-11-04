@@ -23,16 +23,16 @@ describe('Applying themes with authored color sources', () => {
       colors: {cds: '#3366cc', 'cds-2': '#3366cc'}, palette: ['#227733'], colorOrder: [],
     }};
     const overrides = {
-      backbone: {color: {color: '#aa3366', authoredMode: 'light'}},
-      legend: {backgroundColor: {color: '#555555', authoredMode: 'dark'}},
-      legendItems: {'cds-2': {color: '#cc3399', authoredMode: 'light'}},
+      backbone: {color: ['#aa3366', 'light']},
+      legend: {backgroundColor: ['#555555', 'dark']},
+      legendItems: {'cds-2': ['#cc3399', 'light']},
     };
-    const legendAssignments = {automatic: {color: '#114488', authoredMode: 'light'}};
+    const legendAssignments = {automatic: ['#114488', 'light']};
     const before = JSON.stringify({definition, overrides, legendAssignments});
     cgv.theme.apply(definition, {mode: 'dark', overrides, legendAssignments, draw: false});
     const dark = cgv.legend.items().map(item => item.swatchColor.rgbaString);
-    expect(cgv.theme.overrides.backbone).toEqual(overrides.backbone);
-    expect(cgv.theme.overrides.legendItems).toEqual(overrides.legendItems);
+    expect(cgv.theme.toJSON().overrides.backbone).toEqual(overrides.backbone);
+    expect(cgv.theme.toJSON().overrides.legendItems).toEqual(overrides.legendItems);
     expect(cgv.theme.toJSON().legendAssignments).toEqual(legendAssignments);
     expect(cgv.legend.items('CDS-2').swatchColor.opacity).toBe(0.7);
     expect(cgv.legend.items('CDS').swatchColor.opacity).toBe(0.4);
@@ -50,8 +50,8 @@ describe('Applying themes with authored color sources', () => {
     cgv.update({dataHasChanged: false});
     const before = JSON.stringify(cgv.io.toJSON().cgview);
     for (const options of [
-      {overrides: {backbone: {color: {color: 'bad', authoredMode: 'light'}}}},
-      {legendAssignments: {automatic: {color: '#fff', authoredMode: 'default'}}},
+      {overrides: {backbone: {color: ['bad', 'light']}}},
+      {legendAssignments: {automatic: ['#fff', 'default']}},
       {legendAssignments: null}, {overrides: []}, {mode: 'invalid'},
     ]) {
       expect(() => cgv.theme.apply('classic', options)).toThrow();

@@ -197,7 +197,7 @@ theme leaves it undefined. Outside labels and their connector lines continue to
 follow each feature's legend color. Inline labels use `annotation.inlineLabelColor`
 when set, then the shared annotation color, otherwise automatic black or white
 for contrast. A theme's `annotation.color: null` clears an existing shared color
-in the theme's own appearance. To use a theme's shared annotation color on a map
+in both appearances unless an explicit paired default replaces it. To use a theme's shared annotation color on a map
 that currently inherits feature colors, set `cgv.annotation.color` to a color
 before applying the theme.
 
@@ -277,11 +277,12 @@ component update methods to edit colors; there is no separate override workflow.
 `cgv.theme.customized` indicates whether the active theme has custom RGB values.
 Changing opacity keeps the existing RGB source and authored appearance.
 
-Automatic legend assignments retain their source color and appearance. When a
-seed has an explicit light/dark pair, the same seed position supplies its color
-in the other appearance. Those paired colors remain exact. Generated colors and
-palettes without explicit pairs use derived shades based on the map and legend backgrounds
-after custom background colors have been applied. Editing a background through
+Automatic seed assignments retain their palette position. All themes normalize
+to paired light/dark seeds before application: reviewed pairs remain exact, and
+custom definitions without a partner derive it once against the target profile's
+default backgrounds. Later background edits preserve those seed pairs. Generated
+colors retain a source color and authored appearance, with derived shades based
+on the map and legend backgrounds after custom background colors have been applied. Editing a background through
 `update()` immediately refreshes dependent automatic colors and custom foreground
 colors derived from another appearance. Caption background edits refresh their
 derived custom text colors as well.
@@ -406,7 +407,7 @@ Field | Format | Meaning
 `description` | String | Optional explanatory text for applications displaying theme information; it does not change rendering.
 `mode` | `"light"` or `"dark"` | Appearance in which the definition's colors were chosen. If omitted, CGView infers it from the background, falling back to light when no background is given.
 `primaryColor` | Color string | Optional original primary used to derive the backbone shade. An explicit different backbone color takes precedence. Built-in presets use their named CDS color or first palette color.
-`colorModes` | Object with `light` and `dark` entries | Optional paired defaults for `primaryColor`, `backbone.color`, `legendItems.colors`, and `legendItems.palette`. Both entries supply corresponding values; palette positions are paired across modes.
+`colorModes` | Object with `light` and `dark` entries | Optional paired defaults for component colors, `primaryColor`, `legendItems.colors`, and `legendItems.palette`. Both entries supply corresponding values; palette positions are paired across modes.
 
 A definition supplies the colors for its declared appearance. CGView uses exact
 `colorModes` pairs where provided and derives other colors when requested.
@@ -415,8 +416,8 @@ The selected mode passed to `apply()` or `setMode()` can also be
 when applying this example ensures that its light colors are used even if the map
 previously selected dark mode.
 
-Built-in presets include these pairs in their saved definitions. A custom theme
-can omit `colorModes` to use automatic contrast adaptation. When copying a preset,
+Built-in presets include these pairs in their reusable definitions. A custom theme
+can omit `colorModes` to derive the other appearance once before application. When copying a preset,
 changing a concrete color or replacing its palette opts that value out of its
 paired default and back into automatic adaptation. Other unchanged paired values
 continue using their authored partner. Set corresponding values in both
@@ -546,8 +547,9 @@ with the same ID, including a built-in preset's ID.
 A theme selector should display the active definition's `name`, together with
 `currentMode` and `customized` for its status. Use
 [matches()](../api/ThemeManager.html#matches) to determine whether a preset is selected:
-it compares the complete base definitions, including inherited defaults, without
-depending on JSON key order, selected appearance, or custom color overrides.
+it compares normalized color policy, identity/name, default appearance, palette
+order, allocation behavior, and explicit preferred category order. JSON key order,
+selected appearance, descriptions, and map-specific overrides do not affect matching.
 Matching IDs alone do not establish that the definitions are the same.
 
 If no preset matches, include a separate selected **Map theme** entry using the
@@ -567,61 +569,125 @@ cgv.theme.apply('modern');
 
 To add an embedded theme to the reusable preset list, explicitly call
 `cgv.theme.register(id, cgv.theme.definition)`. Registration rejects an existing
-ID unless `{overwrite: true}` is supplied. The theme JSON format is unchanged.
+ID unless `{overwrite: true}` is supplied. Registration and `apply()` accept the
+expanded authoring format shown above.
 
 ## Saving and loading
 
-The reusable JSON example becomes `cgview.theme.definition` in an exported map.
-CGView adds the surrounding theme state automatically:
+Reusable themes use the expanded authoring format above. Saved maps use a compact,
+self-contained **schema 1** profile under `cgview.theme`. Its ID does not require
+an installed preset, and loading it never registers or replaces a preset.
 
 ```js
+// Reusable authoring definition with named properties.
+const reusableTheme = cgv.theme.definition;
+
+// Compact saved state plus authoritative component colors.
 const mapJSON = cgv.io.toJSON();
-const themeState = mapJSON.cgview.theme;
-
-// Reusable definition, including all resolved color defaults.
-console.log(themeState.definition);
-
-// Save the whole map, including its theme state and concrete component colors.
 const mapText = JSON.stringify(mapJSON, null, 2);
+cgv.io.loadJSON(mapJSON);
+
+// Restore serialized sources when applying the same reusable definition.
+const {mode, overrides, legendAssignments} = mapJSON.cgview.theme;
+cgv.theme.apply(reusableTheme, {mode, overrides, legendAssignments});
 ```
 
 Saved field | Meaning
 --- | ---
-`cgview.theme.schemaVersion` | Theme persistence format version, currently `1`.
-`cgview.theme.definition` | Complete base theme definition, such as the Ocean example above.
-`cgview.theme.appliedMode` | Selected `"default"`, `"light"`, or `"dark"` appearance.
-`cgview.theme.overrides` | Map-specific custom color sources, maintained by CGView.
-`cgview.theme.legendAssignments` | Automatic category color sources, included when present.
+`schemaVersion` | `1`, the first supported theme persistence format.
+`id`, `name` | Optional identity and display name. Anonymous custom themes are supported.
+`mode` | Selected `"default"`, `"light"`, or `"dark"`.
+`defaultMode` | Resolved native appearance: `"light"` or `"dark"`.
+`colors` | Shared background, panel, foreground, muted, and backbone role pairs.
+`componentDefaults` | Sparse light/dark exceptions to shared roles, omitted when unnecessary.
+`palette` | Equal-length `light` and `dark` seed arrays with corresponding positions.
+`primary` | Optional zero-based palette index or explicit light/dark pair.
+`legendColors` | Named category defaults, each a palette index or light/dark pair.
+`colorOrder` | Optional custom preferred category order; built-ins omit it.
+`legendAssignments` | Automatic category assignments: palette indices or generated source tuples.
+`overrides` | Sparse custom map sources, omitted when empty.
 
-`schemaVersion`, `appliedMode`, `overrides`, and `legendAssignments` belong to the
-saved map's theme state. They are generated when saving the map; a reusable theme
-file contains only the definition shown above. Use `cgv.theme.apply()` for a theme
-definition and `cgv.io.loadJSON()` for a complete map.
+There are two distinct two-entry tuples:
 
-Map [JSON](../json.html) includes the active theme definition, selected appearance,
-and custom color sources. Automatic `legendAssignments` keep category colors
-stable when loading a map or adding items. Center-line settings and color edits
-stay with the viewer and are not saved or restored with map JSON.
-Older theme definitions and overrides may contain `centerLine` fields. These
-fields are ignored when loading or applying the theme and omitted on the next
-save; the remaining theme data is preserved.
+- Defaults use `[lightColor, darkColor]`, always in that order.
+- Custom and generated sources use `[sourceColor, authoredMode]`, where
+  `authoredMode` is `"light"` or `"dark"`. Returning to that appearance restores
+  the exact source RGB. The selected `"default"` mode is never an authored mode.
 
-Within theme metadata, each custom color source has a `color` and its
-`authoredMode`. Caption sources use positions in the saved `captions` array.
-Concrete component colors remain authoritative when loading; RGB differences from
-the theme metadata become custom colors. Opacity comes from the component color,
-even when a saved source contains a different alpha. Maps without theme metadata
-remain unthemed and retain their colors.
+Indices are nonnegative integers, never strings or booleans. Palettes preserve
+their order and positions, even if one appearance contains duplicate RGB colors.
+A manual color equal to a seed keeps a manual source and contrast adaptation.
 
-If theme metadata is invalid or uses an unsupported schema version, the map
-still opens with its saved colors and opacity, without an active theme. Saving
-it again omits the discarded theme metadata. A new theme can be applied normally.
-CGView logs a console warning and emits `theme-load-warning` with `{message, error}`.
-Hosting applications can use the message, "Map opened, but its theme could not be
-restored.", for a nonblocking notice and the error for diagnostic details.
-Invalid map data and unexpected implementation errors still fail the load.
+Shared role | Default component properties
+--- | ---
+`background` | Settings background.
+`panel` | Legend and caption backgrounds.
+`foreground` | Ruler, explicit annotation color, legend default font, caption font.
+`muted` | Alternate backbone color, track and slot dividers.
+`backbone` | Main backbone color.
 
-Sequence color and palettes are saved in `sequence.color` and `sequence.baseColors`.
+Component defaults and map overrides use the same property names except for
+single-color entries: `ruler`, `annotation`, `dividers.track`, and
+`dividers.slot` hold direct tuples. Settings, backbone, legend, and caption
+colors retain their property names. Caption overrides are keyed by final saved
+caption index; caption defaults describe all captions.
+
+For each component property, a map override takes precedence over its component
+default, which takes precedence over the shared role. For a swatch, a map override
+takes precedence over a named category default and then an automatic assignment.
+Component defaults and generated assignments do not mark the map customized.
+
+`overrides.legendItems` maps full case-insensitive item names directly to swatch
+source tuples. `overrides.legendItemFonts` separately maps explicit item text
+sources. A shared legend font edit creates only
+`overrides.legend.defaultFontColor`; inheriting items remain inheriting.
+Resetting an item font to undefined removes its ordinary font override while
+preserving its opacity. A nullable source tuple is retained only when needed to
+opt out of an explicit theme-wide `componentDefaults.legendItemFonts` default.
+
+Null retains automatic borders and inherited annotation or item-font behavior
+where those properties support it. It is invalid for generated assignments and
+explicit swatch sources. Named defaults retain their existing nullable behavior.
+
+This excerpt shows a legend default-font edit and independent CDS swatch and text
+sources. Other items continue to inherit the legend default:
+
+```json
+{
+  "overrides": {
+    "ruler": ["#334455", "light"],
+    "legend": {"defaultFontColor": ["#334455", "light"]},
+    "legendItems": {"cds": ["#222222", "light"]},
+    "legendItemFonts": {"cds": ["#eeeeee", "dark"]}
+  }
+}
+```
+
+See the [JSON reference](../json.html) for a complete saved map example. Saved
+metadata omits expanded `definition` data, duplicated native palettes, and
+preset descriptions. The runtime `overrides` getter uses named
+`{color, authoredMode}` objects with component property names and separate
+swatch/font maps; use `toJSON().overrides` for the compact public apply options.
+
+Normal component JSON loads first and remains authoritative, including displayed
+RGB, opacity, inheritance, and non-theme settings. External RGB edits become new
+sources in the loaded appearance. A stale source alpha cannot replace component
+opacity, including zero opacity. Caption sources follow captions through moves,
+renames, and removal. Swatch and font sources follow their full item names;
+automatic assignments use normalized category names, retaining numbered suffixes.
+
+Ordinary released maps without theme metadata remain unthemed and retain their
+colors, using the existing map-version conversions. The experimental expanded
+theme payload is unsupported; there is one compact reader and writer.
+
+Invalid metadata or an unsupported schema leaves the normal map open with its
+saved colors and opacity and clears the theme association. Saving omits discarded
+metadata. CGView logs a warning and emits `theme-load-warning` with
+`{message, error}`, using the message "Map opened, but its theme could not be
+restored." Unexpected implementation errors still propagate.
+
+Sequence color and palettes stay in `sequence.color` and `sequence.baseColors`.
+Center-line settings stay with the viewer and are not saved or restored with map JSON.
 
     </div> <!-- End of markdown in -->
 

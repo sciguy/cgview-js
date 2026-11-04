@@ -79,8 +79,9 @@ describe('Primary colors through map edits and saves', () => {
     }
     cgv.theme.setMode('dark', {draw: false});
     const saved = savedMap(cgv);
-    expect(saved.cgview.theme.definition.primaryColor).toBe('#0d4080');
-    expect(saved.cgview.theme.definition.settings.borderColor).toBeNull();
+    expect(saved.cgview.theme.primary).toBe(0);
+    expect(saved.cgview.theme.palette.light[0]).toBe('#0d4080');
+    expect(saved.cgview.theme.componentDefaults?.settings).toBeUndefined();
     expect(saved.cgview.settings.borderColor).toBeNull();
     const loaded = new Viewer('#loaded-map');
     loaded.io.loadJSON(saved);

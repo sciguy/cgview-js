@@ -1,0 +1,2920 @@
+{
+  "classic": {
+    "light": {
+      "settings": {
+        "backgroundColor": "#ffffff",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#00004d",
+        "colorAlternate": "#c8c8c8"
+      },
+      "ruler": {
+        "color": "#000000"
+      },
+      "dividers": {
+        "color": "#808080"
+      },
+      "annotation": {
+        "color": "#000000"
+      },
+      "legend": {
+        "backgroundColor": "#ffffff",
+        "defaultFontColor": "#000000"
+      },
+      "captions": {
+        "backgroundColor": "#ffffff",
+        "fontColor": "#000000"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#000099",
+          "trna": "#990099",
+          "rrna": "#009935",
+          "gc content": "#555555",
+          "gc skew+": "#009900",
+          "gc skew-": "#990099"
+        },
+        "palette": [
+          "#1f78b4",
+          "#33a02c",
+          "#e31a1c",
+          "#e5740c",
+          "#6a3d9a",
+          "#b15928",
+          "#739aae",
+          "#74a04f",
+          "#d77a7a",
+          "#c28a3c",
+          "#a38dae",
+          "#969938"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#000099"
+    },
+    "dark": {
+      "settings": {
+        "backgroundColor": "#111827",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#8080cc",
+        "colorAlternate": "#94a3b8"
+      },
+      "ruler": {
+        "color": "#f3f4f6"
+      },
+      "dividers": {
+        "color": "#94a3b8"
+      },
+      "annotation": {
+        "color": "#f3f4f6"
+      },
+      "legend": {
+        "backgroundColor": "#1f2937",
+        "defaultFontColor": "#f3f4f6"
+      },
+      "captions": {
+        "backgroundColor": "#1f2937",
+        "fontColor": "#f3f4f6"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#7c53f4",
+          "trna": "#bc37ba",
+          "rrna": "#009935",
+          "gc content": "#727272",
+          "gc skew+": "#009900",
+          "gc skew-": "#bc37ba"
+        },
+        "palette": [
+          "#1f78b4",
+          "#33a02c",
+          "#e31a1c",
+          "#ff7f00",
+          "#8d5dbe",
+          "#b15928",
+          "#a6cee3",
+          "#b2df8a",
+          "#fb9a99",
+          "#fdbf6f",
+          "#cab2d6",
+          "#ffff99"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#000099"
+    }
+  },
+  "modern": {
+    "light": {
+      "settings": {
+        "backgroundColor": "#f8fafc",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#273d54",
+        "colorAlternate": "#cbd5e1"
+      },
+      "ruler": {
+        "color": "#172033"
+      },
+      "dividers": {
+        "color": "#94a3b8"
+      },
+      "annotation": {
+        "color": "#172033"
+      },
+      "legend": {
+        "backgroundColor": "#ffffff",
+        "defaultFontColor": "#172033"
+      },
+      "captions": {
+        "backgroundColor": "#ffffff",
+        "fontColor": "#172033"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#4e79a7",
+          "trna": "#cb803b",
+          "rrna": "#e15759",
+          "gc content": "#5b9c97",
+          "gc skew+": "#59a14f",
+          "gc skew-": "#edc948"
+        },
+        "palette": [
+          "#4e79a7",
+          "#cb803b",
+          "#e15759",
+          "#5b9c97",
+          "#59a14f",
+          "#edc948",
+          "#b07aa1",
+          "#d37580",
+          "#9c755f",
+          "#7f8c8d"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#4e79a7"
+    },
+    "dark": {
+      "settings": {
+        "backgroundColor": "#111827",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#a7bcd3",
+        "colorAlternate": "#94a3b8"
+      },
+      "ruler": {
+        "color": "#f3f4f6"
+      },
+      "dividers": {
+        "color": "#94a3b8"
+      },
+      "annotation": {
+        "color": "#f3f4f6"
+      },
+      "legend": {
+        "backgroundColor": "#1f2937",
+        "defaultFontColor": "#f3f4f6"
+      },
+      "captions": {
+        "backgroundColor": "#1f2937",
+        "fontColor": "#f3f4f6"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#4e79a7",
+          "trna": "#f28e2b",
+          "rrna": "#e15759",
+          "gc content": "#76b7b2",
+          "gc skew+": "#59a14f",
+          "gc skew-": "#edc948"
+        },
+        "palette": [
+          "#4e79a7",
+          "#f28e2b",
+          "#e15759",
+          "#76b7b2",
+          "#59a14f",
+          "#edc948",
+          "#b07aa1",
+          "#ff9da7",
+          "#9c755f",
+          "#7f8c8d"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#4e79a7"
+    }
+  },
+  "vibrant": {
+    "light": {
+      "settings": {
+        "backgroundColor": "#ffffff",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#004480",
+        "colorAlternate": "#cbd5e1"
+      },
+      "ruler": {
+        "color": "#172033"
+      },
+      "dividers": {
+        "color": "#6b7280"
+      },
+      "annotation": {
+        "color": "#172033"
+      },
+      "legend": {
+        "backgroundColor": "#ffffff",
+        "defaultFontColor": "#172033"
+      },
+      "captions": {
+        "backgroundColor": "#ffffff",
+        "fontColor": "#172033"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#0088ff",
+          "trna": "#ed007c",
+          "rrna": "#00a843",
+          "gc content": "#c9850d",
+          "gc skew+": "#6746ff",
+          "gc skew-": "#ed6500"
+        },
+        "palette": [
+          "#0088ff",
+          "#ed007c",
+          "#00a843",
+          "#c9850d",
+          "#6746ff",
+          "#ed6500",
+          "#b620e0",
+          "#009f98",
+          "#eb274c",
+          "#7d9e00"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#0088ff"
+    },
+    "dark": {
+      "settings": {
+        "backgroundColor": "#111827",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#80c4ff",
+        "colorAlternate": "#94a3b8"
+      },
+      "ruler": {
+        "color": "#f3f4f6"
+      },
+      "dividers": {
+        "color": "#94a3b8"
+      },
+      "annotation": {
+        "color": "#f3f4f6"
+      },
+      "legend": {
+        "backgroundColor": "#1f2937",
+        "defaultFontColor": "#f3f4f6"
+      },
+      "captions": {
+        "backgroundColor": "#1f2937",
+        "fontColor": "#f3f4f6"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#0088ff",
+          "trna": "#ed007c",
+          "rrna": "#00a843",
+          "gc content": "#df9300",
+          "gc skew+": "#7452f8",
+          "gc skew-": "#ed6500"
+        },
+        "palette": [
+          "#0088ff",
+          "#ed007c",
+          "#00a843",
+          "#df9300",
+          "#7452f8",
+          "#ed6500",
+          "#b924e3",
+          "#009f98",
+          "#eb274c",
+          "#7d9e00"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#0088ff"
+    }
+  },
+  "colorblind": {
+    "light": {
+      "settings": {
+        "backgroundColor": "#ffffff",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#20486d",
+        "colorAlternate": "#bbbbbb"
+      },
+      "ruler": {
+        "color": "#000000"
+      },
+      "dividers": {
+        "color": "#777777"
+      },
+      "annotation": {
+        "color": "#000000"
+      },
+      "legend": {
+        "backgroundColor": "#f7f7f7",
+        "defaultFontColor": "#000000"
+      },
+      "captions": {
+        "backgroundColor": "#f7f7f7",
+        "fontColor": "#000000"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#3f90da",
+          "trna": "#ffa90e",
+          "rrna": "#bd1f01",
+          "gc content": "#94a4a2",
+          "gc skew+": "#832db6",
+          "gc skew-": "#a96b59"
+        },
+        "palette": [
+          "#3f90da",
+          "#ffa90e",
+          "#bd1f01",
+          "#94a4a2",
+          "#832db6",
+          "#a96b59",
+          "#e76300",
+          "#b9ac70",
+          "#717581",
+          "#92dadd"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#3f90da"
+    },
+    "dark": {
+      "settings": {
+        "backgroundColor": "#111827",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#9fc8ed",
+        "colorAlternate": "#94a3b8"
+      },
+      "ruler": {
+        "color": "#f3f4f6"
+      },
+      "dividers": {
+        "color": "#94a3b8"
+      },
+      "annotation": {
+        "color": "#f3f4f6"
+      },
+      "legend": {
+        "backgroundColor": "#1f2937",
+        "defaultFontColor": "#f3f4f6"
+      },
+      "captions": {
+        "backgroundColor": "#1f2937",
+        "fontColor": "#f3f4f6"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#3f90da",
+          "trna": "#ffa90e",
+          "rrna": "#d33814",
+          "gc content": "#94a4a2",
+          "gc skew+": "#9f48d2",
+          "gc skew-": "#a96b59"
+        },
+        "palette": [
+          "#3f90da",
+          "#ffa90e",
+          "#d33814",
+          "#94a4a2",
+          "#9f48d2",
+          "#a96b59",
+          "#e76300",
+          "#b9ac70",
+          "#717581",
+          "#92dadd"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#3f90da"
+    }
+  },
+  "arctic": {
+    "light": {
+      "settings": {
+        "backgroundColor": "#f0f4f8",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#072040",
+        "colorAlternate": "#e4e8ec"
+      },
+      "ruler": {
+        "color": "#111111"
+      },
+      "dividers": {
+        "color": "#e4e8ec"
+      },
+      "annotation": {
+        "color": "#111111"
+      },
+      "legend": {
+        "backgroundColor": "#dce6f0",
+        "defaultFontColor": "#111111"
+      },
+      "captions": {
+        "backgroundColor": "#dce6f0",
+        "fontColor": "#111111"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#0d4080",
+          "trna": "#387c94",
+          "rrna": "#1d4ed8",
+          "gc content": "#07245c",
+          "gc skew+": "#1a6fa8",
+          "gc skew-": "#3a9fc8"
+        },
+        "palette": [
+          "#0d4080",
+          "#387c94",
+          "#1d4ed8",
+          "#07245c",
+          "#1a6fa8",
+          "#3a9fc8",
+          "#7e609a",
+          "#96701d"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#0d4080"
+    },
+    "dark": {
+      "settings": {
+        "backgroundColor": "#111827",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#badcf7",
+        "colorAlternate": "#94a3b8"
+      },
+      "ruler": {
+        "color": "#f3f4f6"
+      },
+      "dividers": {
+        "color": "#94a3b8"
+      },
+      "annotation": {
+        "color": "#f3f4f6"
+      },
+      "legend": {
+        "backgroundColor": "#1f2937",
+        "defaultFontColor": "#f3f4f6"
+      },
+      "captions": {
+        "backgroundColor": "#1f2937",
+        "fontColor": "#f3f4f6"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#75b8ef",
+          "trna": "#acdceb",
+          "rrna": "#789bfa",
+          "gc content": "#616daf",
+          "gc skew+": "#2776b0",
+          "gc skew-": "#3a9fc8"
+        },
+        "palette": [
+          "#75b8ef",
+          "#acdceb",
+          "#789bfa",
+          "#616daf",
+          "#2776b0",
+          "#3a9fc8",
+          "#c9b2de",
+          "#e2bc60"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#75b8ef"
+    }
+  },
+  "aurora": {
+    "light": {
+      "settings": {
+        "backgroundColor": "#ffffff",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#094337",
+        "colorAlternate": "#64748b"
+      },
+      "ruler": {
+        "color": "#172033"
+      },
+      "dividers": {
+        "color": "#64748b"
+      },
+      "annotation": {
+        "color": "#172033"
+      },
+      "legend": {
+        "backgroundColor": "#f8fafc",
+        "defaultFontColor": "#172033"
+      },
+      "captions": {
+        "backgroundColor": "#f8fafc",
+        "fontColor": "#172033"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#12856d",
+          "trna": "#6d28b7",
+          "rrna": "#4d762c",
+          "gc content": "#526b7a",
+          "gc skew+": "#2563eb",
+          "gc skew-": "#b52b60"
+        },
+        "palette": [
+          "#12856d",
+          "#6d28b7",
+          "#4d762c",
+          "#526b7a",
+          "#2563eb",
+          "#b52b60",
+          "#087f8c",
+          "#96701d"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#12856d"
+    },
+    "dark": {
+      "settings": {
+        "backgroundColor": "#020810",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#bff4e2",
+        "colorAlternate": "#161c23"
+      },
+      "ruler": {
+        "color": "#ffffff"
+      },
+      "dividers": {
+        "color": "#161c23"
+      },
+      "annotation": {
+        "color": "#ffffff"
+      },
+      "legend": {
+        "backgroundColor": "#010608",
+        "defaultFontColor": "#ffffff"
+      },
+      "captions": {
+        "backgroundColor": "#010608",
+        "fontColor": "#ffffff"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#7ee8c4",
+          "trna": "#b49adf",
+          "rrna": "#a9ce75",
+          "gc content": "#9fb9c9",
+          "gc skew+": "#60a5fa",
+          "gc skew-": "#ee8bb0"
+        },
+        "palette": [
+          "#7ee8c4",
+          "#b49adf",
+          "#a9ce75",
+          "#9fb9c9",
+          "#60a5fa",
+          "#ee8bb0",
+          "#22b8c8",
+          "#e2bc60"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#7ee8c4"
+    }
+  },
+  "bioluminescence": {
+    "light": {
+      "settings": {
+        "backgroundColor": "#ffffff",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#05443b",
+        "colorAlternate": "#64748b"
+      },
+      "ruler": {
+        "color": "#172033"
+      },
+      "dividers": {
+        "color": "#64748b"
+      },
+      "annotation": {
+        "color": "#172033"
+      },
+      "legend": {
+        "backgroundColor": "#f8fafc",
+        "defaultFontColor": "#172033"
+      },
+      "captions": {
+        "backgroundColor": "#f8fafc",
+        "fontColor": "#172033"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#098776",
+          "trna": "#9a32a8",
+          "rrna": "#387c94",
+          "gc content": "#52607d",
+          "gc skew+": "#4d762c",
+          "gc skew-": "#2563eb"
+        },
+        "palette": [
+          "#098776",
+          "#9a32a8",
+          "#387c94",
+          "#52607d",
+          "#4d762c",
+          "#2563eb",
+          "#96701d",
+          "#7e609a"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#098776"
+    },
+    "dark": {
+      "settings": {
+        "backgroundColor": "#020c14",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#80dfd2",
+        "colorAlternate": "#161f27"
+      },
+      "ruler": {
+        "color": "#ffffff"
+      },
+      "dividers": {
+        "color": "#161f27"
+      },
+      "annotation": {
+        "color": "#ffffff"
+      },
+      "legend": {
+        "backgroundColor": "#010a10",
+        "defaultFontColor": "#ffffff"
+      },
+      "captions": {
+        "backgroundColor": "#010a10",
+        "fontColor": "#ffffff"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#00bfa5",
+          "trna": "#db8ce0",
+          "rrna": "#acdceb",
+          "gc content": "#a4aec3",
+          "gc skew+": "#a9ce75",
+          "gc skew-": "#60a5fa"
+        },
+        "palette": [
+          "#00bfa5",
+          "#db8ce0",
+          "#acdceb",
+          "#a4aec3",
+          "#a9ce75",
+          "#60a5fa",
+          "#e2bc60",
+          "#c9b2de"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#00bfa5"
+    }
+  },
+  "blueprint": {
+    "light": {
+      "settings": {
+        "backgroundColor": "#ffffff",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#0b3556",
+        "colorAlternate": "#64748b"
+      },
+      "ruler": {
+        "color": "#172033"
+      },
+      "dividers": {
+        "color": "#64748b"
+      },
+      "annotation": {
+        "color": "#172033"
+      },
+      "legend": {
+        "backgroundColor": "#f8fafc",
+        "defaultFontColor": "#172033"
+      },
+      "captions": {
+        "backgroundColor": "#f8fafc",
+        "fontColor": "#172033"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#156aab",
+          "trna": "#96701d",
+          "rrna": "#387c94",
+          "gc content": "#6597b5",
+          "gc skew+": "#4998c8",
+          "gc skew-": "#1e6699"
+        },
+        "palette": [
+          "#156aab",
+          "#96701d",
+          "#387c94",
+          "#6597b5",
+          "#4998c8",
+          "#1e6699",
+          "#7e609a",
+          "#5f7451"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#156aab"
+    },
+    "dark": {
+      "settings": {
+        "backgroundColor": "#071724",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#a6ccec",
+        "colorAlternate": "#1b2a36"
+      },
+      "ruler": {
+        "color": "#ffffff"
+      },
+      "dividers": {
+        "color": "#1b2a36"
+      },
+      "annotation": {
+        "color": "#ffffff"
+      },
+      "legend": {
+        "backgroundColor": "#040e18",
+        "defaultFontColor": "#ffffff"
+      },
+      "captions": {
+        "backgroundColor": "#040e18",
+        "fontColor": "#ffffff"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#4d99d8",
+          "trna": "#e2bc60",
+          "rrna": "#acdceb",
+          "gc content": "#9ed0f0",
+          "gc skew+": "#5ba8d9",
+          "gc skew-": "#1e6699"
+        },
+        "palette": [
+          "#4d99d8",
+          "#e2bc60",
+          "#acdceb",
+          "#9ed0f0",
+          "#5ba8d9",
+          "#1e6699",
+          "#c9b2de",
+          "#a9c391"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#4d99d8"
+    }
+  },
+  "botanical": {
+    "light": {
+      "settings": {
+        "backgroundColor": "#f8faf5",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#173813",
+        "colorAlternate": "#eceee9"
+      },
+      "ruler": {
+        "color": "#111111"
+      },
+      "dividers": {
+        "color": "#eceee9"
+      },
+      "annotation": {
+        "color": "#111111"
+      },
+      "legend": {
+        "backgroundColor": "#edf3e4",
+        "defaultFontColor": "#111111"
+      },
+      "captions": {
+        "backgroundColor": "#edf3e4",
+        "fontColor": "#111111"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#2d7025",
+          "trna": "#7e367c",
+          "rrna": "#6b7626",
+          "gc content": "#174f12",
+          "gc skew+": "#48923a",
+          "gc skew-": "#72b357"
+        },
+        "palette": [
+          "#2d7025",
+          "#7e367c",
+          "#6b7626",
+          "#174f12",
+          "#48923a",
+          "#72b357",
+          "#526b7a",
+          "#96701d"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#2d7025"
+    },
+    "dark": {
+      "settings": {
+        "backgroundColor": "#111827",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#c2e4b5",
+        "colorAlternate": "#94a3b8"
+      },
+      "ruler": {
+        "color": "#f3f4f6"
+      },
+      "dividers": {
+        "color": "#94a3b8"
+      },
+      "annotation": {
+        "color": "#f3f4f6"
+      },
+      "legend": {
+        "backgroundColor": "#1f2937",
+        "defaultFontColor": "#f3f4f6"
+      },
+      "captions": {
+        "backgroundColor": "#1f2937",
+        "fontColor": "#f3f4f6"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#85c86a",
+          "trna": "#bc79b7",
+          "rrna": "#b9ce6a",
+          "gc content": "#487e3e",
+          "gc skew+": "#48923a",
+          "gc skew-": "#72b357"
+        },
+        "palette": [
+          "#85c86a",
+          "#bc79b7",
+          "#b9ce6a",
+          "#487e3e",
+          "#48923a",
+          "#72b357",
+          "#9fb9c9",
+          "#e2bc60"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#85c86a"
+    }
+  },
+  "copper": {
+    "light": {
+      "settings": {
+        "backgroundColor": "#ffffff",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#542c10",
+        "colorAlternate": "#64748b"
+      },
+      "ruler": {
+        "color": "#172033"
+      },
+      "dividers": {
+        "color": "#64748b"
+      },
+      "annotation": {
+        "color": "#172033"
+      },
+      "legend": {
+        "backgroundColor": "#f8fafc",
+        "defaultFontColor": "#172033"
+      },
+      "captions": {
+        "backgroundColor": "#f8fafc",
+        "fontColor": "#172033"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#a85720",
+          "trna": "#187d73",
+          "rrna": "#93642b",
+          "gc content": "#c7803a",
+          "gc skew+": "#b5651d",
+          "gc skew-": "#8b4513"
+        },
+        "palette": [
+          "#a85720",
+          "#187d73",
+          "#93642b",
+          "#c7803a",
+          "#b5651d",
+          "#8b4513",
+          "#7e367c",
+          "#6b7626"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#a85720"
+    },
+    "dark": {
+      "settings": {
+        "backgroundColor": "#120a00",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#f3cdad",
+        "colorAlternate": "#251e14"
+      },
+      "ruler": {
+        "color": "#ffffff"
+      },
+      "dividers": {
+        "color": "#251e14"
+      },
+      "annotation": {
+        "color": "#ffffff"
+      },
+      "legend": {
+        "backgroundColor": "#0a0600",
+        "defaultFontColor": "#ffffff"
+      },
+      "captions": {
+        "backgroundColor": "#0a0600",
+        "fontColor": "#ffffff"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#e69a5a",
+          "trna": "#50b8a8",
+          "rrna": "#d2b47b",
+          "gc content": "#cd853f",
+          "gc skew+": "#b5651d",
+          "gc skew-": "#8b4513"
+        },
+        "palette": [
+          "#e69a5a",
+          "#50b8a8",
+          "#d2b47b",
+          "#cd853f",
+          "#b5651d",
+          "#8b4513",
+          "#bc79b7",
+          "#b9ce6a"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#e69a5a"
+    }
+  },
+  "crystal": {
+    "light": {
+      "settings": {
+        "backgroundColor": "#ffffff",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#0b3e57",
+        "colorAlternate": "#64748b"
+      },
+      "ruler": {
+        "color": "#172033"
+      },
+      "dividers": {
+        "color": "#64748b"
+      },
+      "annotation": {
+        "color": "#172033"
+      },
+      "legend": {
+        "backgroundColor": "#f8fafc",
+        "defaultFontColor": "#172033"
+      },
+      "captions": {
+        "backgroundColor": "#f8fafc",
+        "fontColor": "#172033"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#167cae",
+          "trna": "#6d28b7",
+          "rrna": "#087f8c",
+          "gc content": "#6396b6",
+          "gc skew+": "#2288ee",
+          "gc skew-": "#1144aa"
+        },
+        "palette": [
+          "#167cae",
+          "#6d28b7",
+          "#087f8c",
+          "#6396b6",
+          "#2288ee",
+          "#1144aa",
+          "#96701d",
+          "#5f7451"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#167cae"
+    },
+    "dark": {
+      "settings": {
+        "backgroundColor": "#010510",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#aaddff",
+        "colorAlternate": "#151923"
+      },
+      "ruler": {
+        "color": "#ffffff"
+      },
+      "dividers": {
+        "color": "#151923"
+      },
+      "annotation": {
+        "color": "#ffffff"
+      },
+      "legend": {
+        "backgroundColor": "#010408",
+        "defaultFontColor": "#ffffff"
+      },
+      "captions": {
+        "backgroundColor": "#010408",
+        "fontColor": "#ffffff"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#55bbff",
+          "trna": "#b49adf",
+          "rrna": "#22b8c8",
+          "gc content": "#aaddff",
+          "gc skew+": "#2288ee",
+          "gc skew-": "#1144aa"
+        },
+        "palette": [
+          "#55bbff",
+          "#b49adf",
+          "#22b8c8",
+          "#aaddff",
+          "#2288ee",
+          "#1144aa",
+          "#e2bc60",
+          "#a9c391"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#55bbff"
+    }
+  },
+  "daylight": {
+    "light": {
+      "settings": {
+        "backgroundColor": "#ffffff",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#0b2c50",
+        "colorAlternate": "#f2f2f2"
+      },
+      "ruler": {
+        "color": "#111111"
+      },
+      "dividers": {
+        "color": "#f2f2f2"
+      },
+      "annotation": {
+        "color": "#111111"
+      },
+      "legend": {
+        "backgroundColor": "#f0f4f8",
+        "defaultFontColor": "#111111"
+      },
+      "captions": {
+        "backgroundColor": "#f0f4f8",
+        "fontColor": "#111111"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#1558a0",
+          "trna": "#b64e23",
+          "rrna": "#087f8c",
+          "gc content": "#52607d",
+          "gc skew+": "#4d762c",
+          "gc skew-": "#96701d"
+        },
+        "palette": [
+          "#1558a0",
+          "#b64e23",
+          "#087f8c",
+          "#52607d",
+          "#4d762c",
+          "#96701d",
+          "#7e367c",
+          "#7e609a"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#1558a0"
+    },
+    "dark": {
+      "settings": {
+        "backgroundColor": "#111827",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#bad4f1",
+        "colorAlternate": "#94a3b8"
+      },
+      "ruler": {
+        "color": "#f3f4f6"
+      },
+      "dividers": {
+        "color": "#94a3b8"
+      },
+      "annotation": {
+        "color": "#f3f4f6"
+      },
+      "legend": {
+        "backgroundColor": "#1f2937",
+        "defaultFontColor": "#f3f4f6"
+      },
+      "captions": {
+        "backgroundColor": "#1f2937",
+        "fontColor": "#f3f4f6"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#75a9e2",
+          "trna": "#ef9a68",
+          "rrna": "#22b8c8",
+          "gc content": "#a4aec3",
+          "gc skew+": "#a9ce75",
+          "gc skew-": "#e2bc60"
+        },
+        "palette": [
+          "#75a9e2",
+          "#ef9a68",
+          "#22b8c8",
+          "#a4aec3",
+          "#a9ce75",
+          "#e2bc60",
+          "#bc79b7",
+          "#c9b2de"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#75a9e2"
+    }
+  },
+  "deep_crimson": {
+    "light": {
+      "settings": {
+        "backgroundColor": "#ffffff",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#770933",
+        "colorAlternate": "#64748b"
+      },
+      "ruler": {
+        "color": "#172033"
+      },
+      "dividers": {
+        "color": "#64748b"
+      },
+      "annotation": {
+        "color": "#172033"
+      },
+      "legend": {
+        "backgroundColor": "#f8fafc",
+        "defaultFontColor": "#172033"
+      },
+      "captions": {
+        "backgroundColor": "#f8fafc",
+        "fontColor": "#172033"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#ee1166",
+          "trna": "#099eb0",
+          "rrna": "#de6a9d",
+          "gc content": "#bb0045",
+          "gc skew+": "#660030",
+          "gc skew-": "#b85c8e"
+        },
+        "palette": [
+          "#ee1166",
+          "#099eb0",
+          "#de6a9d",
+          "#bb0045",
+          "#660030",
+          "#b85c8e",
+          "#3d0018"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#ee1166"
+    },
+    "dark": {
+      "settings": {
+        "backgroundColor": "#050002",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#f788b3",
+        "colorAlternate": "#191416"
+      },
+      "ruler": {
+        "color": "#ffffff"
+      },
+      "dividers": {
+        "color": "#191416"
+      },
+      "annotation": {
+        "color": "#ffffff"
+      },
+      "legend": {
+        "backgroundColor": "#08000a",
+        "defaultFontColor": "#ffffff"
+      },
+      "captions": {
+        "backgroundColor": "#08000a",
+        "fontColor": "#ffffff"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#ee1166",
+          "trna": "#00e5ff",
+          "rrna": "#ff88bb",
+          "gc content": "#bb0045",
+          "gc skew+": "#660030",
+          "gc skew-": "#d979a9"
+        },
+        "palette": [
+          "#ee1166",
+          "#00e5ff",
+          "#ff88bb",
+          "#bb0045",
+          "#660030",
+          "#d979a9",
+          "#3d0018"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#ee1166"
+    }
+  },
+  "deep_ocean": {
+    "light": {
+      "settings": {
+        "backgroundColor": "#ffffff",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#043f4b",
+        "colorAlternate": "#64748b"
+      },
+      "ruler": {
+        "color": "#172033"
+      },
+      "dividers": {
+        "color": "#64748b"
+      },
+      "annotation": {
+        "color": "#172033"
+      },
+      "legend": {
+        "backgroundColor": "#f8fafc",
+        "defaultFontColor": "#172033"
+      },
+      "captions": {
+        "backgroundColor": "#f8fafc",
+        "fontColor": "#172033"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#087d96",
+          "trna": "#bc4c40",
+          "rrna": "#1d4ed8",
+          "gc content": "#6997a6",
+          "gc skew+": "#099fb9",
+          "gc skew-": "#0e7490"
+        },
+        "palette": [
+          "#087d96",
+          "#bc4c40",
+          "#1d4ed8",
+          "#6997a6",
+          "#099fb9",
+          "#0e7490",
+          "#6d28b7",
+          "#856c4f"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#087d96"
+    },
+    "dark": {
+      "settings": {
+        "backgroundColor": "#020c14",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#9adfec",
+        "colorAlternate": "#161f27"
+      },
+      "ruler": {
+        "color": "#ffffff"
+      },
+      "dividers": {
+        "color": "#161f27"
+      },
+      "annotation": {
+        "color": "#ffffff"
+      },
+      "legend": {
+        "backgroundColor": "#010810",
+        "defaultFontColor": "#ffffff"
+      },
+      "captions": {
+        "backgroundColor": "#010810",
+        "fontColor": "#ffffff"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#35bed8",
+          "trna": "#ed9b8b",
+          "rrna": "#789bfa",
+          "gc content": "#bfefff",
+          "gc skew+": "#06b6d4",
+          "gc skew-": "#0e7490"
+        },
+        "palette": [
+          "#35bed8",
+          "#ed9b8b",
+          "#789bfa",
+          "#bfefff",
+          "#06b6d4",
+          "#0e7490",
+          "#b49adf",
+          "#f5e5c5"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#35bed8"
+    }
+  },
+  "forest": {
+    "light": {
+      "settings": {
+        "backgroundColor": "#ffffff",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#11331b",
+        "colorAlternate": "#64748b"
+      },
+      "ruler": {
+        "color": "#172033"
+      },
+      "dividers": {
+        "color": "#64748b"
+      },
+      "annotation": {
+        "color": "#172033"
+      },
+      "legend": {
+        "backgroundColor": "#f8fafc",
+        "defaultFontColor": "#172033"
+      },
+      "captions": {
+        "backgroundColor": "#f8fafc",
+        "fontColor": "#172033"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#216636",
+          "trna": "#875580",
+          "rrna": "#4d762c",
+          "gc content": "#44a245",
+          "gc skew+": "#3a8c3a",
+          "gc skew-": "#2d6a2d"
+        },
+        "palette": [
+          "#216636",
+          "#875580",
+          "#4d762c",
+          "#44a245",
+          "#3a8c3a",
+          "#2d6a2d",
+          "#52607d",
+          "#8f2541"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#216636"
+    },
+    "dark": {
+      "settings": {
+        "backgroundColor": "#040a04",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#b8dcbd",
+        "colorAlternate": "#181e18"
+      },
+      "ruler": {
+        "color": "#ffffff"
+      },
+      "dividers": {
+        "color": "#181e18"
+      },
+      "annotation": {
+        "color": "#ffffff"
+      },
+      "legend": {
+        "backgroundColor": "#020602",
+        "defaultFontColor": "#ffffff"
+      },
+      "captions": {
+        "backgroundColor": "#020602",
+        "fontColor": "#ffffff"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#70b87b",
+          "trna": "#b98bb6",
+          "rrna": "#a9ce75",
+          "gc content": "#52b052",
+          "gc skew+": "#3a8c3a",
+          "gc skew-": "#2d6a2d"
+        },
+        "palette": [
+          "#70b87b",
+          "#b98bb6",
+          "#a9ce75",
+          "#52b052",
+          "#3a8c3a",
+          "#2d6a2d",
+          "#a4aec3",
+          "#d8667c"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#70b87b"
+    }
+  },
+  "glacier": {
+    "light": {
+      "settings": {
+        "backgroundColor": "#edf3f6",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#0a2e3d",
+        "colorAlternate": "#e1e7ea"
+      },
+      "ruler": {
+        "color": "#111111"
+      },
+      "dividers": {
+        "color": "#e1e7ea"
+      },
+      "annotation": {
+        "color": "#111111"
+      },
+      "legend": {
+        "backgroundColor": "#d8e8f0",
+        "defaultFontColor": "#111111"
+      },
+      "captions": {
+        "backgroundColor": "#d8e8f0",
+        "fontColor": "#111111"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#145c7a",
+          "trna": "#526b7a",
+          "rrna": "#1d4ed8",
+          "gc content": "#063d54",
+          "gc skew+": "#2a7fa0",
+          "gc skew-": "#5da0bd"
+        },
+        "palette": [
+          "#145c7a",
+          "#526b7a",
+          "#1d4ed8",
+          "#063d54",
+          "#2a7fa0",
+          "#5da0bd",
+          "#7e609a",
+          "#6b7626"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#145c7a"
+    },
+    "dark": {
+      "settings": {
+        "backgroundColor": "#111827",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#b7dde7",
+        "colorAlternate": "#94a3b8"
+      },
+      "ruler": {
+        "color": "#f3f4f6"
+      },
+      "dividers": {
+        "color": "#94a3b8"
+      },
+      "annotation": {
+        "color": "#f3f4f6"
+      },
+      "legend": {
+        "backgroundColor": "#1f2937",
+        "defaultFontColor": "#f3f4f6"
+      },
+      "captions": {
+        "backgroundColor": "#1f2937",
+        "fontColor": "#f3f4f6"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#6fbbcf",
+          "trna": "#9fb9c9",
+          "rrna": "#789bfa",
+          "gc content": "#4b7690",
+          "gc skew+": "#2a7fa0",
+          "gc skew-": "#5da0bd"
+        },
+        "palette": [
+          "#6fbbcf",
+          "#9fb9c9",
+          "#789bfa",
+          "#4b7690",
+          "#2a7fa0",
+          "#5da0bd",
+          "#c9b2de",
+          "#b9ce6a"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#6fbbcf"
+    }
+  },
+  "heatwave": {
+    "light": {
+      "settings": {
+        "backgroundColor": "#ffffff",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#4c3609",
+        "colorAlternate": "#64748b"
+      },
+      "ruler": {
+        "color": "#172033"
+      },
+      "dividers": {
+        "color": "#64748b"
+      },
+      "annotation": {
+        "color": "#172033"
+      },
+      "legend": {
+        "backgroundColor": "#f8fafc",
+        "defaultFontColor": "#172033"
+      },
+      "captions": {
+        "backgroundColor": "#f8fafc",
+        "fontColor": "#172033"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#986c12",
+          "trna": "#bc4c40",
+          "rrna": "#856c4f",
+          "gc content": "#f16104",
+          "gc skew+": "#cc3300",
+          "gc skew-": "#880000"
+        },
+        "palette": [
+          "#986c12",
+          "#bc4c40",
+          "#856c4f",
+          "#f16104",
+          "#cc3300",
+          "#880000",
+          "#7e367c",
+          "#6b7626"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#986c12"
+    },
+    "dark": {
+      "settings": {
+        "backgroundColor": "#050000",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#fbe29e",
+        "colorAlternate": "#191414"
+      },
+      "ruler": {
+        "color": "#ffffff"
+      },
+      "dividers": {
+        "color": "#191414"
+      },
+      "annotation": {
+        "color": "#ffffff"
+      },
+      "legend": {
+        "backgroundColor": "#080000",
+        "defaultFontColor": "#ffffff"
+      },
+      "captions": {
+        "backgroundColor": "#080000",
+        "fontColor": "#ffffff"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#f7c43c",
+          "trna": "#ed9b8b",
+          "rrna": "#f5e5c5",
+          "gc content": "#ff6600",
+          "gc skew+": "#cc3300",
+          "gc skew-": "#880000"
+        },
+        "palette": [
+          "#f7c43c",
+          "#ed9b8b",
+          "#f5e5c5",
+          "#ff6600",
+          "#cc3300",
+          "#880000",
+          "#bc79b7",
+          "#b9ce6a"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#f7c43c"
+    }
+  },
+  "infrared": {
+    "light": {
+      "settings": {
+        "backgroundColor": "#ffffff",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#5b0e52",
+        "colorAlternate": "#64748b"
+      },
+      "ruler": {
+        "color": "#172033"
+      },
+      "dividers": {
+        "color": "#64748b"
+      },
+      "annotation": {
+        "color": "#172033"
+      },
+      "legend": {
+        "backgroundColor": "#f8fafc",
+        "defaultFontColor": "#172033"
+      },
+      "captions": {
+        "backgroundColor": "#f8fafc",
+        "fontColor": "#172033"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#b51ca4",
+          "trna": "#4d762c",
+          "rrna": "#7e367c",
+          "gc content": "#52607d",
+          "gc skew+": "#6d28b7",
+          "gc skew-": "#bc4c40"
+        },
+        "palette": [
+          "#b51ca4",
+          "#4d762c",
+          "#7e367c",
+          "#52607d",
+          "#6d28b7",
+          "#bc4c40",
+          "#96701d",
+          "#087f8c"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#b51ca4"
+    },
+    "dark": {
+      "settings": {
+        "backgroundColor": "#08000c",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#f1a5e1",
+        "colorAlternate": "#1c141f"
+      },
+      "ruler": {
+        "color": "#ffffff"
+      },
+      "dividers": {
+        "color": "#1c141f"
+      },
+      "annotation": {
+        "color": "#ffffff"
+      },
+      "legend": {
+        "backgroundColor": "#050008",
+        "defaultFontColor": "#ffffff"
+      },
+      "captions": {
+        "backgroundColor": "#050008",
+        "fontColor": "#ffffff"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#e34bc3",
+          "trna": "#a9ce75",
+          "rrna": "#bc79b7",
+          "gc content": "#a4aec3",
+          "gc skew+": "#b49adf",
+          "gc skew-": "#ed9b8b"
+        },
+        "palette": [
+          "#e34bc3",
+          "#a9ce75",
+          "#bc79b7",
+          "#a4aec3",
+          "#b49adf",
+          "#ed9b8b",
+          "#e2bc60",
+          "#22b8c8"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#e34bc3"
+    }
+  },
+  "ink": {
+    "light": {
+      "settings": {
+        "backgroundColor": "#ffffff",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#151537",
+        "colorAlternate": "#f2f2f2"
+      },
+      "ruler": {
+        "color": "#111111"
+      },
+      "dividers": {
+        "color": "#f2f2f2"
+      },
+      "annotation": {
+        "color": "#111111"
+      },
+      "legend": {
+        "backgroundColor": "#f4f4f8",
+        "defaultFontColor": "#111111"
+      },
+      "captions": {
+        "backgroundColor": "#f4f4f8",
+        "fontColor": "#111111"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#2a2a6e",
+          "trna": "#a85720",
+          "rrna": "#0276b0",
+          "gc content": "#646568",
+          "gc skew+": "#9a32a8",
+          "gc skew-": "#0f766e"
+        },
+        "palette": [
+          "#2a2a6e",
+          "#a85720",
+          "#0276b0",
+          "#646568",
+          "#9a32a8",
+          "#0f766e",
+          "#b52b60",
+          "#96701d"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#2a2a6e"
+    },
+    "dark": {
+      "settings": {
+        "backgroundColor": "#111827",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#d2d4ef",
+        "colorAlternate": "#94a3b8"
+      },
+      "ruler": {
+        "color": "#f3f4f6"
+      },
+      "dividers": {
+        "color": "#94a3b8"
+      },
+      "annotation": {
+        "color": "#f3f4f6"
+      },
+      "legend": {
+        "backgroundColor": "#1f2937",
+        "defaultFontColor": "#f3f4f6"
+      },
+      "captions": {
+        "backgroundColor": "#1f2937",
+        "fontColor": "#f3f4f6"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#a4a8df",
+          "trna": "#e69a5a",
+          "rrna": "#7dd3fc",
+          "gc content": "#b1b4ba",
+          "gc skew+": "#db8ce0",
+          "gc skew-": "#2dd4bf"
+        },
+        "palette": [
+          "#a4a8df",
+          "#e69a5a",
+          "#7dd3fc",
+          "#b1b4ba",
+          "#db8ce0",
+          "#2dd4bf",
+          "#ee8bb0",
+          "#e2bc60"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#a4a8df"
+    }
+  },
+  "iron_oxide": {
+    "light": {
+      "settings": {
+        "backgroundColor": "#ffffff",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#562609",
+        "colorAlternate": "#64748b"
+      },
+      "ruler": {
+        "color": "#172033"
+      },
+      "dividers": {
+        "color": "#64748b"
+      },
+      "annotation": {
+        "color": "#172033"
+      },
+      "legend": {
+        "backgroundColor": "#f8fafc",
+        "defaultFontColor": "#172033"
+      },
+      "captions": {
+        "backgroundColor": "#f8fafc",
+        "fontColor": "#172033"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#ac4b12",
+          "trna": "#187d73",
+          "rrna": "#93642b",
+          "gc content": "#7a6652",
+          "gc skew+": "#9f3320",
+          "gc skew-": "#6b7626"
+        },
+        "palette": [
+          "#ac4b12",
+          "#187d73",
+          "#93642b",
+          "#7a6652",
+          "#9f3320",
+          "#6b7626",
+          "#52607d",
+          "#6d28b7"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#ac4b12"
+    },
+    "dark": {
+      "settings": {
+        "backgroundColor": "#0e0800",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#e2a980",
+        "colorAlternate": "#211c14"
+      },
+      "ruler": {
+        "color": "#ffffff"
+      },
+      "dividers": {
+        "color": "#211c14"
+      },
+      "annotation": {
+        "color": "#ffffff"
+      },
+      "legend": {
+        "backgroundColor": "#080500",
+        "defaultFontColor": "#ffffff"
+      },
+      "captions": {
+        "backgroundColor": "#080500",
+        "fontColor": "#ffffff"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#c45200",
+          "trna": "#50b8a8",
+          "rrna": "#d2b47b",
+          "gc content": "#baa994",
+          "gc skew+": "#db7560",
+          "gc skew-": "#b9ce6a"
+        },
+        "palette": [
+          "#c45200",
+          "#50b8a8",
+          "#d2b47b",
+          "#baa994",
+          "#db7560",
+          "#b9ce6a",
+          "#a4aec3",
+          "#b49adf"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#c45200"
+    }
+  },
+  "lava_flow": {
+    "light": {
+      "settings": {
+        "backgroundColor": "#ffffff",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#622a0a",
+        "colorAlternate": "#64748b"
+      },
+      "ruler": {
+        "color": "#172033"
+      },
+      "dividers": {
+        "color": "#64748b"
+      },
+      "annotation": {
+        "color": "#172033"
+      },
+      "legend": {
+        "backgroundColor": "#f8fafc",
+        "defaultFontColor": "#172033"
+      },
+      "captions": {
+        "backgroundColor": "#f8fafc",
+        "fontColor": "#172033"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#c35313",
+          "trna": "#646568",
+          "rrna": "#a93626",
+          "gc content": "#d85c0a",
+          "gc skew+": "#96701d",
+          "gc skew-": "#a9430d"
+        },
+        "palette": [
+          "#c35313",
+          "#646568",
+          "#a93626",
+          "#d85c0a",
+          "#96701d",
+          "#a9430d",
+          "#0f766e",
+          "#8f2541"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#c35313"
+    },
+    "dark": {
+      "settings": {
+        "backgroundColor": "#080000",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#ffc69e",
+        "colorAlternate": "#1c1414"
+      },
+      "ruler": {
+        "color": "#ffffff"
+      },
+      "dividers": {
+        "color": "#1c1414"
+      },
+      "annotation": {
+        "color": "#ffffff"
+      },
+      "legend": {
+        "backgroundColor": "#050000",
+        "defaultFontColor": "#ffffff"
+      },
+      "captions": {
+        "backgroundColor": "#050000",
+        "fontColor": "#ffffff"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#ff8c3c",
+          "trna": "#b1b4ba",
+          "rrna": "#ed705c",
+          "gc content": "#ff9a3c",
+          "gc skew+": "#e2bc60",
+          "gc skew-": "#e86f20"
+        },
+        "palette": [
+          "#ff8c3c",
+          "#b1b4ba",
+          "#ed705c",
+          "#ff9a3c",
+          "#e2bc60",
+          "#e86f20",
+          "#2dd4bf",
+          "#d8667c"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#ff8c3c"
+    }
+  },
+  "magma_ocean": {
+    "light": {
+      "settings": {
+        "backgroundColor": "#ffffff",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#5a2814",
+        "colorAlternate": "#64748b"
+      },
+      "ruler": {
+        "color": "#172033"
+      },
+      "dividers": {
+        "color": "#64748b"
+      },
+      "annotation": {
+        "color": "#172033"
+      },
+      "legend": {
+        "backgroundColor": "#f8fafc",
+        "defaultFontColor": "#172033"
+      },
+      "captions": {
+        "backgroundColor": "#f8fafc",
+        "fontColor": "#172033"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#b34f28",
+          "trna": "#6d28b7",
+          "rrna": "#96701d",
+          "gc content": "#c78012",
+          "gc skew+": "#c0392b",
+          "gc skew-": "#7b2d8b"
+        },
+        "palette": [
+          "#b34f28",
+          "#6d28b7",
+          "#96701d",
+          "#c78012",
+          "#c0392b",
+          "#7b2d8b",
+          "#7e609a",
+          "#6f6255"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#b34f28"
+    },
+    "dark": {
+      "settings": {
+        "backgroundColor": "#0b0b0f",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#f3bca7",
+        "colorAlternate": "#1f1f22"
+      },
+      "ruler": {
+        "color": "#ffffff"
+      },
+      "dividers": {
+        "color": "#1f1f22"
+      },
+      "annotation": {
+        "color": "#ffffff"
+      },
+      "legend": {
+        "backgroundColor": "#080810",
+        "defaultFontColor": "#ffffff"
+      },
+      "captions": {
+        "backgroundColor": "#080810",
+        "fontColor": "#ffffff"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#e7784e",
+          "trna": "#b49adf",
+          "rrna": "#e2bc60",
+          "gc content": "#f39c12",
+          "gc skew+": "#c0392b",
+          "gc skew-": "#7b2d8b"
+        },
+        "palette": [
+          "#e7784e",
+          "#b49adf",
+          "#e2bc60",
+          "#f39c12",
+          "#c0392b",
+          "#7b2d8b",
+          "#c9b2de",
+          "#b8a58c"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#e7784e"
+    }
+  },
+  "neon_cyber": {
+    "light": {
+      "settings": {
+        "backgroundColor": "#ffffff",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#1a3d0a",
+        "colorAlternate": "#64748b"
+      },
+      "ruler": {
+        "color": "#172033"
+      },
+      "dividers": {
+        "color": "#64748b"
+      },
+      "annotation": {
+        "color": "#172033"
+      },
+      "legend": {
+        "backgroundColor": "#f8fafc",
+        "defaultFontColor": "#172033"
+      },
+      "captions": {
+        "backgroundColor": "#f8fafc",
+        "fontColor": "#172033"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#347a14",
+          "trna": "#087f8c",
+          "rrna": "#6d28b7",
+          "gc content": "#52607d",
+          "gc skew+": "#a85720",
+          "gc skew-": "#b52b60"
+        },
+        "palette": [
+          "#347a14",
+          "#087f8c",
+          "#6d28b7",
+          "#52607d",
+          "#a85720",
+          "#b52b60",
+          "#96701d",
+          "#1d4ed8"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#347a14"
+    },
+    "dark": {
+      "settings": {
+        "backgroundColor": "#020304",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#cdf797",
+        "colorAlternate": "#161718"
+      },
+      "ruler": {
+        "color": "#ffffff"
+      },
+      "dividers": {
+        "color": "#161718"
+      },
+      "annotation": {
+        "color": "#ffffff"
+      },
+      "legend": {
+        "backgroundColor": "#010203",
+        "defaultFontColor": "#ffffff"
+      },
+      "captions": {
+        "backgroundColor": "#010203",
+        "fontColor": "#ffffff"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#9bef2e",
+          "trna": "#22b8c8",
+          "rrna": "#b49adf",
+          "gc content": "#a4aec3",
+          "gc skew+": "#e69a5a",
+          "gc skew-": "#ee8bb0"
+        },
+        "palette": [
+          "#9bef2e",
+          "#22b8c8",
+          "#b49adf",
+          "#a4aec3",
+          "#e69a5a",
+          "#ee8bb0",
+          "#e2bc60",
+          "#789bfa"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#9bef2e"
+    }
+  },
+  "obsidian": {
+    "light": {
+      "settings": {
+        "backgroundColor": "#ffffff",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#2b2c3a",
+        "colorAlternate": "#64748b"
+      },
+      "ruler": {
+        "color": "#172033"
+      },
+      "dividers": {
+        "color": "#64748b"
+      },
+      "annotation": {
+        "color": "#172033"
+      },
+      "legend": {
+        "backgroundColor": "#f8fafc",
+        "defaultFontColor": "#172033"
+      },
+      "captions": {
+        "backgroundColor": "#f8fafc",
+        "fontColor": "#172033"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#555773",
+          "trna": "#946a1c",
+          "rrna": "#8a5d99",
+          "gc content": "#777a88",
+          "gc skew+": "#187d73",
+          "gc skew-": "#96636f"
+        },
+        "palette": [
+          "#555773",
+          "#946a1c",
+          "#8a5d99",
+          "#777a88",
+          "#187d73",
+          "#96636f",
+          "#6f6255",
+          "#3f6797"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#555773"
+    },
+    "dark": {
+      "settings": {
+        "backgroundColor": "#08080a",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#d8d8e6",
+        "colorAlternate": "#1c1c1e"
+      },
+      "ruler": {
+        "color": "#ffffff"
+      },
+      "dividers": {
+        "color": "#1c1c1e"
+      },
+      "annotation": {
+        "color": "#ffffff"
+      },
+      "legend": {
+        "backgroundColor": "#050507",
+        "defaultFontColor": "#ffffff"
+      },
+      "captions": {
+        "backgroundColor": "#050507",
+        "fontColor": "#ffffff"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#b0b0cc",
+          "trna": "#c6aa6b",
+          "rrna": "#c596d0",
+          "gc content": "#778399",
+          "gc skew+": "#50b8a8",
+          "gc skew-": "#ca9daa"
+        },
+        "palette": [
+          "#b0b0cc",
+          "#c6aa6b",
+          "#c596d0",
+          "#778399",
+          "#50b8a8",
+          "#ca9daa",
+          "#b8a58c",
+          "#7c9fc8"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#b0b0cc"
+    }
+  },
+  "quantum": {
+    "light": {
+      "settings": {
+        "backgroundColor": "#ffffff",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#003c5b",
+        "colorAlternate": "#64748b"
+      },
+      "ruler": {
+        "color": "#172033"
+      },
+      "dividers": {
+        "color": "#64748b"
+      },
+      "annotation": {
+        "color": "#172033"
+      },
+      "legend": {
+        "backgroundColor": "#f8fafc",
+        "defaultFontColor": "#172033"
+      },
+      "captions": {
+        "backgroundColor": "#f8fafc",
+        "fontColor": "#172033"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#0078b5",
+          "trna": "#96701d",
+          "rrna": "#6d28b7",
+          "gc content": "#52607d",
+          "gc skew+": "#0f766e",
+          "gc skew-": "#bc4c40"
+        },
+        "palette": [
+          "#0078b5",
+          "#96701d",
+          "#6d28b7",
+          "#52607d",
+          "#0f766e",
+          "#bc4c40",
+          "#b52b60",
+          "#387c94"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#0078b5"
+    },
+    "dark": {
+      "settings": {
+        "backgroundColor": "#000510",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#9adcff",
+        "colorAlternate": "#141923"
+      },
+      "ruler": {
+        "color": "#ffffff"
+      },
+      "dividers": {
+        "color": "#141923"
+      },
+      "annotation": {
+        "color": "#ffffff"
+      },
+      "legend": {
+        "backgroundColor": "#000408",
+        "defaultFontColor": "#ffffff"
+      },
+      "captions": {
+        "backgroundColor": "#000408",
+        "fontColor": "#ffffff"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#35b8ff",
+          "trna": "#e2bc60",
+          "rrna": "#b49adf",
+          "gc content": "#a4aec3",
+          "gc skew+": "#2dd4bf",
+          "gc skew-": "#ed9b8b"
+        },
+        "palette": [
+          "#35b8ff",
+          "#e2bc60",
+          "#b49adf",
+          "#a4aec3",
+          "#2dd4bf",
+          "#ed9b8b",
+          "#ee8bb0",
+          "#acdceb"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#35b8ff"
+    }
+  },
+  "radiant_ocean": {
+    "light": {
+      "settings": {
+        "backgroundColor": "#ffffff",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#0f276c",
+        "colorAlternate": "#64748b"
+      },
+      "ruler": {
+        "color": "#172033"
+      },
+      "dividers": {
+        "color": "#64748b"
+      },
+      "annotation": {
+        "color": "#172033"
+      },
+      "legend": {
+        "backgroundColor": "#f8fafc",
+        "defaultFontColor": "#172033"
+      },
+      "captions": {
+        "backgroundColor": "#f8fafc",
+        "fontColor": "#172033"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#1d4ed8",
+          "trna": "#b95b0a",
+          "rrna": "#387c94",
+          "gc content": "#52607d",
+          "gc skew+": "#0f766e",
+          "gc skew-": "#b91c1c"
+        },
+        "palette": [
+          "#1d4ed8",
+          "#b95b0a",
+          "#387c94",
+          "#52607d",
+          "#0f766e",
+          "#b91c1c",
+          "#96701d",
+          "#6d28b7"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#1d4ed8"
+    },
+    "dark": {
+      "settings": {
+        "backgroundColor": "#03030f",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#92b1f5",
+        "colorAlternate": "#171722"
+      },
+      "ruler": {
+        "color": "#ffffff"
+      },
+      "dividers": {
+        "color": "#171722"
+      },
+      "annotation": {
+        "color": "#ffffff"
+      },
+      "legend": {
+        "backgroundColor": "#02020c",
+        "defaultFontColor": "#ffffff"
+      },
+      "captions": {
+        "backgroundColor": "#02020c",
+        "fontColor": "#ffffff"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#2563eb",
+          "trna": "#fb923c",
+          "rrna": "#acdceb",
+          "gc content": "#a4aec3",
+          "gc skew+": "#2dd4bf",
+          "gc skew-": "#f87171"
+        },
+        "palette": [
+          "#2563eb",
+          "#fb923c",
+          "#acdceb",
+          "#a4aec3",
+          "#2dd4bf",
+          "#f87171",
+          "#e2bc60",
+          "#b49adf"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#2563eb"
+    }
+  },
+  "sepia": {
+    "light": {
+      "settings": {
+        "backgroundColor": "#f3eadb",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#2e1705",
+        "colorAlternate": "#e7ded0"
+      },
+      "ruler": {
+        "color": "#111111"
+      },
+      "dividers": {
+        "color": "#e7ded0"
+      },
+      "annotation": {
+        "color": "#111111"
+      },
+      "legend": {
+        "backgroundColor": "#e8dbc8",
+        "defaultFontColor": "#111111"
+      },
+      "captions": {
+        "backgroundColor": "#e8dbc8",
+        "fontColor": "#111111"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#5c2e0a",
+          "trna": "#28568d",
+          "rrna": "#93642b",
+          "gc content": "#7a6652",
+          "gc skew+": "#6b7626",
+          "gc skew-": "#a74a22"
+        },
+        "palette": [
+          "#5c2e0a",
+          "#28568d",
+          "#93642b",
+          "#7a6652",
+          "#6b7626",
+          "#a74a22",
+          "#7e367c",
+          "#187d73"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#5c2e0a"
+    },
+    "dark": {
+      "settings": {
+        "backgroundColor": "#111827",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#ddc2a8",
+        "colorAlternate": "#94a3b8"
+      },
+      "ruler": {
+        "color": "#f3f4f6"
+      },
+      "dividers": {
+        "color": "#94a3b8"
+      },
+      "annotation": {
+        "color": "#f3f4f6"
+      },
+      "legend": {
+        "backgroundColor": "#1f2937",
+        "defaultFontColor": "#f3f4f6"
+      },
+      "captions": {
+        "backgroundColor": "#1f2937",
+        "fontColor": "#f3f4f6"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#bb8450",
+          "trna": "#759acb",
+          "rrna": "#d2b47b",
+          "gc content": "#baa994",
+          "gc skew+": "#b9ce6a",
+          "gc skew-": "#d87743"
+        },
+        "palette": [
+          "#bb8450",
+          "#759acb",
+          "#d2b47b",
+          "#baa994",
+          "#b9ce6a",
+          "#d87743",
+          "#bc79b7",
+          "#50b8a8"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#bb8450"
+    }
+  },
+  "solar_flare": {
+    "light": {
+      "settings": {
+        "backgroundColor": "#ffffff",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#4c3800",
+        "colorAlternate": "#64748b"
+      },
+      "ruler": {
+        "color": "#172033"
+      },
+      "dividers": {
+        "color": "#64748b"
+      },
+      "annotation": {
+        "color": "#172033"
+      },
+      "legend": {
+        "backgroundColor": "#f8fafc",
+        "defaultFontColor": "#172033"
+      },
+      "captions": {
+        "backgroundColor": "#f8fafc",
+        "fontColor": "#172033"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#987000",
+          "trna": "#6d28b7",
+          "rrna": "#856c4f",
+          "gc content": "#52607d",
+          "gc skew+": "#a85720",
+          "gc skew-": "#2563eb"
+        },
+        "palette": [
+          "#987000",
+          "#6d28b7",
+          "#856c4f",
+          "#52607d",
+          "#a85720",
+          "#2563eb",
+          "#bc4c40",
+          "#6b7626"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#987000"
+    },
+    "dark": {
+      "settings": {
+        "backgroundColor": "#060200",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#ffeaad",
+        "colorAlternate": "#1a1614"
+      },
+      "ruler": {
+        "color": "#ffffff"
+      },
+      "dividers": {
+        "color": "#1a1614"
+      },
+      "annotation": {
+        "color": "#ffffff"
+      },
+      "legend": {
+        "backgroundColor": "#030100",
+        "defaultFontColor": "#ffffff"
+      },
+      "captions": {
+        "backgroundColor": "#030100",
+        "fontColor": "#ffffff"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#ffd45a",
+          "trna": "#b49adf",
+          "rrna": "#f5e5c5",
+          "gc content": "#a4aec3",
+          "gc skew+": "#e69a5a",
+          "gc skew-": "#60a5fa"
+        },
+        "palette": [
+          "#ffd45a",
+          "#b49adf",
+          "#f5e5c5",
+          "#a4aec3",
+          "#e69a5a",
+          "#60a5fa",
+          "#ed9b8b",
+          "#b9ce6a"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#ffd45a"
+    }
+  },
+  "supernova": {
+    "light": {
+      "settings": {
+        "backgroundColor": "#ffffff",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#681b12",
+        "colorAlternate": "#64748b"
+      },
+      "ruler": {
+        "color": "#172033"
+      },
+      "dividers": {
+        "color": "#64748b"
+      },
+      "annotation": {
+        "color": "#172033"
+      },
+      "legend": {
+        "backgroundColor": "#f8fafc",
+        "defaultFontColor": "#172033"
+      },
+      "captions": {
+        "backgroundColor": "#f8fafc",
+        "fontColor": "#172033"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#cf3624",
+          "trna": "#0276b0",
+          "rrna": "#856c4f",
+          "gc content": "#cf7b02",
+          "gc skew+": "#aa0066",
+          "gc skew-": "#330088"
+        },
+        "palette": [
+          "#cf3624",
+          "#0276b0",
+          "#856c4f",
+          "#cf7b02",
+          "#aa0066",
+          "#330088",
+          "#6d28b7",
+          "#0f766e"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#cf3624"
+    },
+    "dark": {
+      "settings": {
+        "backgroundColor": "#000000",
+        "borderColor": null
+      },
+      "backbone": {
+        "color": "#ffaca5",
+        "colorAlternate": "#141414"
+      },
+      "ruler": {
+        "color": "#ffffff"
+      },
+      "dividers": {
+        "color": "#141414"
+      },
+      "annotation": {
+        "color": "#ffffff"
+      },
+      "legend": {
+        "backgroundColor": "#050505",
+        "defaultFontColor": "#ffffff"
+      },
+      "captions": {
+        "backgroundColor": "#050505",
+        "fontColor": "#ffffff"
+      },
+      "legendItems": {
+        "colors": {
+          "cds": "#ff594b",
+          "trna": "#7dd3fc",
+          "rrna": "#f5e5c5",
+          "gc content": "#ff9900",
+          "gc skew+": "#aa0066",
+          "gc skew-": "#330088"
+        },
+        "palette": [
+          "#ff594b",
+          "#7dd3fc",
+          "#f5e5c5",
+          "#ff9900",
+          "#aa0066",
+          "#330088",
+          "#b49adf",
+          "#2dd4bf"
+        ],
+        "fontColor": null
+      },
+      "primaryColor": "#ff594b"
+    }
+  }
+}

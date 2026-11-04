@@ -89,7 +89,7 @@ describe('Theme legend assignment cleanup', () => {
     expect(loaded.theme.customized).toBe(false);
   });
 
-  test('loading an older shared CDS color preserves it until a theme is reapplied', () => {
+  test('loading an external shared CDS color preserves it until a theme is reapplied', () => {
     cgv.theme.apply('classic', {draw: false});
     cgv.legend.addItems([{name: 'CDS'}, {name: 'CDS-2'}]);
     const saved = savedMap(cgv);
@@ -260,13 +260,13 @@ describe('Theme legend assignment cleanup', () => {
     cgv.theme.setMode('dark', {draw: false});
     cgv.legend.addItems({name: 'Beta'});
     const sources = assignments(cgv);
-    expect(sources.alpha.authoredMode).toBe('light');
-    expect(sources.beta.authoredMode).toBe('dark');
+    expect(Number.isInteger(sources.alpha)).toBe(true);
+    expect(Number.isInteger(sources.beta)).toBe(true);
     const saved = savedMap(cgv);
     saved.cgview.theme.legendAssignments = {
       ' ALPHA ': sources.alpha,
       beta: sources.beta,
-      'Retired_category-2': {color: '#abcdef', authoredMode: 'light'},
+      'Retired_category-2': ['#abcdef', 'light'],
     };
 
     const loaded = new Viewer('#loaded-map');
@@ -294,7 +294,7 @@ describe('Theme legend assignment cleanup', () => {
     loaded.io.loadJSON(saved);
     expect(assignments(loaded)).toEqual(sources);
     expect(loaded.theme.customized).toBe(false);
-    expect(loaded.theme.overrides.legendItems).toEqual({});
+    expect(loaded.theme.overrides.legendItems).toBeUndefined();
     expect(savedMap(loaded).cgview.legend.items).toEqual(saved.cgview.legend.items);
   });
 

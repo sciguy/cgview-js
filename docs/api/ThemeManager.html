@@ -137,8 +137,9 @@ Opacity-only map edits do not customize the theme. Legend text can inherit
 its default RGB while retaining individual <code>fontColorOpacity</code>.
 Built-in <code>colorModes</code> store exact light/dark primary, backbone, named legend
 colors, and seed palettes. Automatic seed assignments follow paired palette
-positions across appearances. Copied presets can opt individual colors or
-replacement palettes back into adaptation by changing their concrete values.
+positions across appearances. Custom definitions resolve missing partners
+once before application. Copied presets can change concrete values to derive
+new pairs; subsequent seed choices use the normalized palette positions.
 Generated legend colors and custom foreground colors retain their
 original color and authored appearance. Their derived shades use the final
 backgrounds, including custom backgrounds, and refresh when those change.
@@ -152,12 +153,19 @@ Detaching a theme preserves the current appearance and clears theme state.
 Viewer color inversion detaches the active theme before changing colors.</p>
 <h3>JSON Persistence</h3>
 <p>Active theme state is saved in the map's top-level <code>theme</code> section.
-<code>definition</code> embeds the original theme, <code>appliedMode</code> records the selected
-default (theme default), light, or dark mode, and <code>overrides</code> stores internal
-bookkeeping for map-specific changes. Each edited color has one source
-color and authored mode; editing in either mode replaces that source.
-<code>legendAssignments</code> preserves automatic category colors independently of
-custom colors. Caption overrides use positions in the saved captions array.
+Compact schema 1 stores shared <code>colors</code>, sparse <code>componentDefaults</code>, paired
+<code>palette.light</code>/<code>palette.dark</code> seeds, and named <code>legendColors</code>. Defaults use
+[lightColor, darkColor] pairs or palette indices for named colors and primary.
+<code>mode</code> preserves the selected default/light/dark mode; <code>defaultMode</code> records
+the theme's native light/dark appearance. Identity is optional and independent
+of the preset registry. Expanded definitions and descriptions are not saved.
+Map <code>overrides</code> use [sourceColor, authoredMode] tuples. Single-color ruler,
+annotation, and divider entries are direct tuples. <code>legendItems</code> contains
+only swatch sources; <code>legendItemFonts</code> holds explicit item text sources.
+Inheriting items do not duplicate the legend default-font source.
+<code>legendAssignments</code> preserves automatic palette indices or generated source
+tuples independently of custom colors. Caption overrides use final saved
+caption positions. Empty optional source sections are omitted.
 Rendered component colors remain in their normal JSON sections and are
 authoritative when loading. RGB differences from saved theme state are
 retained as custom colors; saved source alpha does not override map opacity.
@@ -204,7 +212,7 @@ positions using <code>legendItems.colorOrder</code>; built-ins do not include th
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1095">line 1095</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1061">line 1061</a>
         </div>
 
     </div>
@@ -637,6 +645,12 @@ cgv.theme.apply('ocean');</p></code></pre>
 </dt>
 <dd>
 
+    <div class="description">
+        <p>Named runtime sources: components retain property names; legendItems and
+legendItemFonts separately map full lowercase names to {color, authoredMode}.
+Empty sections are omitted. Use toJSON().overrides for compact apply inputs.</p>
+    </div>
+
 
 
 <dl class="details">
@@ -725,7 +739,7 @@ cgv.theme.apply('ocean');</p></code></pre>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1306">line 1306</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1286">line 1286</a>
         </div>
 
     </div>
@@ -747,7 +761,7 @@ adapted to the declared mode. Supplying a palette or named-color map starts
 a separate legend color policy without inheriting Classic's named colors.
 Partial presets are independent of the map's editing history.
 Optional <code>colorModes.light</code> and <code>colorModes.dark</code> define exact paired defaults
-for primaryColor, backbone.color, legendItems.colors, and legendItems.palette.
+for component colors, primaryColor, legendItems.colors, and legendItems.palette.
 Both appearances supply corresponding values, with seeds paired by position.
 Applying a theme replaces the base definition and clears
 current RGB overrides while preserving map opacity. Use <a href="ThemeManager.html#setMode"><code>setMode()</code></a> to change
@@ -968,9 +982,10 @@ theme's declared or inferred mode.</p></td>
 
 
 
-                <p>Authored color sources in the format
+                <p>[sourceColor, authoredMode] tuples in the format
 returned by toJSON(). Captions use destination indices and legend swatches
-use full, lowercase names. Replaces existing overrides.</p></td>
+and item fonts use separate full, lowercase name maps. Replaces existing
+overrides. Invalid sources leave colors, state, and dirty status unchanged.</p></td>
         </tr>
 
 
@@ -1004,7 +1019,8 @@ use full, lowercase names. Replaces existing overrides.</p></td>
 
 
 
-                <p>Automatic color sources keyed
+                <p>Palette indices or generated
+[sourceColor, authoredMode] tuples keyed
 by normalized legend name, as returned by toJSON(). Unmatched names are ignored.</p></td>
         </tr>
 
@@ -1116,7 +1132,7 @@ palette: ['#0a9396', '#ca6702']
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1445">line 1445</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1426">line 1426</a>
         </div>
 
     </div>
@@ -1187,7 +1203,7 @@ palette: ['#0a9396', '#ca6702']
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1347">line 1347</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1329">line 1329</a>
         </div>
 
     </div>
@@ -1299,7 +1315,7 @@ Calling this on an unthemed map has no effect.</p>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1219">line 1219</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1192">line 1192</a>
         </div>
 
     </div>
@@ -1313,7 +1329,9 @@ Calling this on an unthemed map has no effect.</p>
         <p>Compare the active base definition with a registered preset or theme object.
 Resolves omitted colors using the same defaults as apply() and ignores
 object key order. The selected appearance mode and map-specific overrides
-do not affect the comparison. Does not change the viewer or registry.</p>
+do not affect the comparison. Descriptions are display-only. Palette order,
+identity, native mode, and explicit colorOrder remain significant.
+Does not change the viewer or registry.</p>
     </div>
 
 
@@ -1461,7 +1479,7 @@ const selectModernPreset = cgv.theme.matches('modern');</p></code></pre>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1244">line 1244</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1222">line 1222</a>
         </div>
 
     </div>
@@ -1743,7 +1761,7 @@ cgv.theme.apply('ocean');</p></code></pre>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1367">line 1367</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1349">line 1349</a>
         </div>
 
     </div>
@@ -2026,7 +2044,7 @@ definition or clearing map-specific overrides.</p>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1417">line 1417</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1399">line 1399</a>
         </div>
 
     </div>
@@ -2132,7 +2150,7 @@ unthemed map.</td>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1405">line 1405</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1387">line 1387</a>
         </div>
 
     </div>

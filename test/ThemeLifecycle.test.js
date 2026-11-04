@@ -50,7 +50,7 @@ describe('Theme lifecycle', () => {
     const saved = savedMap(cgv);
     const loaded = new Viewer('#loaded-map');
     loaded.io.loadJSON(saved);
-    expect(loaded.theme.overrides).toEqual(saved.cgview.theme.overrides);
+    expect(loaded.theme.toJSON().overrides).toEqual(saved.cgview.theme.overrides);
     expect(recordFor(loaded, path)[key].rgbaString).toBe(recordFor(cgv, path)[key].rgbaString);
 
     loaded.theme.setMode('light', {draw: false});
@@ -105,8 +105,8 @@ describe('Theme lifecycle', () => {
 
     const saved = savedMap(cgv);
     expect(saved.cgview).not.toHaveProperty('centerLine');
-    expect(saved.cgview.theme.definition).not.toHaveProperty('centerLine');
-    expect(saved.cgview.theme.overrides).not.toHaveProperty('centerLine');
+    expect(saved.cgview.theme).not.toHaveProperty('centerLine');
+    expect((saved.cgview.theme.overrides || {})).not.toHaveProperty('centerLine');
     const loaded = new Viewer('#loaded-map');
     const centerLine = loaded.centerLine;
     const before = centerLine.toJSON();
@@ -120,8 +120,8 @@ describe('Theme lifecycle', () => {
     cgv.theme.apply('modern', {draw: false, mode: 'dark'});
     const saved = savedMap(cgv);
     saved.cgview.centerLine = {color: '#ff0000', visible: false, thickness: 9, dashes: []};
-    saved.cgview.theme.definition.centerLine = definition;
-    saved.cgview.theme.overrides.centerLine = {color: {color: '#ff0000', authoredMode: 'dark'}};
+    saved.cgview.theme.centerLine = definition;
+    saved.cgview.theme.overrides = {centerLine: {color: ['#ff0000', 'dark']}};
     const loaded = new Viewer('#loaded-map', {
       centerLine: {color: '#123456', visible: true, thickness: 3, dashes: [4, 2]},
     });
@@ -141,8 +141,8 @@ describe('Theme lifecycle', () => {
     expect(loaded.centerLine.toJSON()).toEqual(before);
     const resaved = savedMap(loaded);
     expect(resaved.cgview).not.toHaveProperty('centerLine');
-    expect(resaved.cgview.theme.definition).toEqual(Themes.modern);
-    expect(resaved.cgview.theme.overrides).not.toHaveProperty('centerLine');
+    expect(loaded.theme.matches(Themes.modern)).toBe(true);
+    expect(resaved.cgview.theme.overrides || {}).not.toHaveProperty('centerLine');
     expect(resaved.cgview.theme.schemaVersion).toBe(1);
   });
 
@@ -218,12 +218,12 @@ describe('Theme lifecycle', () => {
     loaded.io.loadJSON(savedMap(cgv));
     loaded.legend.addItems({name: 'Alpha'});
     expect(loaded.theme.currentMode).toBe('default');
-    expect(loaded.io.toJSON().cgview.theme.appliedMode).toBe('default');
+    expect(loaded.io.toJSON().cgview.theme.mode).toBe('default');
     expect(new Set(Object.values(swatches(loaded))).size).toBe(2);
     expect(loaded.theme.customized).toBe(false);
   });
 
-  test('older theme files without assignments retain concrete automatic colors', () => {
+  test('omitted assignments reconcile authoritative component colors', () => {
     cgv.legend.addItems({name: 'Beta'});
     cgv.legend.addItems({name: 'Alpha'});
     const before = swatches(cgv);
@@ -232,7 +232,7 @@ describe('Theme lifecycle', () => {
     delete saved.cgview.theme.legendAssignments;
     const loaded = new Viewer('#loaded-map');
     loaded.io.loadJSON(saved);
-    expect(loaded.theme.customized).toBe(false);
+    expect(swatches(loaded)).toEqual(Object.fromEntries(saved.cgview.legend.items.map(item => [item.name, item.swatchColor])));
     const dark = swatches(loaded);
     loaded.theme.setMode('light', {draw: false});
     loaded.theme.setMode('dark', {draw: false});
@@ -313,7 +313,7 @@ describe('Theme lifecycle', () => {
     cgv.theme.setMode('light', {draw: false});
     expect(item.swatchColor.rgbaString).toBe(rgba('#ff8800'));
     expect(cgv.theme.overrides.legendItems.cds).toBeUndefined();
-    expect(cgv.theme.overrides.legendItems.changed.fontColor.color).toBe(rgba('#112233'));
+    expect(cgv.theme.overrides.legendItemFonts.changed.color).toBe(rgba('#112233'));
     cgv.legend.removeItems(item);
     expect(cgv.theme.customized).toBe(false);
   });

@@ -260,7 +260,7 @@ describe('Viewer update batching', () => {
     const theme = method === 'apply' ? cgv.theme.apply('modern') : cgv.theme.setMode('dark');
     expect(theme).toBe(cgv.theme.current);
     expect(notifications).toHaveBeenCalledTimes(1);
-    expect(cgv.theme.overrides).toEqual({legendItems: {}});
+    expect(cgv.theme.overrides).toEqual({});
     expect(paint).toHaveBeenCalledTimes(1);
     expect(widths).toHaveBeenCalledTimes(2);
     expect(calculation).not.toHaveBeenCalled();

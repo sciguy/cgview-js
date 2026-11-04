@@ -46,39 +46,51 @@ describe('Theme load fallback', () => {
   test.each([
     ['unsupported schema', theme => { theme.schemaVersion = 2; }],
     ['missing schema', theme => { delete theme.schemaVersion; }],
-    ['missing definition', theme => { delete theme.definition; }],
-    ['array definition', theme => { theme.definition = []; }],
-    ['invalid ID', theme => { theme.definition.id = ''; }],
-    ['invalid native mode', theme => { theme.definition.mode = 'paper'; }],
-    ['invalid primary color', theme => { theme.definition.primaryColor = 'bad-color'; }],
-    ['invalid applied mode', theme => { theme.appliedMode = 'paper'; }],
-    ['null color section', theme => { theme.definition.ruler = null; }],
-    ['invalid component color', theme => { theme.definition.ruler.color = 'bad-color'; }],
-    ['invalid color object', theme => { theme.definition.ruler.color = {toString: 1}; }],
-    ['null named colors', theme => { theme.definition.legendItems.colors = null; }],
-    ['invalid named color', theme => { theme.definition.legendItems.colors.cds = 'bad-color'; }],
-    ['invalid palette', theme => { theme.definition.legendItems.palette = 'red'; }],
-    ['invalid palette color', theme => { theme.definition.legendItems.palette = ['bad-color']; }],
-    ['missing color mode', theme => { theme.definition.colorModes = {light: {}}; }],
-    ['invalid color mode name', theme => { theme.definition.colorModes = {light: {}, dark: {}, paper: {}}; }],
-    ['invalid paired palette', theme => {
-      theme.definition.colorModes = {light: {}, dark: {legendItems: {palette: ['bad-color']}}};
+    ['missing roles', theme => { delete theme.colors; }],
+    ['experimental shape', theme => {
+      for (const key of Object.keys(theme)) delete theme[key];
+      Object.assign(theme, {schemaVersion: 1, appliedMode: 'light', definition: {id: 'classic'}});
     }],
-    ['nested color modes', theme => {
-      theme.definition.colorModes = {light: {}, dark: {colorModes: {}}};
-    }],
-    ['invalid color order', theme => { theme.definition.legendItems.colorOrder = [42]; }],
+    ['invalid ID', theme => { theme.id = ''; }],
+    ['invalid native mode', theme => { theme.defaultMode = 'default'; }],
+    ['invalid primary', theme => { theme.primary = '0'; }],
+    ['invalid selected mode', theme => { theme.mode = 'paper'; }],
+    ['null defaults', theme => { theme.componentDefaults = null; }],
+    ['invalid component color', theme => { theme.componentDefaults = {ruler: ['bad-color', '#fff']}; }],
+    ['invalid color object', theme => { theme.colors.foreground = [{toString: 1}, '#fff']; }],
+    ['missing role', theme => { delete theme.colors.panel; }],
+    ['short pair', theme => { theme.colors.panel = ['#fff']; }],
+    ['long pair', theme => { theme.colors.panel = ['#fff', '#111', '#222']; }],
+    ['source in pair position', theme => { theme.colors.panel = ['#fff', 'light']; }],
+    ['null required role', theme => { theme.colors.panel = [null, '#111']; }],
+    ['null named colors', theme => { theme.legendColors = null; }],
+    ['invalid named color', theme => { theme.legendColors.cds = ['bad-color', '#fff']; }],
+    ['invalid palette', theme => { theme.palette = ['red']; }],
+    ['invalid palette color', theme => { theme.palette.light = ['bad-color']; }],
+    ['missing appearance', theme => { delete theme.palette.dark; }],
+    ['unequal palettes', theme => { theme.palette.dark.pop(); }],
+    ['negative index', theme => { theme.legendColors.cds = -1; }],
+    ['fractional index', theme => { theme.legendColors.cds = 0.5; }],
+    ['numeric string index', theme => { theme.legendColors.cds = '0'; }],
+    ['boolean index', theme => { theme.legendColors.cds = false; }],
+    ['out of range index', theme => { theme.primary = theme.palette.light.length; }],
+    ['invalid color order', theme => { theme.colorOrder = [42]; }],
     ['invalid override section', theme => { theme.overrides.settings = []; }],
-    ['invalid override source', theme => {
-      theme.overrides.ruler = {color: {color: '#123456', authoredMode: 'paper'}};
-    }],
-    ['invalid override color object', theme => {
-      theme.overrides.ruler = {color: {color: {toString: 1}, authoredMode: 'light'}};
-    }],
+    ['invalid authored mode', theme => { theme.overrides.ruler = ['#123456', 'default']; }],
+    ['pair in source position', theme => { theme.overrides.ruler = ['#123456', '#abcdef']; }],
+    ['short source', theme => { theme.overrides.ruler = ['#123456']; }],
+    ['long source', theme => { theme.overrides.ruler = ['#123456', 'light', 0]; }],
+    ['source object', theme => { theme.overrides.ruler = {color: '#fff', authoredMode: 'light'}; }],
+    ['invalid override color object', theme => { theme.overrides.ruler = [{toString: 1}, 'light']; }],
+    ['null swatch', theme => { theme.overrides.legendItems = {cds: [null, 'light']}; }],
+    ['nested swatch', theme => { theme.overrides.legendItems = {cds: {swatchColor: ['#fff', 'light']}}; }],
+    ['invalid stale font', theme => { theme.overrides.legendItemFonts = {retired: ['bad', 'dark']}; }],
+    ['invalid caption index', theme => { theme.overrides.captions = {'01': {fontColor: ['#fff', 'light']}}; }],
+    ['invalid stale caption', theme => { theme.overrides.captions = {99: {fontColor: ['bad', 'dark']}}; }],
     ['invalid assignments', theme => { theme.legendAssignments = []; }],
-    ['invalid assignment source', theme => {
-      theme.legendAssignments.invalid = {color: 'bad-color', authoredMode: 'light'};
-    }],
+    ['invalid assignment source', theme => { theme.legendAssignments.invalid = ['bad-color', 'light']; }],
+    ['null assignment', theme => { theme.legendAssignments.invalid = [null, 'light']; }],
+    ['invalid assignment index', theme => { theme.legendAssignments.invalid = theme.palette.dark.length; }],
   ])('opens an unthemed map with saved colors for %s', (name, corrupt) => {
     corrupt(saved.cgview.theme);
     expect(() => cgv.io.loadJSON(saved)).not.toThrow();
@@ -90,7 +102,7 @@ describe('Theme load fallback', () => {
     expect(cgv.theme.currentId).toBeUndefined();
     expect(cgv.theme.currentMode).toBeUndefined();
     expect(cgv.theme.customized).toBe(false);
-    expect(cgv.theme.overrides).toEqual({legendItems: {}});
+    expect(cgv.theme.overrides).toEqual({});
     expect(cgv.theme.ids).not.toContain('saved-theme');
     expect(savedMap(cgv).cgview).not.toHaveProperty('theme');
     expect(themeUpdate).toHaveBeenCalledTimes(1);
@@ -115,7 +127,7 @@ describe('Theme load fallback', () => {
 
   test('supports editing, saving, applying a theme, and loading again after fallback', () => {
     const broken = JSON.parse(JSON.stringify(saved));
-    broken.cgview.theme.legendAssignments.invalid = {color: 'bad-color', authoredMode: 'light'};
+    broken.cgview.theme.legendAssignments.invalid = ['bad-color', 'light'];
     cgv.io.loadJSON(broken);
     const recovered = savedMap(cgv);
     cgv.io.loadJSON(recovered);

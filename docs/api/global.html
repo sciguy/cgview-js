@@ -821,10 +821,8 @@ images avoids canvas text snapping to new pixel rows as the map zooms.</p>
 <dd>
 
     <div class="description">
-        <p>Normalize a legend name for theme matching. Matching ignores case,
-surrounding and repeated whitespace, underscores, and hyphens used as
-separators. Numeric suffixes remain significant, keeping &quot;CDS&quot; and &quot;CDS-2&quot;
-distinct. A trailing plus or minus sign is retained for GC skew.</p>
+        <p>Normalize category names, preserving numbered suffixes and GC skew signs.
+Does not mutate the input.</p>
     </div>
 
 
@@ -1909,7 +1907,7 @@ transform. This lets horizontal letters sit inside directional circular cells.</
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line222">line 222</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line212">line 212</a>
         </div>
 
     </div>

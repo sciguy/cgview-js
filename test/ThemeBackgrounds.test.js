@@ -27,11 +27,11 @@ describe('Theme colors with custom backgrounds', () => {
     jest.spyOn(console, 'log').mockImplementation(() => {});
     document.body.innerHTML = '<div id="map"></div><div id="loaded"></div>';
     cgv = new Viewer('#map', {
-      sequence: {length: 2400}, legend: {items: [{name: 'Automatic'}]},
+      sequence: {length: 2400}, legend: {items: [{name: 'Automatic'}, {name: 'Seed'}]},
     });
     cgv.theme.apply({id: 'paper', mode: 'light', legendItems: {
       colors: {}, colorOrder: [], palette: ['#222222'],
-    }}, {draw: false, mode: 'light'});
+    }}, {draw: false, mode: 'light', legendAssignments: {automatic: ['#222222', 'light'], seed: 0}});
     loaded = new Viewer('#loaded');
   });
 
@@ -60,8 +60,8 @@ describe('Theme colors with custom backgrounds', () => {
       const dark = swatch(cgv);
       cgv.io.loadJSON(saved);
       expect(swatch(cgv)).toBe(dark);
-      expect(cgv.theme.overrides).toEqual(saved.cgview.theme.overrides);
-      expect(cgv.theme.overrides.legendItems).toEqual({});
+      expect(cgv.theme.toJSON().overrides).toEqual(saved.cgview.theme.overrides);
+      expect(cgv.theme.overrides.legendItems).toBeUndefined();
       expect(sources(cgv)).toEqual(assignments);
       expect(itemFor(cgv).swatchColor.opacity).toBe(0.4);
     }
@@ -82,12 +82,12 @@ describe('Theme colors with custom backgrounds', () => {
     expect(contrast(swatch(cgv), cgv.settings.backgroundColor.rgbaString)).toBeGreaterThanOrEqual(3);
     expect(contrast(swatch(cgv), cgv.legend.backgroundColor.rgbaString)).toBeGreaterThanOrEqual(3);
     expect(sources(cgv)).toEqual(assignments);
-    expect(cgv.theme.overrides.legendItems).toEqual({});
+    expect(cgv.theme.overrides.legendItems).toBeUndefined();
     expect(updates).toHaveBeenCalledTimes(target === 'both' ? 2 : 1);
     const saved = savedMap(cgv);
     loaded.io.loadJSON(saved);
     expect(swatch(loaded)).toBe(swatch(cgv));
-    expect(loaded.theme.overrides).toEqual(saved.cgview.theme.overrides);
+    expect(loaded.theme.toJSON().overrides).toEqual(saved.cgview.theme.overrides);
   });
 
   test('background edits leave automatic colors exact in their authored appearance', () => {
@@ -96,13 +96,13 @@ describe('Theme colors with custom backgrounds', () => {
     setBackgrounds(cgv);
     expect(swatch(cgv)).toBe(light);
     expect(sources(cgv)).toEqual(assignments);
-    expect(cgv.theme.overrides.legendItems).toEqual({});
+    expect(cgv.theme.overrides.legendItems).toBeUndefined();
   });
 
   test('dark-authored automatic colors refresh in light mode and retain their original dark source', () => {
     cgv.theme.apply({mode: 'dark', legendItems: {
       colors: {}, colorOrder: [], palette: ['#dddddd'],
-    }}, {draw: false, mode: 'dark'});
+    }}, {draw: false, mode: 'dark', legendAssignments: {automatic: ['#dddddd', 'dark'], seed: 0}});
     const dark = swatch(cgv);
     const assignments = sources(cgv);
     cgv.theme.setMode('light', {draw: false});
@@ -112,7 +112,7 @@ describe('Theme colors with custom backgrounds', () => {
     expect(swatch(cgv)).not.toBe(before);
     expect(contrast(swatch(cgv), '#aaaaaa')).toBeGreaterThanOrEqual(3);
     loaded.io.loadJSON(savedMap(cgv));
-    expect(loaded.theme.overrides.legendItems).toEqual({});
+    expect(loaded.theme.overrides.legendItems).toBeUndefined();
     expect(sources(loaded)).toEqual(assignments);
     loaded.theme.setMode('dark', {draw: false});
     expect(swatch(loaded)).toBe(dark);
@@ -161,7 +161,7 @@ describe('Theme colors with custom backgrounds', () => {
     }
     const saved = savedMap(cgv);
     loaded.io.loadJSON(saved);
-    expect(loaded.theme.overrides).toEqual(saved.cgview.theme.overrides);
+    expect(loaded.theme.toJSON().overrides).toEqual(saved.cgview.theme.overrides);
     loaded.theme.setMode('light', {draw: false});
     expect(loaded.ruler.color.rgbaString).toBe('rgba(34,34,34,0.3)');
     expect(loaded.captions()[0].fontColor.rgbaString).toBe('rgba(34,34,34,0.4)');
@@ -184,7 +184,7 @@ describe('Theme colors with custom backgrounds', () => {
     expect(saved.cgview.theme.legendAssignments).toEqual(assignments);
     loaded.io.loadJSON(saved);
     expect(swatch(loaded)).toBe(swatch(cgv));
-    expect(loaded.theme.overrides.legendItems).toEqual({});
+    expect(loaded.theme.overrides.legendItems).toBeUndefined();
     loaded.theme.setMode('light', {draw: false});
     expect(swatch(loaded)).toBe('rgba(34,34,34,1)');
   });
@@ -200,7 +200,7 @@ describe('Theme colors with custom backgrounds', () => {
     expect(caption.fontColor.rgbaString).toBe('rgba(4,5,6,0.5)');
     const saved = savedMap(cgv);
     loaded.io.loadJSON(saved);
-    expect(loaded.theme.overrides).toEqual(saved.cgview.theme.overrides);
+    expect(loaded.theme.toJSON().overrides).toEqual(saved.cgview.theme.overrides);
     expect(swatch(loaded)).toBe(swatch(cgv));
   });
 
@@ -217,7 +217,7 @@ describe('Theme colors with custom backgrounds', () => {
     expect(sources(cgv).automatic).toEqual(automatic);
     const saved = savedMap(cgv);
     loaded.io.loadJSON(saved);
-    expect(loaded.theme.overrides.legendItems).toEqual({});
+    expect(loaded.theme.overrides.legendItems).toBeUndefined();
     expect(sources(loaded)).toEqual(saved.cgview.theme.legendAssignments);
     loaded.theme.setMode('light', {draw: false});
     expect(swatch(loaded)).toBe('rgba(34,34,34,1)');
@@ -254,7 +254,7 @@ describe('Theme colors with custom backgrounds', () => {
     itemFor(cgv).swatchColor.opacity = 0.4;
     const saved = savedMap(cgv);
     expect(itemFor(cgv).swatchColor.rgbString).toBe(new Color(before).rgbString);
-    expect(saved.cgview.theme.overrides).toEqual(overrides);
+    expect(cgv.theme.overrides).toEqual(overrides);
     loaded.io.loadJSON(saved);
     expect(swatch(loaded)).toBe(swatch(cgv));
     expect(itemFor(loaded).swatchColor.opacity).toBe(0.4);

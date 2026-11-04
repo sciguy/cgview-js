@@ -40,7 +40,7 @@ describe('Map themes and registered presets', () => {
     cgv.io.loadJSON(saved);
 
     expect(cgv.theme.currentId).toBe('ocean');
-    expect(cgv.theme.definition).toEqual(saved.cgview.theme.definition);
+    expect(cgv.theme.toJSON()).toEqual(saved.cgview.theme);
     expect(cgv.theme.themes).toEqual(registry);
     expect(cgv.theme.ids).not.toContain('ocean');
     expect(cgv.theme.matches('ocean')).toBe(false);
@@ -67,7 +67,8 @@ describe('Map themes and registered presets', () => {
     expect(cgv.theme.currentMode).toBe('light');
     expect(cgv.theme.customized).toBe(false);
     expect(cgv.theme.ids).not.toContain('ocean');
-    expect(savedMap(cgv).cgview.theme.definition).toEqual(second.cgview.theme.definition);
+    expect(savedMap(cgv).cgview.theme.colors).toEqual(second.cgview.theme.colors);
+    expect(savedMap(cgv).cgview.theme.componentDefaults).toEqual(second.cgview.theme.componentDefaults);
   });
 
   test.each(['modern', 'ocean'])('keeps the registered %s preset separate from a conflicting map theme', id => {
@@ -89,7 +90,8 @@ describe('Map themes and registered presets', () => {
     expect(cgv.theme.matches(id)).toBe(true);
     expect(cgv.theme.definition.name).toBe(registered.name);
     expect(cgv.ruler.color.rgbaString).toBe(rgba(registered.ruler.color));
-    expect(savedMap(cgv).cgview.theme.definition).toEqual(cgv.theme.definition);
+    expect(savedMap(cgv).cgview.theme).not.toHaveProperty('definition');
+    expect(cgv.theme.matches(registered)).toBe(true);
   });
 
   test('can explicitly register a map theme for reuse after loading another map', () => {

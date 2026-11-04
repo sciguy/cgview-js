@@ -86,7 +86,7 @@ describe('Automatic border colors', () => {
     expect(cgv.settings.borderColor).toBeUndefined();
     cgv.theme.setMode('dark', {draw: false});
     const json = savedMap(cgv);
-    expect(json.cgview.theme.definition.settings.borderColor).toBeNull();
+    expect(json.cgview.theme.componentDefaults?.settings).toBeUndefined();
     const loaded = new Viewer('#loaded-map');
     const warning = jest.fn();
     loaded.on('theme-load-warning.border-color', warning);
@@ -108,7 +108,7 @@ describe('Automatic border colors', () => {
     cgv.theme.setMode('dark', {draw: false});
     expect(cgv.settings.borderColor).toBeUndefined();
     const json = savedMap(cgv);
-    expect(json.cgview.theme.overrides.settings.borderColor.color).toBeNull();
+    expect(json.cgview.theme.overrides.settings.borderColor[0]).toBeNull();
     const loaded = new Viewer('#loaded-map');
     const warning = jest.fn();
     loaded.on('theme-load-warning.border-color', warning);

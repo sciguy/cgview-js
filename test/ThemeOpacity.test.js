@@ -114,7 +114,7 @@ describe('Theme RGB and map opacity', () => {
     saved.cgview.backbone.color = withOpacity(saved.cgview.backbone.color, 0);
     const loaded = new Viewer('#loaded-map');
     loaded.io.loadJSON(saved);
-    expect(loaded.theme.overrides.backbone.color).toEqual(source);
+    expect(loaded.theme.toJSON().overrides.backbone.color).toEqual(source);
     loaded.theme.setMode('light', {draw: false});
     expect(loaded.backbone.color.rgbaString).toBe('rgba(34,34,34,0)');
   });
@@ -142,7 +142,7 @@ describe('Theme RGB and map opacity', () => {
     expect(item.usingDefaultFontColor).toBe(true);
     cgv.legend.update({defaultFontColor: '#445566'});
     expect(item.fontColor.rgbaString).toBe('rgba(68,85,102,0.3)');
-    expect(cgv.theme.overrides.legendItems).toEqual({});
+    expect(cgv.theme.overrides.legendItems).toBeUndefined();
     const saved = savedMap(cgv);
     expect(saved.cgview.legend.items[0].fontColorOpacity).toBe(0.3);
     expect(saved.cgview.legend.items[0]).not.toHaveProperty('fontColor');
@@ -154,7 +154,7 @@ describe('Theme RGB and map opacity', () => {
     loaded.legend.update({defaultFontColor: '#667788'});
     expect(loadedItem.fontColor.rgbaString).toBe('rgba(102,119,136,0.2)');
     loadedItem.fontColor.setColor('#aabbcc');
-    expect(loaded.theme.overrides.legendItems.cds.fontColor.color).toBe('rgba(170,187,204,0.2)');
+    expect(loaded.theme.overrides.legendItemFonts.cds.color).toBe('rgba(170,187,204,0.2)');
     loaded.theme.setMode('dark', {draw: false});
     loaded.theme.setMode('light', {draw: false});
     expect(loadedItem.fontColor.rgbaString).toBe('rgba(170,187,204,0.2)');

@@ -207,7 +207,9 @@ class LegendItem extends CGObject {
   }
 
   /**
-   * @member {Color} - Get or set the fontColor. When setting the color, a string representing the color or a {@link Color} object can be used. For details see {@link Color}.
+   * @member {Color} - Get or set the fontColor using a color string or {@link Color}.
+   * Setting undefined restores the legend's default RGB while retaining the item's
+   * current opacity. Set fontColorOpacity to undefined to inherit opacity as well.
    */
   get fontColor() {
     if (this._inheritedFontColor) {
@@ -229,9 +231,16 @@ class LegendItem extends CGObject {
   }
 
   set fontColor(color) {
+    // Reset RGB inheritance independently of the item's existing text opacity.
+    const opacity = color === undefined && this._initializationComplete ? this.fontColor.opacity : undefined;
     this._inheritedFontColor = undefined;
     if (color === undefined) {
       this._fontColor = undefined;
+      if (opacity !== undefined && opacity !== this.legend.defaultFontColor.opacity) {
+        this._inheritedFontColor = this.legend.defaultFontColor.copy();
+        this._inheritedFontColor.opacity = opacity;
+        this._inheritedFontRGB = this.legend.defaultFontColor.rgbString;
+      }
     } else if (color.toString() === 'Color') {
       this._fontColor = color;
     } else {

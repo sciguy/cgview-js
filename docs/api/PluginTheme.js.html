@@ -120,12 +120,14 @@
 
 import {color as d3Color, hcl as d3Hcl, lab as d3Lab} from 'd3';
 import themePalettes from './ThemePalettes.js';
+import {
+  ThemeDataError, normalizeLegendName, normalizeThemeDefinition, encodeThemeDefinition,
+  decodeTheme, decodeThemeOverrides, encodeThemeOverrides, decodeLegendAssignments, encodeLegendAssignments,
+} from './ThemeSchema.js';
+
+export {normalizeLegendName} from './ThemeSchema.js';
 
 const pluginID = 'pluginTheme';
-const themeSchemaVersion = 1;
-
-// Only explicit data-validation failures are recoverable during map loading.
-class ThemeDataError extends Error {}
 
 const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
 const colorValue = (color) => color?.toString() === 'Color' ? color.rgbaString : color;
@@ -266,18 +268,6 @@ const labDistance = (first, second) => Math.hypot(
   first.b - second.b,
 );
 
-const uniqueColors = (colors) => {
-  const keys = new Set();
-  return colors.filter((color) => {
-    const key = colorKey(color);
-    if (keys.has(key)) {
-      return false;
-    }
-    keys.add(key);
-    return true;
-  });
-};
-
 const generatedLegendCandidates = (palette, backgrounds) => {
   const firstSeed = palette.map((color) => parsedColor(color)).find(Boolean);
   const firstHue = firstSeed ? d3Hcl(firstSeed).h : 0;
@@ -320,7 +310,7 @@ const generatedLegendCandidates = (palette, backgrounds) => {
  */
 const expandLegendPalette = (palette, count, backgrounds = []) => {
   const targetCount = Math.max(0, Math.floor(count));
-  const selected = uniqueColors(palette);
+  const selected = [...palette];
   if (selected.length >= targetCount) {
     return selected.slice(0, targetCount);
   }
@@ -374,45 +364,14 @@ const expandLegendPalette = (palette, count, backgrounds = []) => {
   return selected;
 };
 
-/**
- * Normalize a legend name for theme matching. Matching ignores case,
- * surrounding and repeated whitespace, underscores, and hyphens used as
- * separators. Numeric suffixes remain significant, keeping "CDS" and "CDS-2"
- * distinct. A trailing plus or minus sign is retained for GC skew.
- *
- * @param {*} name - Legend name to normalize.
- * @returns {String} Normalized legend name.
- * @example
- * normalizeLegendName(' Repeat_region-2 '); // 'repeat region 2'
- */
-export const normalizeLegendName = (name) => {
-  let normalized = `${name ?? ''}`.trim().toLowerCase();
-
-  const direction = normalized.match(/[+-]$/)?.[0] || '';
-  if (direction) {
-    normalized = normalized.slice(0, -1);
-  }
-
-  normalized = normalized
-    .replace(/[_-]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-  return `${normalized}${direction}`;
-};
-
 // Override identity follows CGArray legend lookup: full names are preserved,
 // but comparisons are case-insensitive. Unlike semantic theme matching, this
 // deliberately preserves whitespace and separators.
 const legendItemNameKey = (name) => `${name ?? ''}`.toLowerCase();
 
-const normalizedLegendColors = (overrides = {}) => {
-  const colors = {};
-  Object.entries(overrides).forEach(([name, color]) => {
-    colors[normalizeLegendName(name)] = color;
-  });
-  return colors;
-};
+const normalizedLegendColors = (overrides = {}) => Object.fromEntries(
+  Object.entries(overrides).map(([name, color]) => [normalizeLegendName(name), color]),
+);
 
 // Blend original primary RGB halfway toward black (light) or white (dark).
 // Always start from the source color, never a previously rendered shade.
@@ -979,10 +938,8 @@ export const themeForMode = (theme, mode = 'default') => {
       Object.entries(theme.legendItems.colors || {})
         .map(([name, color]) => [name, semanticColor(color)]),
     ),
-    palette: uniqueColors(
-      (Array.isArray(theme.legendItems.palette) ? theme.legendItems.palette : [])
-        .map((color) => categoricalColor(color)),
-    ),
+    palette: (Array.isArray(theme.legendItems.palette) ? theme.legendItems.palette : [])
+      .map((color) => categoricalColor(color)),
   };
 
   if (legendItems &amp;&amp; hasOwn(legendItems, 'fontColor') &amp;&amp; legendItems.fontColor !== null) {
@@ -1004,7 +961,7 @@ export const themeForMode = (theme, mode = 'default') => {
     },
     ruler: {...(theme.ruler || {}), color: modeColors.foreground},
     dividers,
-    annotation: {...(theme.annotation || {}), color: modeColors.foreground},
+    annotation: {...(theme.annotation || {}), color: theme.annotation?.color === null ? null : modeColors.foreground},
     legend: {
       ...(theme.legend || {}),
       backgroundColor: modeColors.panel,
@@ -1050,14 +1007,15 @@ const sameColor = (first, second) => (
 );
 
 // JSON theme objects are unordered; palette and colorOrder arrays are ordered.
-const sameThemeValue = (first, second) => {
+const sameThemeValue = (first, second, compareColors = false) => {
   if (first === second) return true;
+  if (compareColors &amp;&amp; typeof first === 'string' &amp;&amp; typeof second === 'string') return sameColor(first, second);
   if (!first || !second || typeof first !== 'object' || typeof second !== 'object'
     || Array.isArray(first) !== Array.isArray(second)) return false;
   if (Array.isArray(first) &amp;&amp; first.length !== second.length) return false;
   const keys = Object.keys(first);
   return keys.length === Object.keys(second).length
-    &amp;&amp; keys.every(key => hasOwn(second, key) &amp;&amp; sameThemeValue(first[key], second[key]));
+    &amp;&amp; keys.every(key => hasOwn(second, key) &amp;&amp; sameThemeValue(first[key], second[key], compareColors));
 };
 
 /**
@@ -1098,8 +1056,9 @@ const sameThemeValue = (first, second) => {
  * its default RGB while retaining individual `fontColorOpacity`.
  * Built-in `colorModes` store exact light/dark primary, backbone, named legend
  * colors, and seed palettes. Automatic seed assignments follow paired palette
- * positions across appearances. Copied presets can opt individual colors or
- * replacement palettes back into adaptation by changing their concrete values.
+ * positions across appearances. Custom definitions resolve missing partners
+ * once before application. Copied presets can change concrete values to derive
+ * new pairs; subsequent seed choices use the normalized palette positions.
  * Generated legend colors and custom foreground colors retain their
  * original color and authored appearance. Their derived shades use the final
  * backgrounds, including custom backgrounds, and refresh when those change.
@@ -1114,12 +1073,19 @@ const sameThemeValue = (first, second) => {
  *
  * ### JSON Persistence
  * Active theme state is saved in the map's top-level `theme` section.
- * `definition` embeds the original theme, `appliedMode` records the selected
- * default (theme default), light, or dark mode, and `overrides` stores internal
- * bookkeeping for map-specific changes. Each edited color has one source
- * color and authored mode; editing in either mode replaces that source.
- * `legendAssignments` preserves automatic category colors independently of
- * custom colors. Caption overrides use positions in the saved captions array.
+ * Compact schema 1 stores shared `colors`, sparse `componentDefaults`, paired
+ * `palette.light`/`palette.dark` seeds, and named `legendColors`. Defaults use
+ * [lightColor, darkColor] pairs or palette indices for named colors and primary.
+ * `mode` preserves the selected default/light/dark mode; `defaultMode` records
+ * the theme's native light/dark appearance. Identity is optional and independent
+ * of the preset registry. Expanded definitions and descriptions are not saved.
+ * Map `overrides` use [sourceColor, authoredMode] tuples. Single-color ruler,
+ * annotation, and divider entries are direct tuples. `legendItems` contains
+ * only swatch sources; `legendItemFonts` holds explicit item text sources.
+ * Inheriting items do not duplicate the legend default-font source.
+ * `legendAssignments` preserves automatic palette indices or generated source
+ * tuples independently of custom colors. Caption overrides use final saved
+ * caption positions. Empty optional source sections are omitted.
  * Rendered component colors remain in their normal JSON sections and are
  * authoritative when loading. RGB differences from saved theme state are
  * retained as custom colors; saved source alpha does not override map opacity.
@@ -1296,7 +1262,12 @@ export class ThemeManager {
     return Array.from(this._colorState.values()).some(({overrides}) => Object.keys(overrides).length);
   }
 
-  /** @returns {Object} Copy of the active map's persistent theme overrides. */
+  /**
+   * Named runtime sources: components retain property names; legendItems and
+   * legendItemFonts separately map full lowercase names to {color, authoredMode}.
+   * Empty sections are omitted. Use toJSON().overrides for compact apply inputs.
+   * @returns {Object} Copy of the active map's runtime color overrides.
+   */
   get overrides() {
     this._syncColorEdits();
     return this._serializeOverrides();
@@ -1306,7 +1277,9 @@ export class ThemeManager {
    * Compare the active base definition with a registered preset or theme object.
    * Resolves omitted colors using the same defaults as apply() and ignores
    * object key order. The selected appearance mode and map-specific overrides
-   * do not affect the comparison. Does not change the viewer or registry.
+   * do not affect the comparison. Descriptions are display-only. Palette order,
+   * identity, native mode, and explicit colorOrder remain significant.
+   * Does not change the viewer or registry.
    *
    * @param {String|Object} themeOrId - Registered ID or custom definition.
    * @returns {Boolean} Whether the base definitions match; false for an unknown
@@ -1320,8 +1293,13 @@ export class ThemeManager {
       || (typeof themeOrId === 'string' &amp;&amp; !hasOwn(this._themes, themeOrId))) {
       return false;
     }
-    const definition = this._materializeThemeDefinition(this._resolveTheme(themeOrId));
-    return sameThemeValue(copyThemeValue(this._currentDefinition), copyThemeValue(definition));
+    const definition = this._normalizedDefinition(this._resolveTheme(themeOrId));
+    const {id, name, defaultMode, colorOrder, ...colors} = encodeThemeDefinition(this._currentDefinition, sameColor);
+    const {id: otherId, name: otherName, defaultMode: otherMode, colorOrder: otherOrder, ...otherColors}
+      = encodeThemeDefinition(definition, sameColor);
+    return sameThemeValue({id, name, defaultMode, colorOrder},
+      {id: otherId, name: otherName, defaultMode: otherMode, colorOrder: otherOrder})
+      &amp;&amp; sameThemeValue(colors, otherColors, true);
   }
 
   /**
@@ -1370,7 +1348,7 @@ export class ThemeManager {
    * a separate legend color policy without inheriting Classic's named colors.
    * Partial presets are independent of the map's editing history.
    * Optional `colorModes.light` and `colorModes.dark` define exact paired defaults
-   * for primaryColor, backbone.color, legendItems.colors, and legendItems.palette.
+   * for component colors, primaryColor, legendItems.colors, and legendItems.palette.
    * Both appearances supply corresponding values, with seeds paired by position.
    * Applying a theme replaces the base definition and clears
    * current RGB overrides while preserving map opacity. Use {@link ThemeManager#setMode|setMode()} to change
@@ -1384,10 +1362,12 @@ export class ThemeManager {
    * @param {'default'|'light'|'dark'} [options.mode] - Appearance mode; defaults
    *   to the selected mode, or default when no theme is active. Default uses the
    *   theme's declared or inferred mode.
-   * @param {Object} [options.overrides] - Authored color sources in the format
+   * @param {Object} [options.overrides] - [sourceColor, authoredMode] tuples in the format
    *   returned by toJSON(). Captions use destination indices and legend swatches
-   *   use full, lowercase names. Replaces existing overrides.
-   * @param {Object} [options.legendAssignments] - Automatic color sources keyed
+   *   and item fonts use separate full, lowercase name maps. Replaces existing
+   *   overrides. Invalid sources leave colors, state, and dirty status unchanged.
+   * @param {Object} [options.legendAssignments] - Palette indices or generated
+   *   [sourceColor, authoredMode] tuples keyed
    *   by normalized legend name, as returned by toJSON(). Unmatched names are ignored.
    * @returns {Object} Applied theme definition.
    * @example
@@ -1404,12 +1384,14 @@ export class ThemeManager {
    */
   apply(themeOrId, {draw = true, mode = this._currentMode || 'default', overrides, legendAssignments = {}} = {}) {
     const requestedTheme = this._resolveTheme(themeOrId);
-    this._validateThemeDefinition(requestedTheme);
-    const definition = this._materializeThemeDefinition(requestedTheme);
+    const definition = this._normalizedDefinition(requestedTheme);
     const theme = themeForMode(definition, mode);
     // Validate every supplied source before replacing the active design.
-    const restoredOverrides = this._validatedOverrides(overrides);
-    const restoredAssignments = this._validatedLegendAssignments(legendAssignments);
+    const restoredOverrides = this._overrideRecords(decodeThemeOverrides(overrides), theme);
+    const restoredAssignments = decodeLegendAssignments(legendAssignments, {
+      light: definition.colorModes.light.legendItems.palette,
+      dark: definition.colorModes.dark.legendItems.palette,
+    });
 
     this._currentDefinition = definition;
     this._currentTheme = theme;
@@ -1518,15 +1500,14 @@ export class ThemeManager {
       return undefined;
     }
     this._syncColorEdits();
+    const overrides = encodeThemeOverrides(this._serializeOverrides());
     return {
-      schemaVersion: themeSchemaVersion,
-      appliedMode: this._currentMode,
-      definition: copyThemeValue(this._currentDefinition),
-      overrides: this._serializeOverrides(),
+      schemaVersion: 1,
+      mode: this._currentMode,
+      ...encodeThemeDefinition(this._currentDefinition, sameColor),
+      ...(Object.keys(overrides).length &amp;&amp; {overrides}),
       ...(this._legendAssignments.size &amp;&amp; {
-        legendAssignments: Object.fromEntries(Array.from(this._legendAssignments)
-          .sort(([first], [second]) => first.localeCompare(second))
-          .map(([name, source]) => [name, {...source}])),
+        legendAssignments: encodeLegendAssignments(this._legendAssignments),
       }),
     };
   }
@@ -1576,30 +1557,17 @@ export class ThemeManager {
   }
 
   _attachTheme(data) {
-    if (!data || typeof data !== 'object' || Array.isArray(data)) {
-      throw new ThemeDataError('Theme metadata must be an object.');
-    }
-    if (data.schemaVersion !== themeSchemaVersion) {
-      throw new ThemeDataError(
-        `Unknown theme schema version '${data.schemaVersion}'. Expected ${themeSchemaVersion}.`,
-      );
-    }
-    if (!data.definition || typeof data.definition !== 'object' || Array.isArray(data.definition)) {
-      throw new ThemeDataError('Theme metadata must include a definition object.');
-    }
-
-    const requestedDefinition = copyThemeValue(data.definition);
-    this._validateThemeDefinition(requestedDefinition);
-    const definition = this._materializeThemeDefinition(this._resolveTheme(requestedDefinition));
-    const mode = data.appliedMode ?? 'default';
+    const {definition, mode, overrides, assignments} = decodeTheme(data);
     const theme = themeForMode(definition, mode);
     this._currentDefinition = definition;
     this._currentTheme = theme;
     this._currentId = definition.id;
     this._currentMode = mode;
-    this._deserializeOverrides(data.overrides);
+    this._overrideRecords(overrides).forEach(({record, key, source}) => {
+      this._stateFor(record).overrides[key] = source;
+    });
     this._resetLegendColorState();
-    this._loadLegendAssignments(data.legendAssignments);
+    this._legendAssignments = assignments;
     this._pruneLegendAssignments();
     this._rememberLegendItemNames();
     this._reconcileColors();
@@ -1620,13 +1588,15 @@ export class ThemeManager {
       appearanceModes.forEach(mode => {
         const colors = modes[mode];
         if (!colors || typeof colors !== 'object' || Array.isArray(colors)
-          || Object.keys(colors).some(key => !['primaryColor', 'backbone', 'legendItems'].includes(key))
-          || Object.keys(colors.backbone || {}).some(key => key !== 'color')
-          || Object.keys(colors.legendItems || {}).some(key => !['colors', 'palette'].includes(key))) {
-          throw new ThemeDataError(`Theme colorModes.${mode} must define primary, backbone, or legend colors.`);
+          || Object.keys(colors).some(key => !['primaryColor', ...themeSectionNames].includes(key))) {
+          throw new ThemeDataError(`Theme colorModes.${mode} must define component colors.`);
         }
         this._validateThemeDefinition(colors);
       });
+      const palettes = appearanceModes.map(mode => modes[mode].legendItems?.palette);
+      if (palettes.every(Array.isArray) &amp;&amp; palettes[0].length !== palettes[1].length) {
+        throw new ThemeDataError('Theme light and dark palettes must have equal lengths.');
+      }
     }
     const validateColor = (value, path, nullable = false) => {
       if (!(nullable &amp;&amp; value === null) &amp;&amp; (typeof value !== 'string' || !parsedColor(value))) {
@@ -1722,7 +1692,13 @@ export class ThemeManager {
     const state = this._stateFor(record);
     const target = entry || this._colorEntries().find((candidate) => candidate.record === record);
     const base = this._baseRecordColor(target, key);
-    if (this._sameRecordColor(color, base, record, key)) {
+    // A manual automatic-category swatch keeps its own source, even if it
+    // equals that category's seed. Only an automatic assignment owns a partner.
+    const namedColors = this._currentTheme.legendItems.colors;
+    const name = normalizeLegendName(record.name);
+    const manualAutomaticSwatch = target.path[0] === 'legendItems' &amp;&amp; key === 'swatchColor'
+      &amp;&amp; (!hasOwn(namedColors, name) || namedColors[name] === null);
+    if (!manualAutomaticSwatch &amp;&amp; this._sameRecordColor(color, base, record, key)) {
       delete state.overrides[key];
       this._restoreFontInheritance(record, key, base);
     } else {
@@ -1732,6 +1708,9 @@ export class ThemeManager {
 
   _sameRecordColor(first, second, record, key) {
     if (key === 'fontColor' &amp;&amp; record.toString() === 'LegendItem') {
+      if (this._currentTheme.legendItems.fontColor !== null &amp;&amp; (first === null || second === null)) {
+        return first === second;
+      }
       const inherited = colorValue(record.legend.defaultFontColor);
       first = first ?? inherited;
       second = second ?? inherited;
@@ -1835,17 +1814,9 @@ export class ThemeManager {
 
   _resolveColorSource(source, record, key = 'swatchColor') {
     const mode = this._currentAppearanceMode();
+    if (source.type === 'palette') return this._currentTheme.legendItems.palette[source.index];
     if (source.color === null || source.authoredMode === mode) {
       return source.color;
-    }
-    // Automatic seed assignments follow their reviewed partner in the other
-    // appearance. Manual overrides and generated colors keep source adaptation.
-    if (!record &amp;&amp; this._hasPairedLegendPalette()) {
-      const palettes = this._currentDefinition.colorModes;
-      const index = palettes[source.authoredMode].legendItems.palette
-        .findIndex(color => sameColor(color, source.color));
-      const paired = palettes[mode].legendItems.palette[index];
-      if (paired !== undefined) return paired;
     }
     if (key === 'backgroundColor') {
       const background = record === this.viewer.settings
@@ -1885,6 +1856,8 @@ export class ThemeManager {
     if (path[0] === 'legendItems') {
       value = key === 'swatchColor'
         ? this._legendColor(record.name) : this._currentTheme.legendItems?.fontColor;
+      // A nullable named swatch (or an empty palette) leaves the map color alone.
+      if (key === 'swatchColor' &amp;&amp; value == null) return this._recordColor(record, key);
     } else if (path[0] === 'captions') {
       value = this._currentTheme.captions?.[key];
     } else if (path[0] === 'dividers') {
@@ -1910,7 +1883,16 @@ export class ThemeManager {
         const expected = source
           ? this._resolveColorSource(source, record, key) : this._baseRecordColor(entry, key);
         const actual = this._recordColor(record, key);
-        if (!this._sameRecordColor(actual, expected, record, key)) {
+        const inheritanceChanged = record.toString() === 'LegendItem' &amp;&amp; key === 'fontColor'
+          &amp;&amp; (actual === null) !== (expected === null);
+        if (inheritanceChanged) {
+          const state = this._stateFor(record);
+          if (actual === null &amp;&amp; this._baseRecordColor(entry, key) === null) {
+            delete state.overrides[key];
+          } else {
+            state.overrides[key] = {color: actual, authoredMode: this._currentAppearanceMode()};
+          }
+        } else if (!this._sameRecordColor(actual, expected, record, key)) {
           this._setColorOverride(record, key, actual, entry);
         } else if (!source) {
           this._restoreFontInheritance(record, key, expected);
@@ -1920,76 +1902,37 @@ export class ThemeManager {
   }
 
   _serializeOverrides() {
-    const serialized = {legendItems: Object.create(null)};
+    const serialized = {};
     this._colorEntries().forEach(({record, path}) => {
       const values = this._colorState.get(record)?.overrides || {};
-      if (!Object.keys(values).length) {
-        return;
-      }
-      const target = path.reduce((object, key) => {
-        if (!hasOwn(object, key)) {
-          object[key] = Object.create(null);
-        }
-        return object[key];
-      }, serialized);
-      Object.entries(values).forEach(([key, value]) => {
-        if (path[0] === 'legendItems' &amp;&amp; key === 'swatchColor') {
-          // Retain the original legend swatch schema for existing map files.
-          Object.assign(target, value);
-        } else {
-          target[key] = {...value};
-        }
+      Object.entries(values).forEach(([key, source]) => {
+        const targetPath = path[0] === 'legendItems'
+          ? [key === 'fontColor' ? 'legendItemFonts' : 'legendItems', path[1]]
+          : [...path, key];
+        const last = targetPath.pop();
+        const target = targetPath.reduce((object, part) => {
+          if (!hasOwn(object, part)) object[part] = Object.create(null);
+          return object[part];
+        }, serialized);
+        target[last] = {...source};
       });
     });
     return serialized;
   }
 
-  _validatedColorSource(source, {nullable = false} = {}) {
-    if (!source || typeof source !== 'object' || Array.isArray(source)
-      || (!(nullable &amp;&amp; source.color === null)
-        &amp;&amp; (typeof source.color !== 'string' || !parsedColor(source.color)))
-      || !appearanceModes.includes(source.authoredMode)) {
-      throw new ThemeDataError('Theme color sources require a valid color and light or dark authoredMode.');
-    }
-    return {color: colorValue(source.color), authoredMode: source.authoredMode};
-  }
-
-  _deserializeOverrides(overrides = {}) {
-    this._validatedOverrides(overrides).forEach(({record, key, source}) => {
-      this._stateFor(record).overrides[key] = source;
-    });
-  }
-
-  _validatedOverrides(overrides = {}) {
-    if (!overrides || typeof overrides !== 'object' || Array.isArray(overrides)) {
-      throw new ThemeDataError('Theme overrides must be an object.');
-    }
+  _overrideRecords(overrides, theme = this._currentTheme) {
     const restored = [];
     this._colorEntries().forEach(({record, path, keys}) => {
-      const values = path.reduce((object, key) => {
-        if (object === undefined) {
-          return undefined;
-        }
-        if (!object || typeof object !== 'object' || Array.isArray(object)) {
-          throw new ThemeDataError('Theme color overrides must be objects.');
-        }
-        return hasOwn(object, key) ? object[key] : undefined;
-      }, overrides);
-      if (values === undefined) {
-        return;
-      }
-      if (!values || typeof values !== 'object' || Array.isArray(values)) {
-        throw new ThemeDataError('Theme color overrides must be objects.');
-      }
-      keys.forEach((key) => {
-        const source = path[0] === 'legendItems' &amp;&amp; key === 'swatchColor'
-          ? (hasOwn(values, 'color') ? values : undefined) : values[key];
-        if (source !== undefined) {
-          const nullable = (record === this.viewer.annotation &amp;&amp; key === 'color')
-            || (path[0] === 'legendItems' &amp;&amp; key === 'fontColor')
-            || (path[0] === 'settings' &amp;&amp; key === 'borderColor');
-          restored.push({record, key, source: this._validatedColorSource(source, {nullable})});
-        }
+      keys.forEach(key => {
+        const sourcePath = path[0] === 'legendItems'
+          ? [key === 'fontColor' ? 'legendItemFonts' : 'legendItems', path[1]]
+          : [...path, key];
+        const source = sourcePath.reduce((object, part) => (
+          object &amp;&amp; hasOwn(object, part) ? object[part] : undefined
+        ), overrides);
+        const redundantInheritance = path[0] === 'legendItems' &amp;&amp; key === 'fontColor'
+          &amp;&amp; source?.color === null &amp;&amp; theme.legendItems.fontColor === null;
+        if (source !== undefined &amp;&amp; !redundantInheritance) restored.push({record, key, source});
       });
     });
     return restored;
@@ -2091,6 +2034,12 @@ export class ThemeManager {
       this._applyColorOverrides(captions);
       this._rememberColors();
     });
+  }
+
+  _normalizedDefinition(theme) {
+    this._validateThemeDefinition(theme);
+    const definition = this._materializeThemeDefinition(theme);
+    return normalizeThemeDefinition(definition, themeForMode);
   }
 
   _materializeThemeDefinition(theme) {
@@ -2260,14 +2209,6 @@ export class ThemeManager {
     this._legendColorState = undefined;
   }
 
-  _hasPairedLegendPalette() {
-    const definition = this._currentDefinition;
-    if (!definition) return false;
-    const sourceMode = defaultThemeMode(definition);
-    return appearanceModes.every(mode => Array.isArray(definition.colorModes?.[mode]?.legendItems?.palette))
-      &amp;&amp; samePalette(definition.legendItems?.palette, definition.colorModes[sourceMode]?.legendItems?.palette);
-  }
-
   // Keep shared categories and release unused colors before the next allocation.
   _pruneLegendAssignments() {
     const names = new Set(this.viewer.legend.items().map((item) => normalizeLegendName(item.name)));
@@ -2289,13 +2230,7 @@ export class ThemeManager {
       colorValue(this.viewer.settings.backgroundColor),
       colorValue(this.viewer.legend.backgroundColor),
     ];
-    const mode = this._currentAppearanceMode();
-    const derived = mode !== defaultThemeMode(this._currentDefinition) &amp;&amp; !this._hasPairedLegendPalette();
-    // Adapt original seeds once, using the same backgrounds as saved sources.
-    const sourcePalette = derived ? this._currentDefinition.legendItems?.palette : themeSection.palette;
-    const seeds = Array.isArray(sourcePalette) ? sourcePalette : [];
-    const palette = uniqueColors(derived
-      ? seeds.map(color => colorForThemeMode(color, mode, backgrounds)) : seeds);
+    const palette = [...themeSection.palette];
     const state = {
       themeSection,
       colors,
@@ -2306,6 +2241,10 @@ export class ThemeManager {
       candidates: [],
       assignments: new Map(),
       usedColors: new Set(),
+      // Distinguish equal RGB in one appearance by the full paired policy.
+      seedKeys: palette.map((color, index) => appearanceModes.map(mode =>
+        colorKey(this._currentDefinition.colorModes[mode].legendItems.palette[index])).join('|')),
+      usedSeeds: new Set(),
     };
     this._legendAssignments.forEach((source, name) => {
       const color = this._resolveColorSource(source);
@@ -2354,12 +2293,11 @@ export class ThemeManager {
     const collisionNames = [];
     pendingNames.forEach((name) => {
       const candidate = orderedCandidates[state.colorOrderIndices.get(name)];
-      if (candidate === undefined || state.usedColors.has(colorKey(candidate))) {
+      if (!this._legendCandidateAvailable(candidate, state.colorOrderIndices.get(name))) {
         collisionNames.push(name);
         return;
       }
-      this._rememberLegendAssignment(name, candidate);
-      state.usedColors.add(colorKey(candidate));
+      this._rememberLegendAssignment(name, candidate, state.colorOrderIndices.get(name));
     });
     this._assignLegendNames(collisionNames, {sequential: true});
   }
@@ -2377,9 +2315,9 @@ export class ThemeManager {
     );
     for (let attempt = 0; attempt &lt; 6; attempt++) {
       const candidates = expandLegendPalette(state.palette, targetCount, state.backgrounds);
-      const availableCount = candidates.reduce((count, color) => (
-        state.usedColors.has(colorKey(color)) ? count : count + 1
-      ), 0);
+      const availableCount = new Set(candidates.flatMap((color, index) => (
+        this._legendCandidateAvailable(color, index) ? [state.seedKeys[index] ?? colorKey(color)] : []
+      ))).size;
       state.candidates = candidates;
       if (availableCount >= additionalCount) {
         break;
@@ -2402,7 +2340,7 @@ export class ThemeManager {
 
     const candidates = this._ensureLegendCandidates(pendingNames.length);
     pendingNames.forEach((name) => {
-      const unusedSeedRemains = state.palette.some((color) => !state.usedColors.has(colorKey(color)));
+      const unusedSeedRemains = state.palette.some((color, index) => this._legendCandidateAvailable(color, index));
       const searchLength = unusedSeedRemains
         ? Math.min(state.palette.length, candidates.length)
         : candidates.length;
@@ -2410,53 +2348,45 @@ export class ThemeManager {
         ? 0
         : stableHash(name) % searchLength;
       let assignedColor;
+      let assignedIndex;
       for (let offset = 0; offset &lt; searchLength; offset++) {
-        const candidate = candidates[(startIndex + offset) % searchLength];
-        if (!state.usedColors.has(colorKey(candidate))) {
+        const candidateIndex = (startIndex + offset) % searchLength;
+        const candidate = candidates[candidateIndex];
+        if (this._legendCandidateAvailable(candidate, candidateIndex)) {
           assignedColor = candidate;
+          assignedIndex = candidateIndex;
           break;
         }
       }
       if (assignedColor !== undefined) {
-        this._rememberLegendAssignment(name, assignedColor);
-        state.usedColors.add(colorKey(assignedColor));
+        this._rememberLegendAssignment(name, assignedColor, assignedIndex);
       }
     });
   }
 
-  _loadLegendAssignments(assignments) {
-    if (assignments !== undefined) {
-      this._validatedLegendAssignments(assignments).forEach((source, name) => {
-        this._legendAssignments.set(name, source);
-      });
-      return;
-    }
-    // Older files saved only concrete colors. Adopt automatic colors in their
-    // saved appearance instead of reallocating them in a different order.
-    const colors = normalizedLegendColors(this._currentTheme.legendItems?.colors);
-    this.viewer.legend.items().forEach((item) => {
-      const name = normalizeLegendName(item.name);
-      if (!hasOwn(colors, name) &amp;&amp; !this._colorState.get(item)?.overrides.swatchColor) {
-        this._legendAssignments.set(name, {
-          color: colorValue(item.swatchColor),
-          authoredMode: this._currentAppearanceMode(),
-        });
-      }
-    });
-  }
-
-  _validatedLegendAssignments(assignments) {
-    if (!assignments || typeof assignments !== 'object' || Array.isArray(assignments)) {
-      throw new ThemeDataError('Theme legendAssignments must be an object.');
-    }
-    return new Map(Object.entries(assignments).map(([name, source]) => [
-      normalizeLegendName(name), this._validatedColorSource(source),
-    ]));
-  }
-
-  _rememberLegendAssignment(name, color) {
+  _rememberLegendAssignment(name, color, candidateIndex) {
     this._legendColorState.assignments.set(name, color);
-    this._legendAssignments.set(name, {color, authoredMode: this._currentAppearanceMode()});
+    const seed = candidateIndex &lt; this._legendColorState.palette.length;
+    this._legendAssignments.set(name, seed
+      ? {type: 'palette', index: candidateIndex}
+      : {type: 'source', color, authoredMode: this._currentAppearanceMode()});
+    this._reserveLegendColor(color, seed ? this._legendColorState.seedKeys[candidateIndex] : undefined);
+  }
+
+  _legendCandidateAvailable(color, index) {
+    const state = this._legendColorState;
+    return color !== undefined &amp;&amp; (index &lt; state.palette.length
+      ? !state.usedSeeds.has(state.seedKeys[index]) : !state.usedColors.has(colorKey(color)));
+  }
+
+  _reserveLegendColor(color, seedKey) {
+    const state = this._legendColorState;
+    state.usedColors.add(colorKey(color));
+    state.palette.forEach((seed, index) => {
+      if (seedKey !== undefined ? state.seedKeys[index] === seedKey : sameColor(seed, color)) {
+        state.usedSeeds.add(state.seedKeys[index]);
+      }
+    });
   }
 
   _legendColor(name) {
@@ -2477,18 +2407,29 @@ export class ThemeManager {
     // Rebuild reservations from current categories so absent or renamed named
     // categories do not consume palette seeds. Saved assignments stay stable,
     // including when a later explicit color happens to duplicate one of them.
-    state.usedColors = new Set(Array.from(state.assignments.values(), colorKey));
+    state.usedColors = new Set();
+    state.usedSeeds = new Set();
+    state.assignments.forEach((color, name) => {
+      const assignment = this._legendAssignments.get(name);
+      this._reserveLegendColor(color, assignment.type === 'palette' ? state.seedKeys[assignment.index] : undefined);
+    });
     this.viewer.legend.items().forEach((item) => {
       const source = this._colorState.get(item)?.overrides.swatchColor;
       const name = normalizeLegendName(item.name);
       let color;
+      let seedKey;
       if (source) {
         color = this._resolveColorSource(source, item);
       } else if (hasOwn(state.colors, name)) {
         color = state.colors[name] ?? colorValue(item.swatchColor);
+        const pair = appearanceModes.map(mode => this._currentDefinition.colorModes[mode].legendItems.colors[name]);
+        if (pair.every(value => value != null)) {
+          const key = pair.map(colorKey).join('|');
+          if (state.seedKeys.includes(key)) seedKey = key;
+        }
       }
       if (color !== undefined &amp;&amp; color !== null) {
-        state.usedColors.add(colorKey(color));
+        this._reserveLegendColor(color, seedKey);
       }
     });
     const assignmentItems = hasCurrentState ? items : this.viewer.legend.items();
