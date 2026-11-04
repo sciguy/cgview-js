@@ -182,7 +182,7 @@ describe('ThemePlugin', () => {
       expect(theme).not.toHaveProperty('centerLine');
     });
     expect(Themes.deep_ocean.name).toBe('Deep Ocean');
-    expect(Themes.magma_ocean.legendItems.palette).toEqual([
+    expect(Themes.magma_ocean.legendItems.palette.slice(0, 8)).toEqual([
       '#e7784e',
       '#b49adf',
       '#e2bc60',

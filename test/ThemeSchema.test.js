@@ -31,7 +31,7 @@ describe('Compact theme schema 1', () => {
     jest.useRealTimers();
   });
 
-  test.each(Object.keys(baseline))('%s retains both pre-change rendered profiles and a stable compact round trip', id => {
+  test.each(Object.keys(baseline))('%s retains original colors and palette positions through a compact round trip', id => {
     const presets = JSON.stringify(Themes);
     const names = Object.keys(baseline[id].light.legendItems.colors);
     cgv.legend.addItems(names.map(name => ({name})));
@@ -53,7 +53,10 @@ describe('Compact theme schema 1', () => {
       expect(cgv.legend.items().every(item => item.usingDefaultFontColor)).toBe(true);
       const saved = savedMap(cgv);
       expect(saved.cgview.theme).toMatchObject({schemaVersion: 1, id, mode, defaultMode: Themes[id].mode});
-      expect(saved.cgview.theme.palette[mode]).toEqual(expected.legendItems.palette);
+      const palette = saved.cgview.theme.palette[mode];
+      expect(palette).toHaveLength(12);
+      expect(new Set(palette).size).toBe(12);
+      expect(palette.slice(0, expected.legendItems.palette.length)).toEqual(expected.legendItems.palette);
       for (const key of ['definition', 'description', 'colorOrder', 'overrides', 'legendAssignments']) {
         expect(saved.cgview.theme).not.toHaveProperty(key);
       }

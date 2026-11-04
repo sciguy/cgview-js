@@ -660,7 +660,7 @@ export const Themes = {
   colorblind: createTheme({
     id: 'colorblind',
     name: 'Colorblind',
-    description: 'Blue, amber, red, and purple with warm browns, cool grays, and pale cyan on white.',
+    description: 'Petroff10-based colors extended with navy/lavender and rose/pink accents.',
     mode: 'light',
     backgroundColor: '#ffffff',
     panelColor: '#f7f7f7',
@@ -926,7 +926,7 @@ const sameThemeValue = (first, second, compareColors = false) => {
  * default, so themed colors are included in JSON, SVG, and image exports.
  *
  * Built-in themes include `classic`, `modern`, `vibrant`, and `colorblind`, plus
- * 25 additional themes from the
+ * 25 additional themes, all with 12 paired light/dark seed colors, from the
  * Proksee Theme set:
  * `arctic`, `aurora`, `bioluminescence`, `blueprint`, `botanical`, `copper`,
  * `crystal`, `daylight`,

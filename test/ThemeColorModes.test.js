@@ -130,6 +130,34 @@ describe('Paired palettes through legend editing and persistence', () => {
     }
   });
 
+  test('all twelve preset seeds are available before generation and retain their paired positions on reload', () => {
+    const items = cgv.legend.addItems(Array.from({length: 12}, (_, i) => ({name: `Category ${i + 1}`})));
+    for (const id of Object.keys(Themes)) {
+      cgv.theme.apply(id, {mode: 'dark', draw: false});
+      const assignments = cgv.theme.toJSON().legendAssignments;
+      expect(Object.values(assignments).sort((a, b) => a - b))
+        .toEqual(Array.from({length: 12}, (_, i) => i));
+      const overflow = cgv.legend.addItems({name: 'Overflow'})[0];
+      expect(Array.isArray(cgv.theme.toJSON().legendAssignments.overflow)).toBe(true);
+      expect(items.map(item => item.swatchColor.rgbString)).not.toContain(overflow.swatchColor.rgbString);
+      for (const mode of ['light', 'dark']) {
+        cgv.theme.setMode(mode, {draw: false});
+        const palette = themeForMode(Themes[id], mode).legendItems.palette;
+        items.forEach((item, i) => {
+          expect(item.swatchColor.rgbString).toBe(new Color(palette[assignments[`category ${i + 1}`]]).rgbString);
+        });
+        const saved = snapshot(cgv);
+        loaded.io.loadJSON(saved);
+        expect(loaded.theme.toJSON()).toEqual(saved.cgview.theme);
+        expect(loaded.legend.items().map(item => item.swatchColor.rgbaString))
+          .toEqual(cgv.legend.items().map(item => item.swatchColor.rgbaString));
+        expect(loaded.theme.matches(id)).toBe(true);
+        expect(loaded.theme.customized).toBe(false);
+      }
+      cgv.legend.removeItems(overflow);
+    }
+  });
+
   test('a copied preset with a replacement palette uses that palette for new dark categories', () => {
     const definition = pairedTheme();
     definition.legendItems = {colors: {}, palette: ['#dd8844']};
