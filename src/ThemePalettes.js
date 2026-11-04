@@ -68,12 +68,12 @@ const themePalettes = {
   },
   bioluminescence: {
     light: [
-      '#0c716f', '#6138ca', '#548b9b', '#223c70', '#6b8c0b', '#2857b9',
+      '#239b0c', '#6138ca', '#548b9b', '#223c70', '#6b8c0b', '#2857b9',
       '#2e9ca2', '#8b699e', '#128045', '#106581', '#00623f', '#438b71',
     ],
     dark: [
-      '#3ab5ad', '#a47bff', '#b4e5ed', '#5e86c4', '#b4e33c', '#759bfa',
-      '#33d3e3', '#d4b5e6', '#43db86', '#76bdcd', '#51b97e', '#88d9bd',
+      '#39ff14', '#b58cff', '#c4faff', '#3da5ff', '#c4ff38', '#8c9fff',
+      '#00edff', '#edb4ff', '#35ff91', '#4cceff', '#00d96f', '#9affdc',
     ],
   },
   blueprint: {
