@@ -35,11 +35,11 @@ describe('Authored theme color pairs', () => {
     expect(dark.legendItems.palette).toEqual(['#ee8844']);
   });
 
-  test('review exceptions retain exact GC colors and separate light/dark negative crimson skew', () => {
+  test('reviewed GC pairs remain exact, including low contrast and separate crimson appearances', () => {
     expect(themeForMode(Themes.modern, 'light').legendItems.colors['gc skew-']).toBe('#edc948');
-    expect(themeForMode(Themes.copper, 'dark').legendItems.colors['gc skew-']).toBe('#8b4513');
-    expect(themeForMode(Themes.deep_crimson, 'light').legendItems.colors['gc skew-']).toBe('#b85c8e');
-    expect(themeForMode(Themes.deep_crimson, 'dark').legendItems.colors['gc skew-']).toBe('#d979a9');
+    expect(themeForMode(Themes.copper, 'dark').legendItems.colors['gc skew-']).toBe('#9b7a5c');
+    expect(themeForMode(Themes.deep_crimson, 'light').legendItems.colors['gc skew-']).toBe('#8c5a76');
+    expect(themeForMode(Themes.deep_crimson, 'dark').legendItems.colors['gc skew-']).toBe('#d0a1ba');
   });
 });
 

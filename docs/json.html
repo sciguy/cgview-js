@@ -100,7 +100,7 @@ Compact schema 1 stores shared light/dark color pairs, paired palettes, and spar
 authoritative for displayed colors, opacity, and inheritance.
 
 The following two options are available for most sections of the JSON but are
-only present when they have non-default values (see the first [feature](#lines.242-255) for an example with non-default values):
+only present when they have non-default values (see the first [feature](#lines.221-234) for an example with non-default values):
 - _visible_ [Default: true]
 - _meta_ [Default: {}].  The _meta_ key is a place to store [user/app-defined meta data](tutorials/details-meta-data.html).
 
@@ -150,8 +150,8 @@ automatic mode; an explicit color applies the same border color to all elements.
                     "#94a3b8"
                 ],
                 "backbone": [
-                    "#00004d",
-                    "#8080cc"
+                    "#404066",
+                    "#d5d5f8"
                 ]
             },
             "componentDefaults": {
@@ -164,67 +164,46 @@ automatic mode; an explicit color applies the same border color to all elements.
             },
             "palette": {
                 "light": [
-                    "#1f78b4",
-                    "#33a02c",
-                    "#e31a1c",
-                    "#e5740c",
-                    "#6a3d9a",
-                    "#b15928",
-                    "#739aae",
-                    "#74a04f",
-                    "#d77a7a",
-                    "#c28a3c",
-                    "#a38dae",
-                    "#969938"
+                    "#7f7fcc",
+                    "#000099",
+                    "#7fcc9a",
+                    "#000000",
+                    "#009900",
+                    "#990099",
+                    "#a8d85a",
+                    "#e67e22",
+                    "#707070",
+                    "#b0b901",
+                    "#0da2e1",
+                    "#f91470"
                 ],
                 "dark": [
-                    "#1f78b4",
-                    "#33a02c",
-                    "#e31a1c",
-                    "#ff7f00",
-                    "#8d5dbe",
-                    "#b15928",
-                    "#a6cee3",
-                    "#b2df8a",
-                    "#fb9a99",
-                    "#fdbf6f",
-                    "#cab2d6",
-                    "#ffff99"
+                    "#aaaaf0",
+                    "#6685ff",
+                    "#9cddb2",
+                    "#c6cbd2",
+                    "#4dcc4d",
+                    "#d65ad6",
+                    "#c9ed7a",
+                    "#ffad5c",
+                    "#8c8c8c",
+                    "#d6dd45",
+                    "#5ec8f2",
+                    "#ff609d"
                 ]
             },
-            "primary": [
-                "#000099",
-                "#000099"
-            ],
+            "primary": 0,
             "legendColors": {
-                "cds": [
-                    "#000099",
-                    "#7c53f4"
-                ],
-                "gc content": [
-                    "#555555",
-                    "#727272"
-                ],
-                "gc skew-": [
-                    "#990099",
-                    "#bc37ba"
-                ],
-                "gc skew+": [
-                    "#009900",
-                    "#009900"
-                ],
+                "cds": 0,
+                "gc content": 3,
+                "gc skew+": 4,
+                "gc skew-": 5,
                 "orf": 6,
-                "rrna": [
-                    "#009935",
-                    "#009935"
-                ],
-                "trna": [
-                    "#990099",
-                    "#bc37ba"
-                ]
+                "rrna": 2,
+                "trna": 1
             },
             "legendAssignments": {
-                "unlisted category": 0
+                "unlisted category": 7
             },
             "overrides": {
                 "ruler": [
@@ -255,7 +234,7 @@ automatic mode; an explicit color applies the same border color to all elements.
             "maxSlotThickness": 50
         },
         "backbone": {
-            "color": "rgba(128,128,128,1)",
+            "color": "rgba(64,64,102,1)",
             "thickness": 5,
             "decoration": "arrow"
         },
@@ -307,7 +286,7 @@ automatic mode; an explicit color applies the same border color to all elements.
                 {
                     "name": "CDS",
                     "decoration": "arrow",
-                    "swatchColor": "rgba(0,0,153,0.5)",
+                    "swatchColor": "rgba(127,127,204,0.5)",
                     "fontColorOpacity": 0.75
                 },
                 {

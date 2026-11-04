@@ -31,14 +31,19 @@ describe('Compact theme schema 1', () => {
     jest.useRealTimers();
   });
 
-  test.each(Object.keys(baseline))('%s retains original colors and palette positions through a compact round trip', id => {
+  test.each(Object.keys(baseline))('%s archived definition retains its colors when the registered preset changes', id => {
     const presets = JSON.stringify(Themes);
+    const archived = {
+      ...copy(baseline[id][Themes[id].mode]),
+      id, name: Themes[id].name, mode: Themes[id].mode,
+      colorModes: copy(baseline[id]),
+    };
     const names = Object.keys(baseline[id].light.legendItems.colors);
     cgv.legend.addItems(names.map(name => ({name})));
     const caption = cgv.addCaptions({name: 'Baseline'})[0];
     for (const mode of ['light', 'dark']) {
       const expected = baseline[id][mode];
-      cgv.theme.apply(id, {mode, draw: false});
+      cgv.theme.apply(archived, {mode, draw: false});
       for (const section of ['settings', 'backbone', 'ruler', 'annotation', 'legend']) {
         for (const [key, value] of Object.entries(expected[section])) {
           expect(cgv[section][key]?.rgbString ?? null).toBe(value === null ? null : rgb(value));
@@ -53,17 +58,14 @@ describe('Compact theme schema 1', () => {
       expect(cgv.legend.items().every(item => item.usingDefaultFontColor)).toBe(true);
       const saved = savedMap(cgv);
       expect(saved.cgview.theme).toMatchObject({schemaVersion: 1, id, mode, defaultMode: Themes[id].mode});
-      const palette = saved.cgview.theme.palette[mode];
-      expect(palette).toHaveLength(12);
-      expect(new Set(palette).size).toBe(12);
-      expect(palette.slice(0, expected.legendItems.palette.length)).toEqual(expected.legendItems.palette);
+      expect(saved.cgview.theme.palette[mode]).toEqual(expected.legendItems.palette);
       for (const key of ['definition', 'description', 'colorOrder', 'overrides', 'legendAssignments']) {
         expect(saved.cgview.theme).not.toHaveProperty(key);
       }
       const before = mapContent(cgv);
       loaded.io.loadJSON(saved);
       expect(mapContent(loaded)).toEqual(before);
-      expect(loaded.theme.matches(id)).toBe(true);
+      expect(loaded.theme.matches(id)).toBe(false);
       expect(loaded.theme.customized).toBe(false);
       expect(loaded.theme.toJSON()).toEqual(saved.cgview.theme);
       loaded.theme.setMode(mode === 'light' ? 'dark' : 'light', {draw: false});

@@ -297,12 +297,10 @@ const createTheme = ({
   mutedColor,
   backboneAlternateColor,
   palettes,
-  legendColors = {},
-  primaryColor,
 }) => {
   const colorModes = Object.fromEntries(['light', 'dark'].map(appearance => {
     const palette = palettes[appearance];
-    const primary = primaryColor ?? palette[0];
+    const primary = palette[0];
     return [appearance, {
       primaryColor: primary,
       backbone: {color: primaryBackboneColor(primary, appearance)},
@@ -315,7 +313,6 @@ const createTheme = ({
           'gc skew+': palette[4],
           'gc skew-': palette[5],
           orf: palette[6],
-          ...legendColors[appearance],
         }),
         palette,
       },
@@ -361,7 +358,7 @@ const createTheme = ({
 const prokseeThemeSpecs = {
   arctic: {
     label: 'Arctic',
-    description: 'Icy blues and teal, with cool blue gray surfaces and blue GC plots.',
+    description: 'Ice blue, cyan, cool gray, and frost-violet shadows on pale blue gray.',
     mode: 'light',
     background: '#f0f4f8',
     noHit: '#e4e8ec',
@@ -370,7 +367,7 @@ const prokseeThemeSpecs = {
   },
   aurora: {
     label: 'Aurora',
-    description: 'Emerald, mint, violet, and rose with gold accents on midnight blue.',
+    description: 'Emerald, mint, cyan, violet, and magenta light on midnight blue.',
     mode: 'dark',
     background: '#020810',
     noHit: '#161c23',
@@ -379,7 +376,7 @@ const prokseeThemeSpecs = {
   },
   bioluminescence: {
     label: 'Bioluminescence',
-    description: 'Glowing teal, orchid, ice blue, and lime on deep navy.',
+    description: 'Glowing teal, cyan, blue, and electric green with violet accents on deep navy.',
     mode: 'dark',
     background: '#020c14',
     noHit: '#161f27',
@@ -388,7 +385,7 @@ const prokseeThemeSpecs = {
   },
   blueprint: {
     label: 'Blueprint',
-    description: 'Blue ink, gold, and ice-blue features with the blue GC plots on navy.',
+    description: 'Blue drawing inks, cyan, steel, chalk, and an amber accent on navy.',
     mode: 'dark',
     background: '#071724',
     noHit: '#1b2a36',
@@ -397,7 +394,7 @@ const prokseeThemeSpecs = {
   },
   botanical: {
     label: 'Botanical',
-    description: 'Leaf greens, floral purple, and olive with green GC plots on greenish white.',
+    description: 'Leaf, sage, and olive greens with floral plum, rose, coral, pollen gold, and bark.',
     mode: 'light',
     background: '#f8faf5',
     noHit: '#eceee9',
@@ -406,7 +403,7 @@ const prokseeThemeSpecs = {
   },
   copper: {
     label: 'Copper',
-    description: 'Copper, verdigris, and bronze with brown GC plots on nearly black brown.',
+    description: 'Copper, bronze, and rust with verdigris and seafoam patina on nearly black brown.',
     mode: 'dark',
     background: '#120a00',
     noHit: '#251e14',
@@ -415,7 +412,7 @@ const prokseeThemeSpecs = {
   },
   crystal: {
     label: 'Crystal',
-    description: 'Sapphire, amethyst, and aquamarine with blue GC plots on nearly black navy.',
+    description: 'Sapphire, amethyst, aquamarine, and pale quartz facets on nearly black navy.',
     mode: 'dark',
     background: '#010510',
     noHit: '#151923',
@@ -424,7 +421,7 @@ const prokseeThemeSpecs = {
   },
   daylight: {
     label: 'Daylight',
-    description: 'Blue and burnt orange with teal, green, gold, and violet accents on white.',
+    description: 'Sky blue, sunlight gold, fresh foliage, and soft coral and floral accents on white.',
     mode: 'light',
     background: '#ffffff',
     noHit: '#f2f2f2',
@@ -433,7 +430,7 @@ const prokseeThemeSpecs = {
   },
   deep_crimson: {
     label: 'Deep Crimson',
-    description: 'Bright pink, cyan, and burgundy with a lighter rose negative GC skew on nearly black burgundy.',
+    description: 'Crimson, burgundy, wine, rose, and plum on nearly black burgundy.',
     mode: 'dark',
     background: '#050002',
     noHit: '#191416',
@@ -442,7 +439,7 @@ const prokseeThemeSpecs = {
   },
   deep_ocean: {
     label: 'Deep Ocean',
-    description: 'Cyan, coral, and blue features with cyan GC plots on deep navy.',
+    description: 'Deep blue, petrol, teal, and seafoam with a subdued coral accent on deep navy.',
     mode: 'dark',
     background: '#020c14',
     noHit: '#161f27',
@@ -451,7 +448,7 @@ const prokseeThemeSpecs = {
   },
   forest: {
     label: 'Forest',
-    description: 'Woodland green and muted floral purple with green GC plots on nearly black green.',
+    description: 'Pine, fern, moss, bark, and lichen with a muted berry accent on nearly black green.',
     mode: 'dark',
     background: '#040a04',
     noHit: '#181e18',
@@ -460,7 +457,7 @@ const prokseeThemeSpecs = {
   },
   glacier: {
     label: 'Glacier',
-    description: 'Muted blue grays and deep teal with blue GC plots on pale blue gray.',
+    description: 'Muted ice blue, blue gray, teal crevasses, and slate on pale blue gray.',
     mode: 'light',
     background: '#edf3f6',
     noHit: '#e1e7ea',
@@ -469,7 +466,7 @@ const prokseeThemeSpecs = {
   },
   heatwave: {
     label: 'Heatwave',
-    description: 'Gold, coral, and pale gold with orange and red GC plots on nearly black red.',
+    description: 'Hot amber, orange, coral, brick red, and sun-bleached sand on nearly black red.',
     mode: 'dark',
     background: '#050000',
     noHit: '#191414',
@@ -478,7 +475,7 @@ const prokseeThemeSpecs = {
   },
   infrared: {
     label: 'Infrared',
-    description: 'Magenta, green, and violet with coral, gold, and turquoise accents on nearly black purple.',
+    description: 'Violet, crimson, magenta, pink, and plum with warm coral on nearly black purple.',
     mode: 'dark',
     background: '#08000c',
     noHit: '#1c141f',
@@ -487,7 +484,7 @@ const prokseeThemeSpecs = {
   },
   ink: {
     label: 'Ink',
-    description: 'Indigo, copper, and sky blue with muted violet, teal, and rose accents on white.',
+    description: 'Indigo, blue-black, violet ink, and graphite with subdued plum, teal, and sepia accents.',
     mode: 'light',
     background: '#ffffff',
     noHit: '#f2f2f2',
@@ -496,7 +493,7 @@ const prokseeThemeSpecs = {
   },
   iron_oxide: {
     label: 'Iron Oxide',
-    description: 'Rust, verdigris, bronze, brick, and olive on nearly black brown.',
+    description: 'Earthy rust, brick, burnt orange, ochre, and dark iron on nearly black brown.',
     mode: 'dark',
     background: '#0e0800',
     noHit: '#211c14',
@@ -505,7 +502,7 @@ const prokseeThemeSpecs = {
   },
   lava_flow: {
     label: 'Lava Flow',
-    description: 'Molten orange and scarlet with gray features and orange/gold GC plots on nearly black red.',
+    description: 'Molten orange, scarlet, and ember colors with ash and basalt on nearly black red.',
     mode: 'dark',
     background: '#080000',
     noHit: '#1c1414',
@@ -514,7 +511,7 @@ const prokseeThemeSpecs = {
   },
   magma_ocean: {
     label: 'Magma Ocean',
-    description: 'Orange, volcanic violet, and gold with red and purple GC plots on charcoal.',
+    description: 'Molten copper, gold, and red with volcanic plum and violet shadows on charcoal.',
     mode: 'dark',
     background: '#0b0b0f',
     noHit: '#1f1f22',
@@ -523,7 +520,7 @@ const prokseeThemeSpecs = {
   },
   neon_cyber: {
     label: 'Neon Cyber',
-    description: 'Electric green, cyan, and violet with copper, rose, and gold accents on nearly black.',
+    description: 'Acid green, cyan, magenta, electric violet, and fluorescent accents on nearly black.',
     mode: 'dark',
     background: '#020304',
     noHit: '#161718',
@@ -532,7 +529,7 @@ const prokseeThemeSpecs = {
   },
   obsidian: {
     label: 'Obsidian',
-    description: 'Graphite, violet gray, and mineral accents on dark charcoal.',
+    description: 'Graphite, smoky violet, steel, and subdued mineral glints on dark charcoal.',
     mode: 'dark',
     background: '#08080a',
     noHit: '#1c1c1e',
@@ -541,7 +538,7 @@ const prokseeThemeSpecs = {
   },
   quantum: {
     label: 'Quantum',
-    description: 'Electric blue and gold with violet, teal, coral, and ice-blue accents on nearly black navy.',
+    description: 'Electric blue, violet, cyan, and spectral pink and green accents on nearly black navy.',
     mode: 'dark',
     background: '#000510',
     noHit: '#141923',
@@ -550,7 +547,7 @@ const prokseeThemeSpecs = {
   },
   radiant_ocean: {
     label: 'Radiant Ocean',
-    description: 'Royal blue and orange with ice blue, teal, red, and gold on midnight blue.',
+    description: 'Luminous blue, turquoise, and seafoam with sunlit coral and gold on midnight blue.',
     mode: 'dark',
     background: '#03030f',
     noHit: '#171722',
@@ -559,7 +556,7 @@ const prokseeThemeSpecs = {
   },
   sepia: {
     label: 'Sepia',
-    description: 'Warm brown, antique blue, bronze, olive, and rust on parchment.',
+    description: 'Coffee, umber, ochre, parchment, and warm gray on an aged-paper background.',
     mode: 'light',
     background: '#f3eadb',
     noHit: '#e7ded0',
@@ -568,7 +565,7 @@ const prokseeThemeSpecs = {
   },
   solar_flare: {
     label: 'Solar Flare',
-    description: 'Solar gold and pale gold with violet, copper, and blue accents on nearly black brown.',
+    description: 'Solar gold, amber, orange, scarlet, and pale heat highlights on nearly black brown.',
     mode: 'dark',
     background: '#060200',
     noHit: '#1a1614',
@@ -577,7 +574,7 @@ const prokseeThemeSpecs = {
   },
   supernova: {
     label: 'Supernova',
-    description: 'Scarlet, stellar blue, and pale gold with red and violet GC plots on black.',
+    description: 'Scarlet, stellar blue, gold, violet, and magenta on black.',
     mode: 'dark',
     background: '#000000',
     noHit: '#141414',
@@ -613,7 +610,7 @@ export const Themes = {
   classic: createTheme({
     id: 'classic',
     name: 'Classic',
-    description: 'Traditional CGView colors on a white background.',
+    description: 'Traditional feature colors with deep blue tRNA and lime green ORF.',
     mode: 'light',
     backgroundColor: '#ffffff',
     panelColor: '#ffffff',
@@ -621,17 +618,6 @@ export const Themes = {
     mutedColor: '#808080',
     backboneAlternateColor: '#c8c8c8',
     palettes: themePalettes.classic,
-    primaryColor: '#000099',
-    legendColors: {
-      light: {
-        cds: '#000099', trna: '#990099', rrna: '#009935',
-        'gc content': '#555555', 'gc skew+': '#009900', 'gc skew-': '#990099',
-      },
-      dark: {
-        cds: '#7c53f4', trna: '#bc37ba', rrna: '#009935',
-        'gc content': '#727272', 'gc skew+': '#009900', 'gc skew-': '#bc37ba',
-      },
-    },
   }),
   modern: createTheme({
     id: 'modern',
@@ -648,7 +634,7 @@ export const Themes = {
   vibrant: createTheme({
     id: 'vibrant',
     name: 'Vibrant',
-    description: 'Saturated blue, pink, green, amber, and violet feature colors on white.',
+    description: 'Saturated blue, pink, green, amber, and violet with indigo and mint accents on white.',
     mode: 'light',
     backgroundColor: '#ffffff',
     panelColor: '#ffffff',

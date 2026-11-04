@@ -121,10 +121,21 @@ All built-in presets provide explicit light and dark primary, backbone, named
 legend colors, and seed palettes. Their reviewed colors remain exact, including
 intentional low-contrast choices such as Modern's light yellow GC skew-.
 
+Classic preserves the traditional CDS and rRNA appearances on white as opaque
+RGB colors, with deep blue tRNA and lime green ORF. Additional categories use
+orange, gray, yellow-green, sky blue, and pink. Dark mode uses paired lighter
+colors. Existing legend item opacity is still preserved when applying the theme.
+
 Every built-in preset has 12 paired palette colors. Colorblind extends its
 [Petroff10 base](https://github.com/mpetroff/accessible-color-cycles) with
 navy/lavender and rose/pink pairs at positions 11 and 12. These two additions
 are CGView choices, separate from the original ten-color palette.
+
+The artistic palettes follow their names: Infrared uses violet, crimson, magenta,
+pink, and plum; Arctic and Glacier use cool ice colors; Copper and Iron Oxide
+use metal and earth tones; and the volcanic themes emphasize warm molten colors.
+Saved maps retain their embedded theme definitions. Select a preset again to
+apply its current palette to an older map.
 
 A theme has three color responsibilities:
 
@@ -132,7 +143,9 @@ A theme has three color responsibilities:
   legend, and captions.
 - **Named legend colors** give selected categories fixed colors. Every built-in
   theme explicitly defines CDS, tRNA, rRNA, ORF, GC content, GC skew+, and GC skew-.
-  ORF uses the seventh palette color (index `6`) and its corresponding light/dark pair.
+  CDS, tRNA, rRNA, GC content, GC skew+, GC skew-, and ORF use palette indices
+  `0` through `6`, respectively, with paired light/dark colors. Classic follows
+  the same mapping.
 - **The legend palette** supplies colors for other categories, with additional
   colors generated when its available seeds run out.
 
@@ -474,8 +487,8 @@ example uses opaque hex values because opacity is preserved from the map.
    items. A feature uses the item referenced by its `legend` property; plots use
    their `legend`, or separate `legendPositive` and `legendNegative` items. The
    example gives CDS, tRNA, rRNA, GC content, and the two GC skew categories
-   explicit colors. Named colors are independent of palette positions and may
-   intentionally share a color, as Classic's tRNA and GC skew- do.
+   explicit colors. Custom named colors are independent of palette positions
+   and may intentionally share a color.
 2. **Names are normalized for matching.** Matching ignores case, surrounding and
    repeated whitespace, and underscore/hyphen separators. `Repeat_region` matches
    `repeat region`. Numeric suffixes remain significant: `CDS` matches `cds`,

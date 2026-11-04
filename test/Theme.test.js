@@ -183,14 +183,14 @@ describe('ThemePlugin', () => {
     });
     expect(Themes.deep_ocean.name).toBe('Deep Ocean');
     expect(Themes.magma_ocean.legendItems.palette.slice(0, 8)).toEqual([
-      '#e7784e',
-      '#b49adf',
-      '#e2bc60',
-      '#f39c12',
-      '#c0392b',
-      '#7b2d8b',
-      '#c9b2de',
-      '#b8a58c',
+      '#d89863',
+      '#b983e0',
+      '#e7b648',
+      '#f0a124',
+      '#eb593b',
+      '#956da4',
+      '#bb81a4',
+      '#b6a797',
     ]);
 
     const cds = cgv.legend.addItems({name: 'CDS'})[0];
@@ -596,9 +596,7 @@ describe('ThemePlugin', () => {
     const names = ['cds', 'trna', 'rrna', 'gc content', 'gc skew+', 'gc skew-', 'orf'];
     const items = cgv.legend.addItems(names.map(name => ({name})));
     Object.values(Themes).forEach((theme) => {
-      const expected = theme.id === 'classic'
-        ? ['#000099', '#990099', '#009935', '#555555', '#009900', '#990099', theme.legendItems.palette[6]]
-        : theme.legendItems.palette.slice(0, 7);
+      const expected = theme.legendItems.palette.slice(0, 7);
       expect(Object.keys(theme.legendItems.colors)).toEqual(names);
       cgv.theme.apply({
         ...theme,

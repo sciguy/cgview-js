@@ -7,13 +7,13 @@ const savedMap = viewer => JSON.parse(JSON.stringify(viewer.io.toJSON()));
 
 describe('Primary-derived theme backbone with automatic borders', () => {
   test.each([
-    ['classic', '#000099', '#000099', '#00004d', '#8080cc'],
+    ['classic', '#7f7fcc', '#aaaaf0', '#404066', '#d5d5f8'],
     ['modern', '#4e79a7', '#4e79a7', '#273d54', '#a7bcd3'],
     ['vibrant', '#0088ff', '#0088ff', '#004480', '#80c4ff'],
     ['colorblind', '#3f90da', '#3f90da', '#20486d', '#9fc8ed'],
-    ['arctic', '#0d4080', '#75b8ef', '#072040', '#badcf7'],
-    ['aurora', '#12856d', '#7ee8c4', '#094337', '#bff4e2'],
-    ['blueprint', '#156aab', '#4d99d8', '#0b3556', '#a6ccec'],
+    ['arctic', '#223c70', '#5e86c4', '#111e38', '#afc3e2'],
+    ['aurora', '#218b69', '#3adca3', '#114635', '#9deed1'],
+    ['blueprint', '#1b77b7', '#5bb8ef', '#0e3c5c', '#addcf7'],
   ])('%s blends the reviewed primary for each appearance', (id, lightPrimary, darkPrimary, light, dark) => {
     const source = Themes[id];
     const original = JSON.parse(JSON.stringify(source));
@@ -44,7 +44,7 @@ describe('Primary-derived theme backbone with automatic borders', () => {
       backbone: {...source.backbone, color: '#ff8800'},
     };
     expect(themeForMode(customBorder, 'dark').settings.borderColor).toBe('#ff8800');
-    expect(themeForMode(customBorder, 'dark').backbone.color).toBe('#badcf7');
+    expect(themeForMode(customBorder, 'dark').backbone.color).toBe('#afc3e2');
     expect(themeForMode(customBackbone, 'dark').backbone.color).toBe('#ff8800');
     expect(themeForMode(customBackbone, 'dark').settings.borderColor).toBeNull();
   });
@@ -71,23 +71,23 @@ describe('Primary colors through map edits and saves', () => {
     expect(cgv.settings.borderColor).toBeUndefined();
     for (let cycle = 0; cycle < 3; cycle++) {
       cgv.theme.setMode('dark', {draw: false});
-      expect(cgv.backbone.color.rgbaString).toBe('rgba(186,220,247,0.4)');
+      expect(cgv.backbone.color.rgbaString).toBe('rgba(175,195,226,0.4)');
       expect(cgv.settings.borderColor).toBeUndefined();
       cgv.theme.setMode('light', {draw: false});
-      expect(cgv.backbone.color.rgbaString).toBe('rgba(7,32,64,0.4)');
+      expect(cgv.backbone.color.rgbaString).toBe('rgba(17,30,56,0.4)');
       expect(cgv.settings.borderColor).toBeUndefined();
     }
     cgv.theme.setMode('dark', {draw: false});
     const saved = savedMap(cgv);
     expect(saved.cgview.theme.primary).toBe(0);
-    expect(saved.cgview.theme.palette.light[0]).toBe('#0d4080');
+    expect(saved.cgview.theme.palette.light[0]).toBe('#223c70');
     expect(saved.cgview.theme.componentDefaults?.settings).toBeUndefined();
     expect(saved.cgview.settings.borderColor).toBeNull();
     const loaded = new Viewer('#loaded-map');
     loaded.io.loadJSON(saved);
     expect(loaded.theme.customized).toBe(false);
     loaded.theme.setMode('light', {draw: false});
-    expect(loaded.backbone.color.rgbaString).toBe('rgba(7,32,64,0.4)');
+    expect(loaded.backbone.color.rgbaString).toBe('rgba(17,30,56,0.4)');
     loaded.theme.setMode('dark', {draw: false});
     expect(loaded.settings.borderColor).toBeUndefined();
     expect(loaded.theme.customized).toBe(false);
