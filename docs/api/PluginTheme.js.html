@@ -118,10 +118,11 @@
  * limitations under the License.
  */
 
-import {color as d3Color, hcl as d3Hcl, lab as d3Lab} from 'd3';
+import {hcl as d3Hcl, lab as d3Lab} from 'd3';
 import themePalettes from './ThemePalettes.js';
 import {
   ThemeDataError, normalizeLegendName, normalizeThemeDefinition, encodeThemeDefinition,
+  resolveThemeDefinition, parsedThemeColor as parsedColor, primaryBackboneColor,
   decodeTheme, decodeThemeOverrides, encodeThemeOverrides, decodeLegendAssignments, encodeLegendAssignments,
 } from './ThemeSchema.js';
 
@@ -131,13 +132,6 @@ const pluginID = 'pluginTheme';
 
 const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
 const colorValue = (color) => color?.toString() === 'Color' ? color.rgbaString : color;
-
-// Discard legacy viewer-only styling without mutating reusable definitions.
-const withoutCenterLine = (theme) => {
-  if (!hasOwn(theme, 'centerLine')) return theme;
-  const {centerLine, ...definition} = theme;
-  return definition;
-};
 
 const copyThemeValue = (value) => {
   if (value &amp;&amp; typeof value.toString === 'function' &amp;&amp; value.toString() === 'Color') {
@@ -155,55 +149,6 @@ const copyThemeValue = (value) => {
     }, {});
   }
   return value;
-};
-
-const themeSectionNames = [
-  'settings',
-  'backbone',
-  'ruler',
-  'dividers',
-  'annotation',
-  'legend',
-  'captions',
-  'legendItems',
-];
-
-const mergeThemeValues = (base, override) => {
-  if (override === undefined) {
-    return copyThemeValue(base);
-  }
-  if (
-    base &amp;&amp; typeof base === 'object' &amp;&amp; !Array.isArray(base)
-    &amp;&amp; override &amp;&amp; typeof override === 'object' &amp;&amp; !Array.isArray(override)
-  ) {
-    const keys = new Set([...Object.keys(base), ...Object.keys(override)]);
-    return Array.from(keys).reduce((merged, key) => {
-      const value = mergeThemeValues(base[key], override[key]);
-      if (value !== undefined) {
-        merged[key] = value;
-      }
-      return merged;
-    }, {});
-  }
-  return copyThemeValue(override);
-};
-
-const parsedColor = (value) => {
-  const input = colorValue(value);
-  const color = d3Color(input);
-  if (!color || color.opacity > 0) {
-    return color;
-  }
-  // D3 discards RGB at zero alpha. Keep those channels for theme comparisons
-  // and for colors that may become visible again after an opacity edit.
-  const opaqueInput = String(input).trim().toLowerCase()
-    .replace(/^(rgba|hsla)\((.*),[^,]*\)$/, '$1($2,1)')
-    .replace(/^#([\da-f]{6})[\da-f]{2}$/, '#$1')
-    .replace(/^#([\da-f]{3})[\da-f]$/, '#$1')
-    .replace(/^transparent$/, '#000000');
-  const opaque = d3Color(opaqueInput);
-  if (opaque) opaque.opacity = color.opacity;
-  return opaque || color;
 };
 
 // Apply a themed RGB value without changing component-level transparency.
@@ -373,82 +318,52 @@ const normalizedLegendColors = (overrides = {}) => Object.fromEntries(
   Object.entries(overrides).map(([name, color]) => [normalizeLegendName(name), color]),
 );
 
-// Blend original primary RGB halfway toward black (light) or white (dark).
-// Always start from the source color, never a previously rendered shade.
-const primaryBackboneColor = (primaryColor, mode) => {
-  const color = parsedColor(primaryColor)?.rgb();
-  if (!color) return undefined;
-  const target = mode === 'dark' ? 255 : 0;
-  ['r', 'g', 'b'].forEach((channel) => {
-    color[channel] = Math.round((color[channel] + target) / 2);
-  });
-  return color.formatHex();
+const appearanceModes = ['light', 'dark'];
+const themeModes = ['default', ...appearanceModes];
+
+const themeModeColors = {
+  light: {
+    background: '#ffffff',
+    panel: '#f8fafc',
+    foreground: '#172033',
+    muted: '#64748b',
+  },
+  dark: {
+    background: '#111827',
+    panel: '#1f2937',
+    foreground: '#f3f4f6',
+    muted: '#94a3b8',
+  },
 };
 
+// Presets are canonical definitions; component profiles are resolved only for drawing.
 const createTheme = ({
-  id,
-  name,
-  description,
-  mode,
-  backgroundColor,
-  panelColor,
-  foregroundColor,
-  mutedColor,
-  backboneAlternateColor,
-  palettes,
+  id, name, description, mode, backgroundColor, panelColor, foregroundColor,
+  mutedColor, backboneAlternateColor, backboneColors, palettes,
 }) => {
-  const colorModes = Object.fromEntries(['light', 'dark'].map(appearance => {
-    const palette = palettes[appearance];
-    const primary = palette[0];
-    return [appearance, {
-      primaryColor: primary,
-      backbone: {color: primaryBackboneColor(primary, appearance)},
-      legendItems: {
-        colors: normalizedLegendColors({
-          cds: primary,
-          trna: palette[1],
-          rrna: palette[2],
-          'gc content': palette[3],
-          'gc skew+': palette[4],
-          'gc skew-': palette[5],
-          orf: palette[6],
-        }),
-        palette,
-      },
-    }];
-  }));
-  const native = colorModes[mode];
+  const pair = (value, role) => appearanceModes.map(appearance => (
+    appearance === mode ? value : themeModeColors[appearance][role]
+  ));
+  const colors = {
+    background: pair(backgroundColor, 'background'),
+    panel: pair(panelColor, 'panel'),
+    foreground: pair(foregroundColor, 'foreground'),
+    muted: pair(mutedColor, 'muted'),
+    backbone: appearanceModes.map(appearance => backboneColors?.[appearance]?.color
+      ?? primaryBackboneColor(palettes[appearance][0], appearance)),
+  };
+  const alternate = appearanceModes.map((appearance, index) => (
+    backboneColors?.[appearance]?.colorAlternate
+      ?? (appearance === mode ? backboneAlternateColor : colors.muted[index])
+  ));
   return {
-    id,
-    name,
-    description,
-    mode,
-    primaryColor: native.primaryColor,
-    colorModes,
-    settings: {
-      backgroundColor,
-      borderColor: null,
-    },
-    backbone: {
-      color: native.backbone.color,
-      colorAlternate: backboneAlternateColor,
-    },
-    ruler: {color: foregroundColor},
-    dividers: {color: mutedColor},
-    annotation: {color: foregroundColor},
-    legend: {
-      backgroundColor: panelColor,
-      defaultFontColor: foregroundColor,
-    },
-    captions: {
-      backgroundColor: panelColor,
-      fontColor: foregroundColor,
-    },
-    legendItems: {
-      ...copyThemeValue(native.legendItems),
-      // Reset item-specific font colors so the themed legend default is used.
-      fontColor: null,
-    },
+    id, name, description, defaultMode: mode, colors,
+    ...(alternate.some((color, index) => color !== colors.muted[index]) &amp;&amp; {
+      componentDefaults: {backbone: {colorAlternate: alternate}},
+    }),
+    palette: palettes,
+    primary: 0,
+    legendColors: {cds: 0, trna: 1, rrna: 2, 'gc content': 3, 'gc skew+': 4, 'gc skew-': 5, orf: 6},
   };
 };
 
@@ -484,7 +399,7 @@ const prokseeThemeSpecs = {
   },
   blueprint: {
     label: 'Blueprint',
-    description: 'Blue drawing inks, cyan, steel, chalk, and an amber accent on navy.',
+    description: 'Blue drawing inks, cyan, steel, and chalk with amber and green markup on navy.',
     mode: 'dark',
     background: '#071724',
     noHit: '#1b2a36',
@@ -715,7 +630,10 @@ export const Themes = {
     panelColor: '#ffffff',
     foregroundColor: '#000000',
     mutedColor: '#808080',
-    backboneAlternateColor: '#c8c8c8',
+    backboneColors: {
+      light: {color: '#808080', colorAlternate: '#c8c8c8'},
+      dark: {color: '#c8c8c8', colorAlternate: '#808080'},
+    },
     palettes: themePalettes.classic,
   }),
   modern: createTheme({
@@ -757,31 +675,8 @@ export const Themes = {
   ...prokseeThemes,
 };
 
-const appearanceModes = ['light', 'dark'];
-const themeModes = ['default', ...appearanceModes];
-
-const themeModeColors = {
-  light: {
-    background: '#ffffff',
-    panel: '#f8fafc',
-    foreground: '#172033',
-    muted: '#64748b',
-  },
-  dark: {
-    background: '#111827',
-    panel: '#1f2937',
-    foreground: '#f3f4f6',
-    muted: '#94a3b8',
-  },
-};
-
 const defaultThemeMode = (theme) => {
-  if (theme.mode !== undefined) {
-    if (!appearanceModes.includes(theme.mode)) {
-      throw new ThemeDataError(`Unknown theme mode '${theme.mode}'. Available modes: ${appearanceModes.join(', ')}.`);
-    }
-    return theme.mode;
-  }
+  if (theme.defaultMode !== undefined) return theme.defaultMode;
   const background = theme.settings?.backgroundColor;
   if (!parsedColor(background)) {
     return undefined;
@@ -832,143 +727,20 @@ const colorForThemeMode = (value, mode, backgrounds, targetContrast = 3) => {
   return withSourceOpacity(mode === 'light' ? '#000000' : '#ffffff');
 };
 
-const samePalette = (first, second) => (
-  Array.isArray(first) &amp;&amp; Array.isArray(second) &amp;&amp; first.length === second.length
-    &amp;&amp; first.every((color, index) => sameColor(color, second[index]))
-);
-
-// Paired defaults replace only unchanged source values. Editing a copied
-// preset's concrete colors or palette still opts those values into adaptation.
-const applyPairedColors = (original, adapted, source, target) => {
-  if (!source || !target) return adapted;
-  const result = {...adapted};
-  Object.entries(target).forEach(([key, value]) => {
-    if (!hasOwn(original || {}, key) || !hasOwn(source, key)) return;
-    if (value &amp;&amp; typeof value === 'object' &amp;&amp; !Array.isArray(value)) {
-      result[key] = applyPairedColors(original[key], adapted[key], source[key], value);
-    } else if (Array.isArray(value)
-      ? samePalette(original[key], source[key]) : sameColor(original[key], source[key])) {
-      result[key] = copyThemeValue(value);
-    }
-  });
-  return result;
-};
-
 /**
- * Return a theme adapted to a light or dark mode while preserving its
- * categorical hues. Optional `colorModes.light` and `colorModes.dark` supply
- * exact paired primary, backbone, and legend colors. Edits to a copied preset's
- * source values use automatic adaptation instead of their paired defaults.
- * A `default` request, or a request matching the theme's
- * declared mode, preserves its source colors. Legacy center-line settings are
- * omitted from returned definitions; the input is not mutated. Themes without
- * mode metadata fall back to inference from their background color.
- * Backbone colors matching the primary blend are rederived from `primaryColor`;
- * explicit different colors retain normal contrast adaptation. Null or omitted
- * border colors retain automatic coloring from each element's fill.
- *
- * @param {Object} theme - Theme definition to adapt.
- * @param {'default'|'light'|'dark'} [mode='default'] - Requested mode.
- * @returns {Object} Original theme or a copy with legacy fields removed or colors adjusted.
- * @throws {Error} If the theme or mode value is invalid.
+ * Resolve a canonical theme definition into component colors for one appearance.
+ * Omitted definition fields inherit Classic; authored pairs remain exact.
+ * Returns a drawing/preview profile without mutating the reusable definition.
+ * @param {Object} theme - Canonical definition with shared roles and paired palettes.
+ * @param {'default'|'light'|'dark'} [mode='default'] - Requested appearance.
+ * @returns {Object} Resolved component colors, named legend colors, and palette.
+ * @throws {ThemeDataError} For invalid definitions or modes.
  * @example
  * const lightAurora = themeForMode(Themes.aurora, 'light');
  */
-export const themeForMode = (theme, mode = 'default') => {
-  if (!theme || typeof theme !== 'object' || Array.isArray(theme)) {
-    throw new ThemeDataError('Theme must be an object.');
-  }
-  if (!themeModes.includes(mode)) {
-    throw new ThemeDataError(`Unknown theme mode '${mode}'. Available modes: ${themeModes.join(', ')}.`);
-  }
-  theme = withoutCenterLine(theme);
-  if (theme.primaryColor !== undefined &amp;&amp; !parsedColor(theme.primaryColor)) {
-    throw new ThemeDataError('Theme primaryColor must be a valid color.');
-  }
-  const sourceMode = defaultThemeMode(theme);
-  if (mode === 'default' || sourceMode === mode) {
-    return theme;
-  }
-
-  const modeColors = themeModeColors[mode];
-  const backgrounds = [modeColors.background, modeColors.panel];
-  const sourceMuted = theme.dividers?.color;
-  const categoricalColor = (color) => colorForThemeMode(color, mode, backgrounds);
-  const semanticColor = (color) => (
-    sourceMuted !== undefined &amp;&amp; colorKey(color) === colorKey(sourceMuted)
-      ? modeColors.muted
-      : categoricalColor(color)
-  );
-  const backboneSource = theme.backbone?.color
-    ?? theme.settings?.borderColor
-    ?? modeColors.muted;
-  const sourceBlend = primaryBackboneColor(theme.primaryColor, sourceMode);
-  // Copied presets may override the concrete backbone color.
-  const backboneColor = (
-    sourceBlend &amp;&amp; colorKey(backboneSource) === colorKey(sourceBlend)
-      ? primaryBackboneColor(theme.primaryColor, mode)
-      : categoricalColor(backboneSource)
-  );
-  const dividers = {
-    ...(theme.dividers || {}),
-    color: modeColors.muted,
-    ...(theme.dividers?.track &amp;&amp; {
-      track: {...theme.dividers.track, color: modeColors.muted},
-    }),
-    ...(theme.dividers?.slot &amp;&amp; {
-      slot: {...theme.dividers.slot, color: modeColors.muted},
-    }),
-  };
-  const legendItems = theme.legendItems &amp;&amp; {
-    ...theme.legendItems,
-    colors: Object.fromEntries(
-      Object.entries(theme.legendItems.colors || {})
-        .map(([name, color]) => [name, semanticColor(color)]),
-    ),
-    palette: (Array.isArray(theme.legendItems.palette) ? theme.legendItems.palette : [])
-      .map((color) => categoricalColor(color)),
-  };
-
-  if (legendItems &amp;&amp; hasOwn(legendItems, 'fontColor') &amp;&amp; legendItems.fontColor !== null) {
-    legendItems.fontColor = modeColors.foreground;
-  }
-
-  const adapted = {
-    ...theme,
-    mode,
-    settings: {
-      ...(theme.settings || {}),
-      backgroundColor: modeColors.background,
-      borderColor: theme.settings?.borderColor == null ? null : categoricalColor(theme.settings.borderColor),
-    },
-    backbone: {
-      ...(theme.backbone || {}),
-      color: backboneColor,
-      colorAlternate: modeColors.muted,
-    },
-    ruler: {...(theme.ruler || {}), color: modeColors.foreground},
-    dividers,
-    annotation: {...(theme.annotation || {}), color: theme.annotation?.color === null ? null : modeColors.foreground},
-    legend: {
-      ...(theme.legend || {}),
-      backgroundColor: modeColors.panel,
-      defaultFontColor: modeColors.foreground,
-    },
-    captions: {
-      ...(theme.captions || {}),
-      backgroundColor: modeColors.panel,
-      fontColor: modeColors.foreground,
-    },
-    ...(legendItems &amp;&amp; {legendItems}),
-  };
-  const sourceColors = theme.colorModes?.[sourceMode];
-  const targetColors = theme.colorModes?.[mode];
-  const paired = applyPairedColors(theme, adapted, sourceColors, targetColors);
-  if (sourceColors &amp;&amp; !sameColor(theme.primaryColor, sourceColors.primaryColor)) {
-    paired.backbone.color = adapted.backbone.color;
-  }
-  return paired;
-};
+export const themeForMode = (theme, mode = 'default') => (
+  resolveThemeDefinition(normalizeThemeDefinition(copyThemeValue(theme), Themes.classic), mode)
+);
 
 const stableHash = (name) => {
   let hash = 2166136261;
@@ -1026,26 +798,24 @@ const sameThemeValue = (first, second, compareColors = false) => {
  * color's opacity.
  * Reapply `cgv.theme.definition` to reset the map's custom RGB values using its
  * own base theme. Applying a registered ID instead selects that preset.
- * Each definition has a stable `id` used for lookup, a human-readable `name`
- * used for display, and a `mode` describing its default light or dark
- * appearance. Built-in theme keys match their IDs.
- *
- * Omitted component colors inherit Classic, adapted to the definition's declared
- * mode. A custom palette or named-color map replaces its named legend defaults.
- * Supported color sections are `settings`,
- * `backbone`, `ruler`, `dividers`, `annotation`,
- * `legend`, `captions`, and `legendItems`.
+ * Definitions use the same canonical color policy as compact saved map themes:
+ * `defaultMode`, shared `colors`, sparse `componentDefaults`, paired `palette`,
+ * optional `primary`, named `legendColors`, and optional `colorOrder`.
+ * Optional `id`, `name`, and `description` support theme pickers. Description
+ * prose stays on definitions and is omitted only from saved map JSON.
+ * Every authored color is an explicit [lightColor, darkColor] pair. Primary and
+ * named colors may instead reference a zero-based position in both palettes.
+ * Omitted roles inherit Classic. An authored role replaces inherited exceptions
+ * for its components; explicit componentDefaults take precedence over the role.
+ * A supplied palette or named-color map starts its own legend color policy.
+ * Use themeForMode() to resolve a definition into component colors for previews.
+ * The returned profile is for drawing, not a reusable definition.
  * `annotation.color` is applied only when the map already has an explicit
- * annotation color. An undefined annotation color remains undefined so labels
- * continue to use their feature colors.
- * Theme colors supply RGB only; any alpha in a theme color is ignored.
- * Opacity-only map edits do not customize the theme. Legend text can inherit
- * its default RGB while retaining individual `fontColorOpacity`.
- * Built-in `colorModes` store exact light/dark primary, backbone, named legend
- * colors, and seed palettes. Automatic seed assignments follow paired palette
- * positions across appearances. Custom definitions resolve missing partners
- * once before application. Copied presets can change concrete values to derive
- * new pairs; subsequent seed choices use the normalized palette positions.
+ * annotation color. Undefined annotation colors continue following features.
+ * Theme colors supply RGB only; alpha remains on the map's color properties.
+ * Opacity-only edits do not customize the theme. Legend text can inherit RGB
+ * while retaining individual `fontColorOpacity`.
+ * Automatic seed assignments follow palette positions across appearances.
  * Generated legend colors and custom foreground colors retain their
  * original color and authored appearance. Their derived shades use the final
  * backgrounds, including custom backgrounds, and refresh when those change.
@@ -1065,7 +835,7 @@ const sameThemeValue = (first, second, compareColors = false) => {
  * [lightColor, darkColor] pairs or palette indices for named colors and primary.
  * `mode` preserves the selected default/light/dark mode; `defaultMode` records
  * the theme's native light/dark appearance. Identity is optional and independent
- * of the preset registry. Expanded definitions and descriptions are not saved.
+ * of the preset registry. Descriptions are not saved; color policy is shared with reusable definitions.
  * Map `overrides` use [sourceColor, authoredMode] tuples. Single-color ruler,
  * annotation, and divider entries are direct tuples. `legendItems` contains
  * only swatch sources; `legendItemFonts` holds explicit item text sources.
@@ -1094,14 +864,14 @@ const sameThemeValue = (first, second, compareColors = false) => {
  * and `CDS-2` receive separate named or automatic colors. Map-specific overrides
  * use the full case-insensitive item name, preserving whitespace and separators
  * while treating `CDS` and `cds` as the same item identity.
- * `legendItems.colors` supplies authoritative named colors, and
- * `legendItems.palette` supplies seed colors for other categories. Built-in
+ * `legendColors` supplies authoritative named pairs or palette indices, and
+ * `palette` supplies seed colors for other categories. Built-in
  * themes name seven core categories: CDS, tRNA, rRNA, ORF, GC content, and GC skew+/-.
  * Available seeds are assigned without replacement and expanded with contrasting
  * HCL colors when necessary. Only present categories reserve named colors.
  * Existing automatic assignments stay stable, even if a later named or custom
  * color coincides with them. Custom themes may opt into preferred palette
- * positions using `legendItems.colorOrder`; built-ins do not include this list.
+ * positions using `colorOrder`; built-ins do not include this list.
  *
  * @example
  * // Apply a built-in theme.
@@ -1115,28 +885,13 @@ const sameThemeValue = (first, second, compareColors = false) => {
  * cgv.theme.apply('aurora');
  *
  * @example
- * // Apply a custom theme directly.
+ * // Apply a partial canonical definition.
  * cgv.theme.apply({
- *   id: 'ocean',
- *   name: 'Ocean',
- *   mode: 'light',
- *   settings: {
- *     backgroundColor: '#eef8ff',
- *     borderColor: '#003049'
- *   },
- *   legend: {
- *     backgroundColor: '#ffffff',
- *     defaultFontColor: '#003049'
- *   },
- *   legendItems: {
- *     colors: {
- *       cds: '#005f73',
- *       trna: '#ee9b00',
- *       'gc skew+': '#0a9396',
- *       'gc skew-': '#ca6702'
- *     },
- *     palette: ['#94d2bd', '#e9d8a6', '#bb3e03']
- *   }
+ *   id: 'ocean', name: 'Ocean', defaultMode: 'light',
+ *   description: 'Teal and amber on cool backgrounds.',
+ *   colors: {background: ['#eef8ff', '#111827']},
+ *   palette: {light: ['#005f73', '#9b6500'], dark: ['#58b5c7', '#e6b858']},
+ *   legendColors: {cds: 0, trna: 1}
  * });
  *
  * @example
@@ -1223,12 +978,12 @@ export class ThemeManager {
     return {...this._themes};
   }
 
-  /** @returns {Object|undefined} Currently applied theme. */
+  /** @returns {Object|undefined} Resolved component colors for the current appearance. */
   get current() {
     return this._currentTheme;
   }
 
-  /** @returns {Object|undefined} Active map's base definition, independent of registered presets. */
+  /** @returns {Object|undefined} Canonical base definition with display metadata, independent of registered presets. */
   get definition() {
     return this._currentDefinition;
   }
@@ -1281,9 +1036,9 @@ export class ThemeManager {
       return false;
     }
     const definition = this._normalizedDefinition(this._resolveTheme(themeOrId));
-    const {id, name, defaultMode, colorOrder, ...colors} = encodeThemeDefinition(this._currentDefinition, sameColor);
+    const {id, name, defaultMode, colorOrder, ...colors} = encodeThemeDefinition(this._currentDefinition);
     const {id: otherId, name: otherName, defaultMode: otherMode, colorOrder: otherOrder, ...otherColors}
-      = encodeThemeDefinition(definition, sameColor);
+      = encodeThemeDefinition(definition);
     return sameThemeValue({id, name, defaultMode, colorOrder},
       {id: otherId, name: otherName, defaultMode: otherMode, colorOrder: otherOrder})
       &amp;&amp; sameThemeValue(colors, otherColors, true);
@@ -1300,8 +1055,8 @@ export class ThemeManager {
    * @example
    * cgv.theme.register('ocean', {
    *   name: 'Ocean',
-   *   mode: 'light',
-   *   settings: {backgroundColor: '#eef8ff'}
+   *   defaultMode: 'light',
+   *   colors: {background: ['#eef8ff', '#111827']}
    * });
    * cgv.theme.apply('ocean');
    */
@@ -1319,24 +1074,19 @@ export class ThemeManager {
     const displayName = typeof theme.name === 'string' &amp;&amp; theme.name.trim()
       ? theme.name.trim()
       : themeId;
-    this._themes[themeId] = {...withoutCenterLine(theme), id: themeId, name: displayName};
+    this._themes[themeId] = this._normalizedDefinition({...theme, id: themeId, name: displayName});
     return this;
   }
 
   /**
    * Apply a registered theme ID or a custom theme object and redraw the map.
-   * Theme sections are optional. Supported sections are settings, backbone,
-   * ruler, dividers, annotation, legend, captions, and
-   * legendItems. `legendItems.colors` maps normalized names to authoritative
-   * colors, and `legendItems.palette` supplies seeds for deterministic automatic
-   * colors. Custom themes may optionally use `legendItems.colorOrder` for
-   * preferred palette positions. Omitted component colors inherit Classic,
-   * adapted to the declared mode. Supplying a palette or named-color map starts
-   * a separate legend color policy without inheriting Classic's named colors.
-   * Partial presets are independent of the map's editing history.
-   * Optional `colorModes.light` and `colorModes.dark` define exact paired defaults
-   * for component colors, primaryColor, legendItems.colors, and legendItems.palette.
-   * Both appearances supply corresponding values, with seeds paired by position.
+   * Accepts canonical definitions with shared `colors`, sparse `componentDefaults`,
+   * paired `palette`, `legendColors`, optional `primary`, and optional `colorOrder`.
+   * Authored colors use explicit [light, dark] pairs. Named colors and primary
+   * may reference a palette position. Omitted roles inherit Classic; a supplied
+   * palette or named-color map starts a separate category policy. Definitions are
+   * completed independently of the map's editing history. Description stays on
+   * the reusable definition and is omitted from map JSON.
    * Applying a theme replaces the base definition and clears
    * current RGB overrides while preserving map opacity. Use {@link ThemeManager#setMode|setMode()} to change
    * modes while preserving overrides.
@@ -1348,7 +1098,7 @@ export class ThemeManager {
    * @param {Boolean} [options.draw=true] - Redraw after updating colors.
    * @param {'default'|'light'|'dark'} [options.mode] - Appearance mode; defaults
    *   to the selected mode, or default when no theme is active. Default uses the
-   *   theme's declared or inferred mode.
+   *   theme's defaultMode.
    * @param {Object} [options.overrides] - [sourceColor, authoredMode] tuples in the format
    *   returned by toJSON(). Captions use destination indices and legend swatches
    *   and item fonts use separate full, lowercase name maps. Replaces existing
@@ -1356,17 +1106,13 @@ export class ThemeManager {
    * @param {Object} [options.legendAssignments] - Palette indices or generated
    *   [sourceColor, authoredMode] tuples keyed
    *   by normalized legend name, as returned by toJSON(). Unmatched names are ignored.
-   * @returns {Object} Applied theme definition.
+   * @returns {Object} Resolved component profile; the reusable definition is available as definition.
    * @example
    * cgv.theme.apply({
-   *   id: 'ocean',
-   *   name: 'Ocean',
-   *   mode: 'light',
-   *   settings: {backgroundColor: '#eef8ff'},
-   *   legendItems: {
-   *     colors: {cds: '#005f73', trna: '#ee9b00'},
-   *     palette: ['#0a9396', '#ca6702']
-   *   }
+   *   id: 'ocean', name: 'Ocean', defaultMode: 'light',
+   *   colors: {background: ['#eef8ff', '#111827']},
+   *   palette: {light: ['#005f73', '#9b6500'], dark: ['#58b5c7', '#e6b858']},
+   *   legendColors: {cds: 0, trna: 1}
    * });
    */
   apply(themeOrId, {draw = true, mode = this._currentMode || 'default', overrides, legendAssignments = {}} = {}) {
@@ -1375,10 +1121,7 @@ export class ThemeManager {
     const theme = themeForMode(definition, mode);
     // Validate every supplied source before replacing the active design.
     const restoredOverrides = this._overrideRecords(decodeThemeOverrides(overrides), theme);
-    const restoredAssignments = decodeLegendAssignments(legendAssignments, {
-      light: definition.colorModes.light.legendItems.palette,
-      dark: definition.colorModes.dark.legendItems.palette,
-    });
+    const restoredAssignments = decodeLegendAssignments(legendAssignments, definition.palette);
 
     this._currentDefinition = definition;
     this._currentTheme = theme;
@@ -1491,7 +1234,7 @@ export class ThemeManager {
     return {
       schemaVersion: 1,
       mode: this._currentMode,
-      ...encodeThemeDefinition(this._currentDefinition, sameColor),
+      ...encodeThemeDefinition(this._currentDefinition),
       ...(Object.keys(overrides).length &amp;&amp; {overrides}),
       ...(this._legendAssignments.size &amp;&amp; {
         legendAssignments: encodeLegendAssignments(this._legendAssignments),
@@ -1550,6 +1293,9 @@ export class ThemeManager {
     this._currentTheme = theme;
     this._currentId = definition.id;
     this._currentMode = mode;
+    // Loaded records already have independent sources. Initialize them before
+    // restoring overrides so divider-copy inheritance only applies to edits.
+    this._colorEntries().forEach(({record}) => this._stateFor(record));
     this._overrideRecords(overrides).forEach(({record, key, source}) => {
       this._stateFor(record).overrides[key] = source;
     });
@@ -1561,79 +1307,6 @@ export class ThemeManager {
     this._rememberColors();
 
     this._notifyTheme({loaded: true});
-  }
-
-  // Validate saved colors before mode conversion and reconciliation can use them.
-  // Unknown properties and independent color settings remain ignored.
-  _validateThemeDefinition(definition) {
-    if (definition.colorModes !== undefined) {
-      const modes = definition.colorModes;
-      if (!modes || typeof modes !== 'object' || Array.isArray(modes)
-        || Object.keys(modes).some(mode => !appearanceModes.includes(mode))) {
-        throw new ThemeDataError('Theme colorModes must contain light and dark color definitions.');
-      }
-      appearanceModes.forEach(mode => {
-        const colors = modes[mode];
-        if (!colors || typeof colors !== 'object' || Array.isArray(colors)
-          || Object.keys(colors).some(key => !['primaryColor', ...themeSectionNames].includes(key))) {
-          throw new ThemeDataError(`Theme colorModes.${mode} must define component colors.`);
-        }
-        this._validateThemeDefinition(colors);
-      });
-      const palettes = appearanceModes.map(mode => modes[mode].legendItems?.palette);
-      if (palettes.every(Array.isArray) &amp;&amp; palettes[0].length !== palettes[1].length) {
-        throw new ThemeDataError('Theme light and dark palettes must have equal lengths.');
-      }
-    }
-    const validateColor = (value, path, nullable = false) => {
-      if (!(nullable &amp;&amp; value === null) &amp;&amp; (typeof value !== 'string' || !parsedColor(value))) {
-        throw new ThemeDataError(`Theme ${path} must be a valid color${nullable ? ' or null' : ''}.`);
-      }
-    };
-    if (definition.primaryColor !== undefined) {
-      validateColor(definition.primaryColor, 'primaryColor');
-    }
-    const sections = {
-      ...componentColorKeys,
-      dividers: ['color'],
-      captions: ['backgroundColor', 'fontColor'],
-      legendItems: ['fontColor'],
-    };
-    Object.entries(sections).forEach(([path, keys]) => {
-      const section = path.split('.').reduce((value, key) => value?.[key], definition);
-      if (section === undefined) {
-        return;
-      }
-      if (!section || typeof section !== 'object' || Array.isArray(section)) {
-        throw new ThemeDataError(`Theme ${path} must be an object.`);
-      }
-      keys.forEach((key) => {
-        if (section[key] !== undefined) {
-          const nullable = path === 'annotation' || (path === 'legendItems' &amp;&amp; key === 'fontColor')
-            || (path === 'settings' &amp;&amp; key === 'borderColor');
-          validateColor(section[key], `${path}.${key}`, nullable);
-        }
-      });
-    });
-    const {colors, palette, colorOrder} = definition.legendItems || {};
-    if (colors !== undefined) {
-      if (!colors || typeof colors !== 'object' || Array.isArray(colors)) {
-        throw new ThemeDataError('Theme legendItems.colors must be an object.');
-      }
-      Object.entries(colors).forEach(([name, value]) => {
-        validateColor(value, `legendItems.colors.${name}`, true);
-      });
-    }
-    if (palette !== undefined) {
-      if (!Array.isArray(palette)) {
-        throw new ThemeDataError('Theme legendItems.palette must be an array.');
-      }
-      palette.forEach((value, index) => validateColor(value, `legendItems.palette.${index}`));
-    }
-    if (colorOrder !== undefined &amp;&amp; (!Array.isArray(colorOrder)
-      || colorOrder.some(name => typeof name !== 'string'))) {
-      throw new ThemeDataError('Theme legendItems.colorOrder must be an array of names.');
-    }
   }
 
   // Records are identified by object during editing. JSON uses their current
@@ -2024,44 +1697,7 @@ export class ThemeManager {
   }
 
   _normalizedDefinition(theme) {
-    this._validateThemeDefinition(theme);
-    const definition = this._materializeThemeDefinition(theme);
-    return normalizeThemeDefinition(definition, themeForMode);
-  }
-
-  _materializeThemeDefinition(theme) {
-    theme = withoutCenterLine(theme);
-    // All sequence settings are independent of themes.
-    if (hasOwn(theme, 'sequence')) {
-      const {sequence, ...definition} = theme;
-      theme = definition;
-    }
-    const complete = appearanceModes.includes(theme.mode)
-      &amp;&amp; themeSectionNames.every((section) => hasOwn(theme, section))
-      &amp;&amp; Object.entries(componentColorKeys).every(([name, keys]) => {
-        const path = name.split('.');
-        const section = path.reduce((value, key) => value?.[key], theme);
-        return keys.every((key) => hasOwn(section || {}, key)
-          || (path[0] === 'dividers' &amp;&amp; hasOwn(theme.dividers || {}, key)));
-      })
-      &amp;&amp; ['backgroundColor', 'fontColor'].every((key) => hasOwn(theme.captions || {}, key))
-      &amp;&amp; ['colors', 'palette', 'fontColor'].every((key) => hasOwn(theme.legendItems || {}, key));
-    if (complete) {
-      return theme;
-    }
-    const mode = defaultThemeMode(theme) || 'light';
-    const base = themeForMode(Themes.classic, mode);
-    const sections = Object.fromEntries(themeSectionNames.map((section) => [section, base[section]]));
-    // A custom color policy must not silently retain Classic's named categories.
-    // To extend those mappings, callers can explicitly spread a preset's colors.
-    if (theme.legendItems?.palette !== undefined || theme.legendItems?.colors !== undefined) {
-      sections.legendItems = {...base.legendItems, colors: {}};
-    }
-    const primaryBlend = primaryBackboneColor(theme.primaryColor, mode);
-    if (primaryBlend) {
-      sections.backbone = {...sections.backbone, color: primaryBlend};
-    }
-    return {...mergeThemeValues(sections, theme), mode};
+    return normalizeThemeDefinition(copyThemeValue(theme), Themes.classic);
   }
 
   _resolveTheme(themeOrId) {
@@ -2230,7 +1866,7 @@ export class ThemeManager {
       usedColors: new Set(),
       // Distinguish equal RGB in one appearance by the full paired policy.
       seedKeys: palette.map((color, index) => appearanceModes.map(mode =>
-        colorKey(this._currentDefinition.colorModes[mode].legendItems.palette[index])).join('|')),
+        colorKey(this._currentDefinition.palette[mode][index])).join('|')),
       usedSeeds: new Set(),
     };
     this._legendAssignments.forEach((source, name) => {
@@ -2409,7 +2045,9 @@ export class ThemeManager {
         color = this._resolveColorSource(source, item);
       } else if (hasOwn(state.colors, name)) {
         color = state.colors[name] ?? colorValue(item.swatchColor);
-        const pair = appearanceModes.map(mode => this._currentDefinition.colorModes[mode].legendItems.colors[name]);
+        const value = this._currentDefinition.legendColors[name];
+        const pair = typeof value === 'number'
+          ? appearanceModes.map(mode => this._currentDefinition.palette[mode][value]) : value;
         if (pair.every(value => value != null)) {
           const key = pair.map(colorKey).join('|');
           if (state.seedKeys.includes(key)) seedKey = key;

@@ -394,7 +394,7 @@ async function checkMarkdown(context, origin) {
   const [, firstFeatureLine, lastFeatureLine] = featureLink.match(/^#lines\.(\d+)-(\d+)$/);
   const linkedFeature = lines.slice(Number(firstFeatureLine) - 1, Number(lastFeatureLine)).join('\n').trim().replace(/,$/, '');
   assert.deepEqual(JSON.parse(linkedFeature), exampleJSON.cgview.features[0], 'The prose link must highlight the first feature.');
-  assert.equal(ranges.length, 14, 'JSON navigation is incomplete.');
+  assert.equal(ranges.length, 13, 'JSON navigation is incomplete.');
   for (const { name, range: [start, end] } of ranges) {
     assert(lines[start - 1]?.includes(`"${name}":`), `JSON link for ${name} starts at the wrong line.`);
     if (end) assert(/^\s*[}\]]/.test(lines[end - 1]), `JSON link for ${name} ends at the wrong line.`);

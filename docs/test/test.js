@@ -348,39 +348,40 @@ svgModeCheckbox.checked = showSVGTest;
 // This custom theme extends the built-in modern theme and overrides a few
 // base and semantic legend colors as an example for plugin consumers.
 const customTestTheme = {
-  ...CGView.Themes.modern,
   id: 'custom',
   name: 'Custom',
-  settings: {
-    ...CGView.Themes.modern.settings,
-    backgroundColor: '#fff7ed',
-    borderColor: '#431407',
+  defaultMode: 'light',
+  colors: {
+    background: ['#fff7ed', '#111827'],
+    panel: ['#ffedd5', '#1f2937'],
+    foreground: ['#431407', '#f3f4f6'],
+    muted: ['#94a3b8', '#94a3b8'],
+    backbone: ['#9a3412', '#bb512b']
   },
-  backbone: {
-    ...CGView.Themes.modern.backbone,
-    color: '#9a3412',
-    colorAlternate: '#fed7aa',
-  },
-  legend: {
-    ...CGView.Themes.modern.legend,
-    backgroundColor: '#ffedd5',
-    defaultFontColor: '#431407',
-  },
-  captions: {
-    ...CGView.Themes.modern.captions,
-    backgroundColor: '#ffedd5',
-    fontColor: '#431407',
-  },
-  legendItems: {
-    ...CGView.Themes.modern.legendItems,
-    colors: {
-      ...CGView.Themes.modern.legendItems.colors,
-      cds: '#c2410c',
-      trna: '#7c3aed',
-      rrna: '#0891b2',
+  componentDefaults: {
+    settings: {
+      borderColor: ['#431407', '#9c6354']
     },
-    palette: ['#c2410c', '#7c3aed', '#0891b2', '#65a30d', '#db2777'],
+    backbone: {
+      colorAlternate: ['#fed7aa', '#94a3b8']
+    },
+    ruler: ['#172033', '#f3f4f6'],
+    annotation: ['#172033', '#f3f4f6']
   },
+  palette: {
+    light: ['#c2410c', '#7c3aed', '#0891b2', '#65a30d', '#db2777'],
+    dark: ['#c84712', '#8b47fc', '#0891b2', '#65a30d', '#db2777']
+  },
+  primary: ['#4e79a7', '#4e79a7'],
+  legendColors: {
+    cds: 0,
+    'gc content': ['#5b9c97', '#76b7b2'],
+    'gc skew+': ['#59a14f', '#59a14f'],
+    'gc skew-': ['#edc948', '#edc948'],
+    orf: ['#b07aa1', '#b07aa1'],
+    rrna: 2,
+    trna: 1
+  }
 };
 
 const themeButtonsContainer = document.getElementById('theme-buttons');

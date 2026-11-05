@@ -5,31 +5,34 @@ import {Themes, themeForMode} from '../src/PluginTheme';
 const rgba = value => new Color(value).rgbaString;
 const snapshot = viewer => JSON.parse(JSON.stringify(viewer.io.toJSON()));
 const pairedTheme = () => ({
-  id: 'paired', mode: 'light',
-  legendItems: {colors: {cds: '#123456'}, palette: ['#345678', '#864210']},
-  colorModes: {
-    light: {legendItems: {colors: {cds: '#123456'}, palette: ['#345678', '#864210']}},
-    dark: {legendItems: {colors: {cds: '#fedcba'}, palette: ['#78cdef', '#f5c065']}},
+  id: 'paired',
+  defaultMode: 'light',
+  palette: {
+    light: ['#345678', '#864210'],
+    dark: ['#78cdef', '#f5c065']
   },
+  legendColors: {
+    cds: ['#123456', '#fedcba']
+  }
 });
 
 describe('Authored theme color pairs', () => {
   test('returns exact named colors and palettes without mutating the source', () => {
     const source = pairedTheme();
     // Intentionally low contrast authored choices are not silently changed.
-    source.colorModes.dark.legendItems.colors.cds = '#101010';
+    source.legendColors.cds[1] = '#101010';
     const original = JSON.parse(JSON.stringify(source));
     const dark = themeForMode(source, 'dark');
     expect(dark.legendItems.colors.cds).toBe('#101010');
     expect(dark.legendItems.palette).toEqual(['#78cdef', '#f5c065']);
-    expect(themeForMode(dark, 'light').legendItems).toEqual(source.legendItems);
+    expect(themeForMode(source, 'light').legendItems.colors.cds).toBe('#123456');
     expect(source).toEqual(original);
   });
 
-  test('copied presets adapt edited colors and replacement palettes independently', () => {
+  test('copied definitions use explicitly edited pairs and replacement palettes', () => {
     const source = pairedTheme();
-    source.legendItems.colors.cds = '#ff8800';
-    source.legendItems.palette = ['#ee8844'];
+    source.legendColors.cds = ['#ff8800', '#ff8800'];
+    source.palette = {light: ['#ee8844'], dark: ['#ee8844']};
     const dark = themeForMode(source, 'dark');
     expect(dark.legendItems.colors.cds).toBe('#ff8800');
     expect(dark.legendItems.palette).toEqual(['#ee8844']);
@@ -65,13 +68,13 @@ describe('Paired palettes through legend editing and persistence', () => {
     cgv.theme.apply(definition, {mode: start, draw: false});
     const original = items.map(item => item.swatchColor.rgbaString);
     const sources = cgv.theme.toJSON().legendAssignments;
-    const indices = original.map(value => definition.colorModes[start].legendItems.palette.map(rgba).indexOf(value));
+    const indices = original.map(value => definition.palette[start].map(rgba).indexOf(value));
     expect([...indices].sort()).toEqual([0, 1]);
     items[0].swatchColor.opacity = 0.4;
     const other = start === 'light' ? 'dark' : 'light';
     cgv.theme.setMode(other, {draw: false});
     items.forEach((item, i) => {
-      expect(item.swatchColor.rgbString).toBe(new Color(definition.colorModes[other].legendItems.palette[indices[i]]).rgbString);
+      expect(item.swatchColor.rgbString).toBe(new Color(definition.palette[other][indices[i]]).rgbString);
     });
     expect(items[0].swatchColor.opacity).toBe(0.4);
     cgv.legend.addItems({name: 'Generated'});
@@ -80,8 +83,8 @@ describe('Paired palettes through legend editing and persistence', () => {
     loaded.io.loadJSON(saved);
     expect(loaded.theme.customized).toBe(false);
     for (const mode of ['light', 'dark']) {
-      expect(loaded.theme.definition.colorModes[mode].legendItems.palette).toEqual(definition.colorModes[mode].legendItems.palette);
-      expect(loaded.theme.definition.colorModes[mode].legendItems.colors).toEqual(definition.colorModes[mode].legendItems.colors);
+      expect(loaded.theme.definition.palette[mode]).toEqual(definition.palette[mode]);
+      expect(loaded.theme.definition.legendColors).toEqual(definition.legendColors);
     }
     for (let cycle = 0; cycle < 3; cycle++) {
       loaded.theme.setMode(start, {draw: false});
@@ -160,7 +163,8 @@ describe('Paired palettes through legend editing and persistence', () => {
 
   test('a copied preset with a replacement palette uses that palette for new dark categories', () => {
     const definition = pairedTheme();
-    definition.legendItems = {colors: {}, palette: ['#dd8844']};
+    definition.legendColors = {};
+    definition.palette = {light: ['#dd8844'], dark: ['#dd8844']};
     cgv.theme.apply(definition, {mode: 'dark', draw: false});
     const item = cgv.legend.addItems({name: 'New'})[0];
     expect(item.swatchColor.rgbaString).toBe(rgba('#dd8844'));

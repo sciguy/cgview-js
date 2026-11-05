@@ -83,7 +83,7 @@ describe('ThemePlugin', () => {
   test('serializes Classic only after explicitly applying it', () => {
     cgv.theme.apply('classic', {draw: false});
     expect(cgv.theme.matches(Themes.classic)).toBe(true);
-    expect(cgv.theme.definition.mode).toBe(Themes.classic.mode);
+    expect(cgv.theme.definition.defaultMode).toBe(Themes.classic.defaultMode);
     expect(cgv.theme.currentId).toBe('classic');
     expect(cgv.theme.currentMode).toBe('default');
     expect(cgv.io.toJSON().cgview.theme).toMatchObject({
@@ -96,8 +96,10 @@ describe('ThemePlugin', () => {
   test('does not serialize registered themes that are not active', () => {
     cgv.theme.register('unused', {
       name: 'Unused',
-      mode: 'light',
-      settings: {backgroundColor: '#ffffff'},
+      defaultMode: 'light',
+      colors: {
+        background: ['#ffffff', '#111827']
+      }
     });
 
     expect(cgv.theme.current).toBeUndefined();
@@ -159,8 +161,8 @@ describe('ThemePlugin', () => {
     cgv.theme.apply('classic', {draw: false});
     const themed = cgv.addFeatures({start: 40, stop: 50, legend: 'tRNA'})[0];
     expect(generateColor).not.toHaveBeenCalled();
-    expect(themed.legend.swatchColor.rgbaString).toBe(rgba(Themes.classic.legendItems.colors.trna));
-    expect(first.legend.swatchColor.rgbaString).toBe(rgba(Themes.classic.legendItems.colors.cds));
+    expect(themed.legend.swatchColor.rgbaString).toBe(rgba(themeForMode(Themes.classic).legendItems.colors.trna));
+    expect(first.legend.swatchColor.rgbaString).toBe(rgba(themeForMode(Themes.classic).legendItems.colors.cds));
   });
 
   test('includes and applies the Proksee Theme set', () => {
@@ -177,12 +179,12 @@ describe('ThemePlugin', () => {
       expect(theme.name).not.toHaveLength(0);
       expect(theme.description).toEqual(expect.any(String));
       expect(theme.description).not.toHaveLength(0);
-      expect(['light', 'dark']).toContain(theme.mode);
+      expect(['light', 'dark']).toContain(theme.defaultMode);
       expect(theme).not.toHaveProperty('sequence');
       expect(theme).not.toHaveProperty('centerLine');
     });
     expect(Themes.deep_ocean.name).toBe('Deep Ocean');
-    expect(Themes.magma_ocean.legendItems.palette.slice(0, 8)).toEqual([
+    expect(themeForMode(Themes.magma_ocean).legendItems.palette.slice(0, 8)).toEqual([
       '#d89863',
       '#b983e0',
       '#e7b648',
@@ -195,7 +197,7 @@ describe('ThemePlugin', () => {
 
     const cds = cgv.legend.addItems({name: 'CDS'})[0];
     prokseeThemeNames.forEach((id) => {
-      const theme = Themes[id];
+      const theme = themeForMode(Themes[id]);
       cgv.theme.apply(id, {draw: false});
 
       expect(cgv.settings.backgroundColor.rgbaString).toBe(rgba(theme.settings.backgroundColor));
@@ -218,12 +220,12 @@ describe('ThemePlugin', () => {
         expect(theme.name).toBe(source.name);
         expect(theme.mode).toBe(mode);
         expect(theme).not.toHaveProperty('centerLine');
-        expect(themeForMode(source, 'default')).toBe(source);
+        expect(themeForMode(source, 'default').mode).toBe(source.defaultMode);
         expect(theme.legendItems.colors.cds).toBe(theme.legendItems.palette[0]);
         expect(theme.legendItems.colors.cds).not.toBe(theme.backbone.color);
         expect(new Set(theme.legendItems.palette).size).toBe(theme.legendItems.palette.length);
 
-        if (theme !== source) {
+        if (mode !== source.defaultMode) {
           expect(theme.settings.backgroundColor).toBe(mode === 'light' ? '#ffffff' : '#111827');
           expect(theme.ruler.color).toBe(mode === 'light' ? '#172033' : '#f3f4f6');
           [
@@ -258,7 +260,7 @@ describe('ThemePlugin', () => {
     }));
 
     const defaultAurora = cgv.theme.apply('aurora', {draw: false, mode: 'default'});
-    expect(defaultAurora).toBe(cgv.theme.definition);
+    expect(defaultAurora).toBe(cgv.theme.current);
     expect(cgv.theme.matches(Themes.aurora)).toBe(true);
     expect(defaultAurora.mode).toBe('dark');
     expect(cgv.theme.currentMode).toBe('default');
@@ -269,7 +271,11 @@ describe('ThemePlugin', () => {
   });
 
   test.each(['default', 'light', 'dark'])('discards legacy center-line definitions in %s mode without mutating inputs', (mode) => {
-    const legacy = {...Themes.modern, centerLine: {color: '#ff0000'}};
+    const legacy = { ...Themes.modern,
+      centerLine: {
+        color: '#ff0000'
+      }
+    };
     const original = JSON.parse(JSON.stringify(legacy));
     const centerLine = cgv.centerLine.toJSON();
 
@@ -311,8 +317,8 @@ describe('ThemePlugin', () => {
   test.each([
     ['modern', 'default', 'dark', 'light'],
     ['aurora', 'default', 'light', 'dark'],
-    [{settings: {backgroundColor: '#fafafa'}}, 'default', 'dark', 'light'],
-    [{settings: {backgroundColor: '#121212'}}, 'default', 'light', 'dark'],
+    [{colors: {background: ['#fafafa', '#111827']}}, 'default', 'dark', 'light'],
+    [{defaultMode: 'dark', colors: {background: ['#ffffff', '#121212']}}, 'default', 'light', 'dark'],
     [{}, 'default', 'dark', 'light'],
     ['aurora', 'light', 'dark', 'light'],
     ['modern', 'dark', 'light', 'dark'],
@@ -409,12 +415,14 @@ describe('ThemePlugin', () => {
     expect(item.swatchColor.rgbaString).toBe(rgba('#ffa500'));
   });
 
-  test('infers mode for custom themes without mode metadata', () => {
+  test('defaults partial custom themes to the Classic light appearance', () => {
     const customTheme = {
-      settings: {backgroundColor: '#ffffff'},
+      colors: {
+        background: ['#ffffff', '#111827']
+      }
     };
 
-    expect(themeForMode(customTheme, 'light')).toBe(customTheme);
+    expect(themeForMode(customTheme).mode).toBe('light');
     expect(themeForMode(customTheme, 'dark')).toEqual(expect.objectContaining({
       mode: 'dark',
       settings: expect.objectContaining({backgroundColor: '#111827'}),
@@ -446,24 +454,45 @@ describe('ThemePlugin', () => {
     const palette = ['#778899'];
 
     cgv.theme.apply({
+      defaultMode: 'dark',
       id: 'custom',
       name: 'Custom',
-      settings: {backgroundColor: '#101820', borderColor: '#f2aa4c'},
-      backbone: {color: '#111111', colorAlternate: '#222222'},
-      ruler: {color: '#333333'},
-      dividers: {color: '#444444'},
-      annotation: {color: '#777777'},
-      legend: {backgroundColor: '#888888', defaultFontColor: '#999999'},
-      captions: {backgroundColor: '#aaaaaa', fontColor: '#bbbbbb'},
-      legendItems: {
-        colors: {
-          cds: '#123456',
-          'CDS-2': '#234567',
-          'repeat-region': '#654321',
-        },
-        palette,
-        fontColor: null,
+      colors: {
+        background: ['#ffffff', '#101820'],
+        backbone: ['#111111', '#111111']
       },
+      componentDefaults: {
+        settings: {
+          borderColor: ['#c58224', '#f2aa4c']
+        },
+        backbone: {
+          colorAlternate: ['#64748b', '#222222']
+        },
+        ruler: ['#172033', '#333333'],
+        annotation: ['#172033', '#777777'],
+        legend: {
+          backgroundColor: ['#f8fafc', '#888888'],
+          defaultFontColor: ['#172033', '#999999']
+        },
+        captions: {
+          backgroundColor: ['#f8fafc', '#aaaaaa'],
+          fontColor: ['#172033', '#bbbbbb']
+        },
+        dividers: {
+          track: ['#64748b', '#444444'],
+          slot: ['#64748b', '#444444']
+        },
+        legendItemFonts: [null, null]
+      },
+      palette: {
+        light: ['#778899'],
+        dark: ['#778899']
+      },
+      legendColors: {
+        cds: ['#123456', '#123456'],
+        'cds 2': ['#234567', '#234567'],
+        'repeat region': ['#654321', '#654321']
+      }
     }, {draw: false});
 
     expect(cgv.settings.backgroundColor.rgbaString).toBe(rgba('#101820'));
@@ -493,7 +522,7 @@ describe('ThemePlugin', () => {
     cgv.annotation.update({color: '#123456'});
 
     cgv.theme.apply('vibrant', {draw: false});
-    expect(cgv.annotation.color.rgbaString).toBe(rgba(Themes.vibrant.annotation.color));
+    expect(cgv.annotation.color.rgbaString).toBe(rgba(themeForMode(Themes.vibrant).annotation.color));
 
     expect(cgv.theme.customized).toBe(false);
   });
@@ -506,8 +535,14 @@ describe('ThemePlugin', () => {
     ]);
 
     cgv.theme.apply({
-      legend: {backgroundColor: '#888888'},
-      captions: {backgroundColor: '#aaaaaa'},
+      componentDefaults: {
+        legend: {
+          backgroundColor: ['#888888', '#1f2937']
+        },
+        captions: {
+          backgroundColor: ['#aaaaaa', '#1f2937']
+        }
+      }
     }, {draw: false});
 
     expect(cgv.legend.backgroundColor.rgbaString)
@@ -531,7 +566,10 @@ describe('ThemePlugin', () => {
     ]);
 
     cgv.theme.apply({
-      legendItems: {palette: ['#ff0000', '#00ff00', '#0000ff']},
+      palette: {
+        light: ['#ff0000', '#00ff00', '#0000ff'],
+        dark: ['#ff0000', '#00ff00', '#7951f6']
+      }
     }, {draw: false});
 
     expect(first.swatchColor.rgbaString).toBe(second.swatchColor.rgbaString);
@@ -545,7 +583,12 @@ describe('ThemePlugin', () => {
     ]);
     const palette = ['#ff0000', '#00ff00', '#0000ff'];
 
-    cgv.theme.apply({legendItems: {palette}}, {draw: false});
+    cgv.theme.apply({
+      palette: {
+        light: ['#ff0000', '#00ff00', '#0000ff'],
+        dark: ['#ff0000', '#00ff00', '#7951f6']
+      }
+    }, {draw: false});
 
     const assignedColors = items.map((item) => item.swatchColor.rgbaString);
     expect(new Set(assignedColors)).toEqual(new Set(palette.map((color) => rgba(color))));
@@ -555,7 +598,7 @@ describe('ThemePlugin', () => {
     const item = cgv.legend.addItems({name: 'AMR'})[0];
     Object.values(Themes).forEach((theme) => {
       cgv.theme.apply(theme.id, {draw: false, mode: 'default'});
-      expect(theme.legendItems.palette.map(rgba)).toContain(item.swatchColor.rgbaString);
+      expect(theme.palette[theme.defaultMode].map(rgba)).toContain(item.swatchColor.rgbaString);
       expect(cgv.theme.toJSON()).not.toHaveProperty('colorOrder');
     });
   });
@@ -564,7 +607,7 @@ describe('ThemePlugin', () => {
     const cds = cgv.legend.addItems({name: 'CDS'})[0];
     const amr = cgv.legend.addItems({name: 'AMR'})[0];
     const fallbackItems = cgv.legend.addItems(
-      Array.from({length: Themes.blueprint.legendItems.palette.length}, (_, index) => ({
+      Array.from({length: themeForMode(Themes.blueprint).legendItems.palette.length}, (_, index) => ({
         name: `Unlisted category ${index + 1}`,
       })),
     );
@@ -572,8 +615,8 @@ describe('ThemePlugin', () => {
     cgv.theme.apply('blueprint', {draw: false});
 
     const fallbackColors = [amr, ...fallbackItems].map((item) => item.swatchColor.rgbaString);
-    const cdsColor = rgba(Themes.blueprint.legendItems.colors.cds);
-    Themes.blueprint.legendItems.palette.slice(1).forEach((color) => {
+    const cdsColor = rgba(themeForMode(Themes.blueprint).legendItems.colors.cds);
+    themeForMode(Themes.blueprint).legendItems.palette.slice(1).forEach((color) => {
       expect(fallbackColors).toContain(rgba(color));
     });
     expect(fallbackColors).not.toContain(cdsColor);
@@ -586,21 +629,22 @@ describe('ThemePlugin', () => {
     const items = cgv.legend.addItems(names.map(name => ({name})));
     cgv.theme.apply('blueprint', {draw: false});
 
-    const palette = Themes.blueprint.legendItems.palette.map(rgba);
+    const palette = themeForMode(Themes.blueprint).legendItems.palette.map(rgba);
     items.forEach(item => expect(palette).toContain(item.swatchColor.rgbaString));
     expect(new Set(items.map(item => item.swatchColor.rgbaString)).size).toBe(items.length);
     expect(Object.keys(cgv.theme.toJSON().legendAssignments)).toEqual(names.map(name => name.toLowerCase()).sort());
   });
 
-  test('every preset has explicit core colors that do not depend on palette positions at runtime', () => {
+  test('every preset maps the seven core categories to paired palette positions', () => {
     const names = ['cds', 'trna', 'rrna', 'gc content', 'gc skew+', 'gc skew-', 'orf'];
     const items = cgv.legend.addItems(names.map(name => ({name})));
     Object.values(Themes).forEach((theme) => {
-      const expected = theme.legendItems.palette.slice(0, 7);
-      expect(Object.keys(theme.legendItems.colors)).toEqual(names);
+      const palette = {light: [...theme.palette.light].reverse(), dark: [...theme.palette.dark].reverse()};
+      const expected = palette[theme.defaultMode].slice(0, 7);
+      expect(names.map(name => theme.legendColors[name])).toEqual([0, 1, 2, 3, 4, 5, 6]);
       cgv.theme.apply({
         ...theme,
-        legendItems: {...theme.legendItems, palette: [...theme.legendItems.palette].reverse()},
+        palette,
       }, {draw: false, mode: 'default'});
       expect(items.map(item => item.swatchColor.rgbaString)).toEqual(expected.map(rgba));
       expect(cgv.theme.toJSON()).not.toHaveProperty('legendAssignments');
@@ -613,7 +657,12 @@ describe('ThemePlugin', () => {
     })));
     const palette = ['#e41a1c', '#377eb8', '#4daf4a'];
 
-    cgv.theme.apply({legendItems: {palette}}, {draw: false});
+    cgv.theme.apply({
+      palette: {
+        light: ['#e41a1c', '#377eb8', '#4daf4a'],
+        dark: ['#e41a1c', '#377eb8', '#4daf4a']
+      }
+    }, {draw: false});
 
     const assignedColors = items.map((item) => item.swatchColor.rgbaString);
     expect(new Set(assignedColors).size).toBe(items.length);
@@ -661,10 +710,10 @@ describe('ThemePlugin', () => {
     const assignedColors = items.map((item) => item.swatchColor.rgbaString);
     expect(new Set(assignedColors).size).toBe(items.length);
     expect(assignedColors.slice(0, 6))
-      .toEqual(Themes.blueprint.legendItems.palette.slice(0, 6).map(rgba));
-    Themes.blueprint.legendItems.palette.forEach(color => expect(assignedColors).toContain(rgba(color)));
+      .toEqual(themeForMode(Themes.blueprint).legendItems.palette.slice(0, 6).map(rgba));
+    themeForMode(Themes.blueprint).legendItems.palette.forEach(color => expect(assignedColors).toContain(rgba(color)));
     expect(items[names.indexOf('ORF')].swatchColor.rgbaString)
-      .toBe(rgba(Themes.blueprint.legendItems.palette[6]));
+      .toBe(rgba(themeForMode(Themes.blueprint).legendItems.palette[6]));
     expect(Object.keys(cgv.theme.toJSON().legendAssignments)).toHaveLength(names.length - 7);
   });
 
@@ -676,13 +725,14 @@ describe('ThemePlugin', () => {
     ]);
 
     cgv.theme.apply({
-      legendItems: {
-        colors: {
-          'fixed a': '#ff0000',
-          'fixed b': '#ff0000',
-        },
-        palette: ['#ff0000', '#00ff00'],
+      palette: {
+        light: ['#ff0000', '#00ff00'],
+        dark: ['#ff0000', '#00ff00']
       },
+      legendColors: {
+        'fixed a': 0,
+        'fixed b': 0
+      }
     }, {draw: false});
 
     expect(first.swatchColor.rgbaString).toBe(rgba('#ff0000'));
@@ -692,7 +742,12 @@ describe('ThemePlugin', () => {
 
   test('keeps existing assignments when a new legend item is added', () => {
     const initialItems = cgv.legend.addItems([{name: 'Alpha'}, {name: 'Beta'}]);
-    const theme = {legendItems: {palette: ['#ff0000', '#0000ff']}};
+    const theme = {
+      palette: {
+        light: ['#ff0000', '#0000ff'],
+        dark: ['#ff0000', '#7951f6']
+      }
+    };
     cgv.theme.apply(theme, {draw: false});
     const initialColors = initialItems.map((item) => item.swatchColor.rgbaString);
 
@@ -712,7 +767,7 @@ describe('ThemePlugin', () => {
 
     expect(explicit.swatchColor.rgbaString).toBe(rgba('#ff8800'));
     expect(themed.swatchColor.rgbaString)
-      .toBe(rgba(Themes.classic.legendItems.colors.trna));
+      .toBe(rgba(themeForMode(Themes.classic).legendItems.colors.trna));
     expect(cgv.theme.overrides.legendItems).toEqual({
       cds: {color: rgba('#ff8800'), authoredMode: 'light'},
     });
@@ -738,7 +793,7 @@ describe('ThemePlugin', () => {
 
   test.each(['classic', 'aurora'])('the first explicit legend color can match %s without customizing it', (id) => {
     cgv.theme.apply(id, {draw: false});
-    const color = Themes[id].legendItems.colors.cds;
+    const color = themeForMode(Themes[id]).legendItems.colors.cds;
     const item = cgv.legend.addItems({name: 'CDS', swatchColor: color})[0];
     expect(cgv.theme.customized).toBe(false);
     expect(cgv.theme.overrides.legendItems).toBeUndefined();
@@ -756,7 +811,7 @@ describe('ThemePlugin', () => {
       {name: 'CDS-2'},
     ]);
 
-    expect(cds.swatchColor.rgbaString).toBe(rgba(Themes.classic.legendItems.colors.cds));
+    expect(cds.swatchColor.rgbaString).toBe(rgba(themeForMode(Themes.classic).legendItems.colors.cds));
     expect(secondCds.swatchColor.rgbaString)
       .not.toBe(cds.swatchColor.rgbaString);
 
@@ -794,7 +849,12 @@ describe('ThemePlugin', () => {
 
   test('assigns the same colors regardless of initial legend-item order', () => {
     const names = ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Zeta'];
-    const theme = {legendItems: {palette: ['#ff0000', '#0000ff']}};
+    const theme = {
+      palette: {
+        light: ['#ff0000', '#0000ff'],
+        dark: ['#ff0000', '#7951f6']
+      }
+    };
     const firstItems = cgv.legend.addItems(names.map((name) => ({name})));
     cgv.theme.apply(theme, {draw: false});
     const firstAssignments = Object.fromEntries(firstItems.map((item) => [
@@ -820,31 +880,43 @@ describe('ThemePlugin', () => {
     const item = cgv.legend.addItems({name: 'CDS', swatchColor: '#000000'})[0];
 
     cgv.theme.apply({
-      legendItems: {colors: {cds: '#abcdef'}},
+      legendColors: {
+        cds: ['#abcdef', '#abcdef']
+      }
     }, {draw: false});
 
     expect(item.swatchColor.rgbaString).toBe(rgba('#abcdef'));
-    expect(cgv.backbone.color.rgbaString).toBe(rgba(Themes.classic.backbone.color));
+    expect(cgv.backbone.color.rgbaString).toBe(rgba(themeForMode(Themes.classic).backbone.color));
   });
 
   test('a palette-only custom theme colors biological categories without Classic mappings', () => {
     const items = cgv.legend.addItems(['CDS', 'tRNA', 'rRNA'].map(name => ({name})));
     const palette = ['#114477', '#aa2255', '#338866'];
-    const theme = {legendItems: {palette}};
+    const theme = {
+      palette: {
+        light: ['#114477', '#aa2255', '#338866'],
+        dark: ['#4e74ac', '#c53f6b', '#338866']
+      }
+    };
     cgv.theme.apply(theme, {draw: false});
 
     const colors = items.map(item => item.swatchColor.rgbaString);
     expect(new Set(colors)).toEqual(new Set(palette.map(rgba)));
-    expect(cgv.theme.definition.legendItems.colors).toEqual({});
-    expect(cgv.theme.definition.backbone).toEqual(Themes.classic.backbone);
-    expect(theme).toEqual({legendItems: {palette}});
+    expect(cgv.theme.definition.legendColors).toEqual({});
+    expect(cgv.theme.definition.colors.backbone).toEqual(Themes.classic.colors.backbone);
+    expect(theme).toEqual({
+      palette: {
+        light: ['#114477', '#aa2255', '#338866'],
+        dark: ['#4e74ac', '#c53f6b', '#338866']
+      }
+    });
 
     cgv.theme.setMode('dark', {draw: false});
     const saved = JSON.parse(JSON.stringify(cgv.io.toJSON()));
     document.body.insertAdjacentHTML('beforeend', '<div id="loaded-map"></div>');
     const loaded = new Viewer('#loaded-map');
     loaded.io.loadJSON(saved);
-    expect(loaded.theme.definition.legendItems.colors).toEqual({});
+    expect(loaded.theme.definition.legendColors).toEqual({});
     expect(loaded.theme.customized).toBe(false);
     loaded.theme.setMode('light', {draw: false});
     expect(loaded.legend.items().map(item => item.swatchColor.rgbaString)).toEqual(colors);
@@ -852,25 +924,45 @@ describe('ThemePlugin', () => {
 
   test('custom named colors replace the default mapping and inherit only omitted palette and style', () => {
     const [cds, trna] = cgv.legend.addItems([{name: 'CDS'}, {name: 'tRNA'}]);
-    cgv.theme.apply({legendItems: {colors: {cds: '#abcdef'}}}, {draw: false});
-    expect(cgv.theme.definition.legendItems.colors).toEqual({cds: '#abcdef'});
+    cgv.theme.apply({
+      legendColors: {
+        cds: ['#abcdef', '#abcdef']
+      }
+    }, {draw: false});
+    expect(cgv.theme.definition.legendColors).toEqual({cds: ['#abcdef', '#abcdef']});
     expect(cds.swatchColor.rgbaString).toBe(rgba('#abcdef'));
-    expect(Themes.classic.legendItems.palette.map(rgba)).toContain(trna.swatchColor.rgbaString);
+    expect(themeForMode(Themes.classic).legendItems.palette.map(rgba)).toContain(trna.swatchColor.rgbaString);
 
-    cgv.theme.apply({legendItems: {colors: {}}}, {draw: false});
-    expect(cgv.theme.definition.legendItems.colors).toEqual({});
+    cgv.theme.apply({
+      legendColors: {}
+    }, {draw: false});
+    expect(cgv.theme.definition.legendColors).toEqual({});
     [cds, trna].forEach(item => {
-      expect(Themes.classic.legendItems.palette.map(rgba)).toContain(item.swatchColor.rgbaString);
+      expect(themeForMode(Themes.classic).legendItems.palette.map(rgba)).toContain(item.swatchColor.rgbaString);
     });
   });
 
   test('style-only customizations inherit Classic mappings and explicit spreads extend them', () => {
-    cgv.theme.apply({legendItems: {fontColor: '#123456'}}, {draw: false});
-    expect(cgv.theme.definition.legendItems.colors).toEqual(Themes.classic.legendItems.colors);
+    cgv.theme.apply({
+      componentDefaults: {
+        legendItemFonts: ['#123456', '#f3f4f6']
+      }
+    }, {draw: false});
+    expect(cgv.theme.definition.legendColors).toEqual(Themes.classic.legendColors);
 
-    const colors = {...Themes.classic.legendItems.colors, cds: '#abcdef'};
-    cgv.theme.apply({legendItems: {colors}}, {draw: false});
-    expect(cgv.theme.definition.legendItems.colors).toEqual(colors);
+    const colors = {...Themes.classic.legendColors, cds: ['#abcdef', '#abcdef']};
+    cgv.theme.apply({
+      legendColors: {
+        cds: ['#abcdef', '#abcdef'],
+        'gc content': 3,
+        'gc skew+': 4,
+        'gc skew-': 5,
+        orf: 6,
+        rrna: 2,
+        trna: 1
+      }
+    }, {draw: false});
+    expect(cgv.theme.definition.legendColors).toEqual(colors);
   });
 
   test('materializes partial presets independently of existing custom colors', () => {
@@ -879,35 +971,34 @@ describe('ThemePlugin', () => {
     cgv.theme.apply({
       id: 'partial',
       name: 'Partial',
-      mode: 'light',
-      legendItems: {colors: {cds: '#abcdef'}},
+      defaultMode: 'light',
+      legendColors: {
+        cds: ['#abcdef', '#abcdef']
+      }
     }, {draw: false});
 
-    expect(cgv.backbone.color.rgbaString).toBe(rgba(Themes.classic.backbone.color));
-    expect(cgv.theme.definition.backbone.color).toBe(Themes.classic.backbone.color);
+    expect(cgv.backbone.color.rgbaString).toBe(rgba(themeForMode(Themes.classic).backbone.color));
+    expect(cgv.theme.definition.colors.backbone).toEqual(Themes.classic.colors.backbone);
     expect(cgv.theme.definition).toEqual(expect.objectContaining(
       Object.fromEntries([
-        'settings',
-        'backbone',
-        'ruler',
-        'dividers',
-        'annotation',
-        'legend',
-        'captions',
-        'legendItems',
+        'colors',
+        'palette',
+        'legendColors',
       ].map((section) => [section, expect.any(Object)])),
     ));
 
     cgv.theme.setMode('dark', {draw: false});
     cgv.theme.setMode('light', {draw: false});
-    expect(cgv.backbone.color.rgbaString).toBe(rgba(Themes.classic.backbone.color));
+    expect(cgv.backbone.color.rgbaString).toBe(rgba(themeForMode(Themes.classic).backbone.color));
   });
 
   test('registers and applies an identified custom theme', () => {
     cgv.theme.register('ocean', {
       id: 'ignored-registration-id',
       name: 'Ocean',
-      settings: {backgroundColor: '#e0f7ff'},
+      colors: {
+        background: ['#e0f7ff', '#111827']
+      }
     });
     cgv.theme.apply('ocean', {draw: false});
 
@@ -930,7 +1021,9 @@ describe('ThemePlugin', () => {
   test('uses a direct theme ID as its fallback display name', () => {
     const theme = cgv.theme.apply({
       id: 'plain-direct',
-      settings: {backgroundColor: '#f5f5f5'},
+      colors: {
+        background: ['#f5f5f5', '#111827']
+      }
     }, {draw: false});
 
     expect(theme).toEqual(expect.objectContaining({
@@ -944,14 +1037,23 @@ describe('ThemePlugin', () => {
     cgv.theme.register('ocean', {
       id: 'ignored',
       name: 'Ocean',
-      description: 'A custom ocean theme.',
-      mode: 'dark',
-      settings: {backgroundColor: '#071a2b'},
-      legend: {backgroundColor: '#102a43'},
-      legendItems: {
-        colors: {cds: '#38bdf8'},
-        palette: ['#38bdf8', '#2dd4bf'],
+      defaultMode: 'dark',
+      colors: {
+        background: ['#ffffff', '#071a2b']
       },
+      componentDefaults: {
+        legend: {
+          backgroundColor: ['#f8fafc', '#102a43']
+        }
+      },
+      palette: {
+        light: ['#1f9bcf', '#0fa291'],
+        dark: ['#38bdf8', '#2dd4bf']
+      },
+      legendColors: {
+        cds: 0
+      },
+      description: 'A custom ocean theme.'
     });
     cgv.theme.apply('ocean', {draw: false, mode: 'light'});
     const item = cgv.legend.addItems({name: 'CDS'})[0];
@@ -1022,8 +1124,15 @@ describe('ThemePlugin', () => {
 
   test('themes legend items and captions added after application', () => {
     cgv.theme.apply({
-      captions: {backgroundColor: '#102030', fontColor: '#ffffff'},
-      legendItems: {colors: {cds: '#abcdef'}},
+      componentDefaults: {
+        captions: {
+          backgroundColor: ['#102030', '#1f2937'],
+          fontColor: ['#ffffff', '#f3f4f6']
+        }
+      },
+      legendColors: {
+        cds: ['#abcdef', '#abcdef']
+      }
     }, {draw: false});
 
     const item = cgv.legend.addItems({name: 'CDS'})[0];
@@ -1067,7 +1176,7 @@ describe('ThemePlugin', () => {
   });
 
   test('rejects unknown theme modes', () => {
-    expect(() => cgv.theme.apply('modern', {mode: 'paper'})).toThrow(/Unknown theme mode/);
-    expect(() => themeForMode({...Themes.modern, mode: 'paper'})).toThrow(/Unknown theme mode/);
+    expect(() => cgv.theme.apply('modern', {mode: 'paper'})).toThrow(/Invalid theme mode/);
+    expect(() => themeForMode({...Themes.modern, defaultMode: 'paper'})).toThrow(/Invalid theme defaultMode/);
   });
 });

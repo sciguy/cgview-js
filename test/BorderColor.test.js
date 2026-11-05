@@ -78,8 +78,8 @@ describe('Automatic border colors', () => {
     expect(borderFor(features[0])).toBe('rgba(228,178,148,0.4)');
   });
 
-  test.each([{}, {borderColor: undefined}, {borderColor: null}])('keeps automatic theme borders across modes and reload: %j', settings => {
-    const definition = {mode: 'light', settings};
+  test.each([{}, {settings: {borderColor: [null, null]}}])('keeps automatic theme borders across modes and reload: %j', componentDefaults => {
+    const definition = {defaultMode: 'light', componentDefaults};
     expect(themeForMode(definition, 'dark').settings.borderColor).toBeNull();
     cgv.settings.borderColor = '#123456';
     cgv.theme.apply(definition, {draw: false});
@@ -99,9 +99,15 @@ describe('Automatic border colors', () => {
   });
 
   test.each([undefined, null])('retains an automatic %s override through theme modes and reload', borderColor => {
-    const definition = {
-      ...Themes.modern,
-      settings: {...Themes.modern.settings, borderColor: '#273d54'},
+    const definition = { ...Themes.modern,
+      colors: { ...Themes.modern.colors,
+        background: ['#f8fafc', '#111827']
+      },
+      componentDefaults: { ...Themes.modern.componentDefaults,
+        settings: { ...Themes.modern.componentDefaults?.settings,
+          borderColor: ['#273d54', '#5e748d']
+        }
+      }
     };
     cgv.theme.apply(definition, {draw: false, mode: 'light'});
     cgv.settings.update({borderColor});

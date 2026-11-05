@@ -29,9 +29,16 @@ describe('Theme colors with custom backgrounds', () => {
     cgv = new Viewer('#map', {
       sequence: {length: 2400}, legend: {items: [{name: 'Automatic'}, {name: 'Seed'}]},
     });
-    cgv.theme.apply({id: 'paper', mode: 'light', legendItems: {
-      colors: {}, colorOrder: [], palette: ['#222222'],
-    }}, {draw: false, mode: 'light', legendAssignments: {automatic: ['#222222', 'light'], seed: 0}});
+    cgv.theme.apply({
+      id: 'paper',
+      defaultMode: 'light',
+      palette: {
+        light: ['#222222'],
+        dark: ['#727272']
+      },
+      legendColors: {},
+      colorOrder: []
+    }, {draw: false, mode: 'light', legendAssignments: {automatic: ['#222222', 'light'], seed: 0}});
     loaded = new Viewer('#loaded');
   });
 
@@ -100,9 +107,15 @@ describe('Theme colors with custom backgrounds', () => {
   });
 
   test('dark-authored automatic colors refresh in light mode and retain their original dark source', () => {
-    cgv.theme.apply({mode: 'dark', legendItems: {
-      colors: {}, colorOrder: [], palette: ['#dddddd'],
-    }}, {draw: false, mode: 'dark', legendAssignments: {automatic: ['#dddddd', 'dark'], seed: 0}});
+    cgv.theme.apply({
+      defaultMode: 'dark',
+      palette: {
+        light: ['#919191'],
+        dark: ['#dddddd']
+      },
+      legendColors: {},
+      colorOrder: []
+    }, {draw: false, mode: 'dark', legendAssignments: {automatic: ['#dddddd', 'dark'], seed: 0}});
     const dark = swatch(cgv);
     const assignments = sources(cgv);
     cgv.theme.setMode('light', {draw: false});

@@ -3,8 +3,13 @@ import Viewer from '../src/Viewer';
 
 const rgba = color => new Color(color).rgbaString;
 const dividerTheme = {
-  mode: 'light',
-  dividers: {track: {color: '#ff0000'}, slot: {color: '#0000ff'}},
+  defaultMode: 'light',
+  componentDefaults: {
+    dividers: {
+      track: ['#ff0000', '#94a3b8'],
+      slot: ['#0000ff', '#94a3b8']
+    }
+  }
 };
 const colors = viewer => [viewer.dividers.track, viewer.dividers.slot].map(divider => divider.color.rgbaString);
 

@@ -20,7 +20,12 @@ describe('Theme load fallback', () => {
     document.body.innerHTML = '<div id="source"></div><div id="map"></div>';
     const source = new Viewer('#source', {sequence: {length: 2400}});
     source.legend.addItems([{name: 'CDS'}, {name: 'Novel category'}]);
-    source.theme.apply({id: 'saved-theme', ruler: {color: '#345678'}}, {draw: false});
+    source.theme.apply({
+      id: 'saved-theme',
+      componentDefaults: {
+        ruler: ['#345678', '#f3f4f6']
+      }
+    }, {draw: false});
     source.settings.update({backgroundColor: 'rgba(250,240,230,0.7)'});
     source.backbone.update({color: 'rgba(17,34,51,0)'});
     source.annotation.update({color: '#456789'});

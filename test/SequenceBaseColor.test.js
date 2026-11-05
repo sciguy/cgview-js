@@ -99,12 +99,16 @@ describe('Sequence base coloring', () => {
     cgv.theme.apply({
       id: 'custom-bases',
       name: 'Custom Bases',
-      mode: 'light',
+      defaultMode: 'light',
       sequence: {
         color: '#123456',
         baseDisplayMode: 'uniformBoxes',
-        baseColors: {onLight: {A: '#ff0000'}},
-      },
+        baseColors: {
+          onLight: {
+            A: '#ff0000'
+          }
+        }
+      }
     }, {draw: false});
 
     expect(cgv.sequence.color.rgbaString).toBe(rgba('rgba(17,34,51,0.4)'));
@@ -206,7 +210,7 @@ describe('Sequence base coloring', () => {
     firstViewer.theme.apply({
       id: 'round-trip-bases',
       name: 'Round Trip Bases',
-      mode: 'light',
+      defaultMode: 'light'
     }, {draw: false});
     firstViewer.sequence.update({baseColors: {onDark: {A: '#abcdef'}}});
 

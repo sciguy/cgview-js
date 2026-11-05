@@ -243,7 +243,7 @@ describe('Theme lifecycle', () => {
   test('custom colors reserve palette entries for newly added automatic items', () => {
     cgv.theme.apply('modern', {draw: false});
     const custom = cgv.legend.addItems({name: 'Fixed'})[0];
-    custom.update({swatchColor: Themes.modern.legendItems.palette[1]});
+    custom.update({swatchColor: themeForMode(Themes.modern).legendItems.palette[1]});
     cgv.legend.addItems({name: 'Beta'});
     expect(cgv.legend.items('Beta').swatchColor.rgbaString).not.toBe(custom.swatchColor.rgbaString);
   });
@@ -253,12 +253,17 @@ describe('Theme lifecycle', () => {
     cgv.sequence.update({baseColors: {onLight: {A: '#ff8800'}}});
     const baseColors = cgv.sequence.baseColors;
     cgv.legend.addItems({name: 'CDS', swatchColor: '#ff8800'});
-    const partial = {id: 'paper', settings: {backgroundColor: '#fff4cc'}};
+    const partial = {
+      id: 'paper',
+      colors: {
+        background: ['#fff4cc', '#111827']
+      }
+    };
     cgv.theme.apply(partial, {draw: false});
     const definition = cgv.theme.definition;
-    expect(cgv.backbone.color.rgbaString).toBe(rgba(Themes.classic.backbone.color));
+    expect(cgv.backbone.color.rgbaString).toBe(rgba(themeForMode(Themes.classic).backbone.color));
     expect(cgv.sequence.baseColors).toEqual(baseColors);
-    expect(swatches(cgv).CDS).toBe(rgba(Themes.classic.legendItems.colors.cds));
+    expect(swatches(cgv).CDS).toBe(rgba(themeForMode(Themes.classic).legendItems.colors.cds));
     expect(cgv.theme.customized).toBe(false);
     const before = savedMap(cgv);
     cgv.theme.setMode('dark', {draw: false});
@@ -282,7 +287,7 @@ describe('Theme lifecycle', () => {
     const item = loaded.legend.addItems({name: 'CDS', fontColor: '#ff00ff'})[0];
     expect(item.fontColor.rgbaString).toBe(rgba('#ff00ff'));
     const automatic = loaded.addCaptions({name: 'Automatic'})[0];
-    expect(automatic.fontColor.rgbaString).toBe(rgba(Themes.vibrant.captions.fontColor));
+    expect(automatic.fontColor.rgbaString).toBe(rgba(themeForMode(Themes.vibrant).captions.fontColor));
     loaded.theme.setMode('light', {draw: false});
     loaded.theme.setMode('dark', {draw: false});
     expect(second.fontColor.rgbaString).toBe(rgba('#ff00ff'));
@@ -318,17 +323,24 @@ describe('Theme lifecycle', () => {
     expect(cgv.theme.customized).toBe(false);
   });
 
-  test('partial backbone colors use the primary even when all sections are present', () => {
-    cgv.theme.apply({...Themes.modern, backbone: {}}, {draw: false});
-    expect(cgv.backbone.color.rgbaString).toBe(rgba(Themes.modern.backbone.color));
-    expect(cgv.backbone.colorAlternate.rgbaString).toBe(rgba(Themes.classic.backbone.colorAlternate));
+  test('a primary color derives the main backbone and inherits Classic alternate colors', () => {
+    cgv.theme.apply({primary: Themes.modern.primary, palette: Themes.modern.palette}, {draw: false});
+    expect(cgv.backbone.color.rgbaString).toBe(rgba(themeForMode(Themes.modern).backbone.color));
+    expect(cgv.backbone.colorAlternate.rgbaString).toBe(rgba(themeForMode(Themes.classic).backbone.colorAlternate));
     cgv.theme.setMode('dark', {draw: false});
     cgv.theme.setMode('light', {draw: false});
-    expect(cgv.backbone.color.rgbaString).toBe(rgba(Themes.modern.backbone.color));
+    expect(cgv.backbone.color.rgbaString).toBe(rgba(themeForMode(Themes.modern).backbone.color));
   });
 
   test('mirrored divider colors round trip without inventing customizations', () => {
-    cgv.theme.apply({dividers: {track: {color: '#123456'}, slot: {color: '#654321'}}}, {draw: false});
+    cgv.theme.apply({
+      componentDefaults: {
+        dividers: {
+          track: ['#123456', '#94a3b8'],
+          slot: ['#654321', '#94a3b8']
+        }
+      }
+    }, {draw: false});
     expect(cgv.dividers.track).toBe(cgv.dividers.slot);
     const loaded = new Viewer('#loaded-map');
     loaded.io.loadJSON(savedMap(cgv));
@@ -362,6 +374,6 @@ describe('Theme lifecycle', () => {
     expect(cgv.settings.backgroundColor.rgbaString).toBe(rgba(themeForMode(Themes.arctic, 'dark').settings.backgroundColor));
     cgv.theme.apply('arctic', {draw: false, mode: 'default'});
     expect(cgv.theme.currentMode).toBe('default');
-    expect(cgv.settings.backgroundColor.rgbaString).toBe(rgba(Themes.arctic.settings.backgroundColor));
+    expect(cgv.settings.backgroundColor.rgbaString).toBe(rgba(themeForMode(Themes.arctic).settings.backgroundColor));
   });
 });

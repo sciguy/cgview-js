@@ -1,0 +1,85 @@
+.theme-reference-item {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(0, 3fr);
+  gap: 20px;
+  padding: 18px 0;
+  border-top: 1px solid var(--docs-divider);
+  break-inside: avoid;
+}
+
+.theme-reference-info h3 {
+  margin: 0 0 6px;
+  padding: 0;
+  font-size: 1rem;
+}
+
+.theme-reference-info p {
+  margin: 0 0 8px;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.theme-reference-meta {
+  color: var(--docs-muted);
+}
+
+.theme-reference-appearance {
+  padding: 8px;
+  border: 1px solid var(--docs-border);
+  border-radius: 4px;
+}
+
+.theme-reference-appearance + .theme-reference-appearance {
+  margin-top: 6px;
+}
+
+.palette-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 0.7rem;
+}
+
+.theme-reference-swatches {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  text-align: center;
+}
+
+.theme-reference-swatches li {
+  min-width: 0;
+}
+
+.palette-index {
+  display: block;
+  font-size: 0.6rem;
+  margin-bottom: 3px;
+}
+
+.palette-chip {
+  display: block;
+  height: 24px;
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  border-radius: 2px;
+}
+
+.theme-reference-appearance code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  font-size: 0.65rem;
+  white-space: nowrap;
+}
+
+@media (max-width: 1200px) {
+  .theme-reference-item {grid-template-columns: 1fr; gap: 4px;}
+}
+
+@media (max-width: 850px) {
+  .theme-reference-swatches {grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px 4px;}
+}

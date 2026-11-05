@@ -1,6 +1,6 @@
 import Color from '../src/Color';
 import Viewer from '../src/Viewer';
-import {Themes} from '../src/PluginTheme';
+import {Themes, themeForMode} from '../src/PluginTheme';
 import {decodeTheme} from '../src/ThemeSchema';
 // Captured before implementation from 71e65d7, covering all 29 reviewed presets.
 import baseline from './fixtures/theme-preset-baseline.json';
@@ -33,10 +33,22 @@ describe('Compact theme schema 1', () => {
 
   test.each(Object.keys(baseline))('%s archived definition retains its colors when the registered preset changes', id => {
     const presets = JSON.stringify(Themes);
+    const pair = path => ['light', 'dark'].map(mode => path.split('.').reduce((value, key) => value[key], baseline[id][mode]));
     const archived = {
-      ...copy(baseline[id][Themes[id].mode]),
-      id, name: Themes[id].name, mode: Themes[id].mode,
-      colorModes: copy(baseline[id]),
+      id, name: Themes[id].name, defaultMode: Themes[id].defaultMode,
+      colors: {
+        background: pair('settings.backgroundColor'), panel: pair('captions.backgroundColor'),
+        foreground: pair('captions.fontColor'), muted: pair('dividers.color'), backbone: pair('backbone.color'),
+      },
+      componentDefaults: {
+        settings: {borderColor: pair('settings.borderColor')},
+        backbone: {colorAlternate: pair('backbone.colorAlternate')},
+        ruler: pair('ruler.color'), annotation: pair('annotation.color'),
+        legend: {backgroundColor: pair('legend.backgroundColor'), defaultFontColor: pair('legend.defaultFontColor')},
+      },
+      palette: {light: baseline[id].light.legendItems.palette, dark: baseline[id].dark.legendItems.palette},
+      legendColors: Object.fromEntries(Object.keys(baseline[id].light.legendItems.colors)
+        .map(name => [name, pair(`legendItems.colors.${name}`)])),
     };
     const names = Object.keys(baseline[id].light.legendItems.colors);
     cgv.legend.addItems(names.map(name => ({name})));
@@ -57,7 +69,7 @@ describe('Compact theme schema 1', () => {
         .toEqual(names.map(name => rgb(expected.legendItems.colors[name])));
       expect(cgv.legend.items().every(item => item.usingDefaultFontColor)).toBe(true);
       const saved = savedMap(cgv);
-      expect(saved.cgview.theme).toMatchObject({schemaVersion: 1, id, mode, defaultMode: Themes[id].mode});
+      expect(saved.cgview.theme).toMatchObject({schemaVersion: 1, id, mode, defaultMode: Themes[id].defaultMode});
       expect(saved.cgview.theme.palette[mode]).toEqual(expected.legendItems.palette);
       for (const key of ['definition', 'description', 'colorOrder', 'overrides', 'legendAssignments']) {
         expect(saved.cgview.theme).not.toHaveProperty(key);
@@ -86,7 +98,7 @@ describe('Compact theme schema 1', () => {
     loaded.io.loadJSON(savedMap(cgv));
     expect(mapContent(loaded)).toEqual(before);
     expect(loaded.theme.toJSON()).toEqual(example);
-    expect(loaded.theme.definition.ruler.color).toBe('#b8c7dc');
+    expect(themeForMode(loaded.theme.definition, 'dark').ruler.color).toBe('#b8c7dc');
     expect(loaded.legend.items('CDS').usingDefaultFontColor).toBe(false);
     expect(loaded.legend.items('Transport').usingDefaultFontColor).toBe(true);
     loaded.theme.setMode('light', {draw: false});
@@ -144,8 +156,25 @@ describe('Compact theme schema 1', () => {
   });
 
   test('nullable component defaults and opting out of an explicit theme-wide item font survive', () => {
-    const definition = {...Themes.modern, annotation: {color: null},
-      legendItems: {...Themes.modern.legendItems, fontColor: '#123456'}};
+    const definition = { ...Themes.modern,
+      componentDefaults: { ...Themes.modern.componentDefaults,
+        annotation: [null, null],
+        legendItemFonts: ['#123456', '#f3f4f6']
+      },
+      palette: {
+        light: ['#4e79a7', '#cb803b', '#e15759', '#5b9c97', '#59a14f', '#edc948', '#b07aa1', '#d37580', '#9c755f', '#7f8c8d', '#356e74', '#5b4f8a'],
+        dark: ['#4e79a7', '#f28e2b', '#e15759', '#76b7b2', '#59a14f', '#edc948', '#b07aa1', '#ff9da7', '#9c755f', '#7f8c8d', '#83c3c8', '#a59fd7']
+      },
+      legendColors: {
+        cds: 0,
+        'gc content': 3,
+        'gc skew+': 4,
+        'gc skew-': 5,
+        orf: 6,
+        rrna: 2,
+        trna: 1
+      }
+    };
     cgv.legend.addItems([{name: 'A'}, {name: 'B'}]);
     cgv.theme.apply(definition, {mode: 'light', draw: false});
     expect(cgv.annotation.color).toBeUndefined();
@@ -167,7 +196,13 @@ describe('Compact theme schema 1', () => {
 
   test('normalizes one-appearance seeds once and keeps generated source colors reversible', () => {
     cgv.legend.addItems(['Alpha', 'Beta', 'Gamma'].map(name => ({name})));
-    cgv.theme.apply({mode: 'light', legendItems: {palette: ['#222222']}}, {draw: false});
+    cgv.theme.apply({
+      defaultMode: 'light',
+      palette: {
+        light: ['#222222'],
+        dark: ['#727272']
+      }
+    }, {draw: false});
     const initial = cgv.theme.toJSON();
     const assignments = initial.legendAssignments;
     expect(Object.values(assignments).filter(Number.isInteger)).toHaveLength(1);
@@ -210,7 +245,11 @@ describe('Compact theme schema 1', () => {
 
   test('omits unnecessary null font sources and retains nullable named defaults without customization', () => {
     cgv.legend.addItems({name: 'A', swatchColor: '#123456'});
-    cgv.theme.apply({legendItems: {colors: {a: null}}}, {draw: false,
+    cgv.theme.apply({
+      legendColors: {
+        a: [null, null]
+      }
+    }, {draw: false,
       overrides: {legendItemFonts: {a: [null, 'light']}}});
     const saved = savedMap(cgv);
     expect(saved.cgview.theme.legendColors.a).toEqual([null, null]);
@@ -222,11 +261,14 @@ describe('Compact theme schema 1', () => {
   });
 
   test('duplicate RGB in one appearance never collapses paired positions or a manual source', () => {
-    const definition = {mode: 'light', legendItems: {palette: ['#123456', '#123456'], colors: {}},
-      colorModes: {
-        light: {legendItems: {palette: ['#123456', '#123456']}},
-        dark: {legendItems: {palette: ['#abcdef', '#fedcba']}},
-      }};
+    const definition = {
+      defaultMode: 'light',
+      palette: {
+        light: ['#123456', '#123456'],
+        dark: ['#abcdef', '#fedcba']
+      },
+      legendColors: {}
+    };
     cgv.legend.addItems([{name: 'Automatic'}, {name: 'Manual'}]);
     cgv.theme.apply(definition, {mode: 'light', draw: false,
       legendAssignments: {automatic: 1}, overrides: {legendItems: {manual: ['#123456', 'light']}}});
@@ -244,9 +286,13 @@ describe('Compact theme schema 1', () => {
 
   test('a manual edit back to its own seed retains its source rather than a reviewed partner', () => {
     const item = cgv.legend.addItems({name: 'Automatic'})[0];
-    cgv.theme.apply({mode: 'light', legendItems: {palette: ['#123456']}, colorModes: {
-      light: {legendItems: {palette: ['#123456']}}, dark: {legendItems: {palette: ['#fedcba']}},
-    }}, {draw: false});
+    cgv.theme.apply({
+      defaultMode: 'light',
+      palette: {
+        light: ['#123456'],
+        dark: ['#fedcba']
+      }
+    }, {draw: false});
     item.update({swatchColor: '#654321'});
     item.update({swatchColor: '#123456'});
     const source = cgv.theme.toJSON().overrides.legendItems.automatic;
@@ -259,10 +305,13 @@ describe('Compact theme schema 1', () => {
 
   test('allocates distinct paired positions even when their light RGB values coincide', () => {
     cgv.legend.addItems([{name: 'A'}, {name: 'B'}]);
-    cgv.theme.apply({mode: 'light', legendItems: {palette: ['#123456', '#123456']}, colorModes: {
-      light: {legendItems: {palette: ['#123456', '#123456']}},
-      dark: {legendItems: {palette: ['#abcdef', '#fedcba']}},
-    }}, {draw: false});
+    cgv.theme.apply({
+      defaultMode: 'light',
+      palette: {
+        light: ['#123456', '#123456'],
+        dark: ['#abcdef', '#fedcba']
+      }
+    }, {draw: false});
     expect(new Set(Object.values(cgv.theme.toJSON().legendAssignments))).toEqual(new Set([0, 1]));
     expect(cgv.legend.items().map(item => item.swatchColor.rgbString)).toEqual([rgb('#123456'), rgb('#123456')]);
     cgv.legend.addItems({name: 'Generated'});
@@ -277,10 +326,11 @@ describe('Compact theme schema 1', () => {
   test('matching compares effective colors, ignores descriptions, and retains palette order and identity', () => {
     cgv.theme.apply('modern', {draw: false});
     expect(cgv.theme.matches({...Themes.modern, description: 'Display only',
-      ruler: {color: rgb(Themes.modern.ruler.color)}})).toBe(true);
-    expect(cgv.theme.matches({...Themes.modern, name: 'Another name'})).toBe(false);
-    expect(cgv.theme.matches({...Themes.modern, legendItems: {...Themes.modern.legendItems,
-      palette: [...Themes.modern.legendItems.palette].reverse()}})).toBe(false);
+      colors: {...Themes.modern.colors, foreground: Themes.modern.colors.foreground.map(rgb)}})).toBe(true);
+    expect(cgv.theme.matches({ ...Themes.modern,
+      name: 'Another name'
+    })).toBe(false);
+    expect(cgv.theme.matches({...Themes.modern, palette: {light: [...Themes.modern.palette.light].reverse(), dark: [...Themes.modern.palette.dark].reverse()}})).toBe(false);
   });
 
   test('prunes valid stale sources while retaining full item-name and caption-index identity', () => {

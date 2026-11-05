@@ -19,9 +19,19 @@ describe('Applying themes with authored color sources', () => {
   });
 
   test('restores overrides and assignments before resolving colors in the requested mode', () => {
-    const definition = {id: 'test', mode: 'light', legendItems: {
-      colors: {cds: '#3366cc', 'cds-2': '#3366cc'}, palette: ['#227733'], colorOrder: [],
-    }};
+    const definition = {
+      id: 'test',
+      defaultMode: 'light',
+      palette: {
+        light: ['#227733'],
+        dark: ['#2e813c']
+      },
+      legendColors: {
+        cds: ['#3366cc', '#3e6dd5'],
+        'cds 2': ['#3366cc', '#3e6dd5']
+      },
+      colorOrder: []
+    };
     const overrides = {
       backbone: {color: ['#aa3366', 'light']},
       legend: {backgroundColor: ['#555555', 'dark']},

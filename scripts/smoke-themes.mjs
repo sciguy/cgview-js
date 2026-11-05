@@ -68,11 +68,11 @@ try {
       return JSON.parse(JSON.stringify(source.io.toJSON()));
     };
     window.themeFixtures = {
-      modern: save({...CGView.Themes.modern, name: 'Archived Modern', ruler: {color: '#2468ac'}}),
-      first: save({id: 'ocean', name: 'First Ocean', ruler: {color: '#123456'}}),
-      second: save({id: 'ocean', name: 'Second Ocean', ruler: {color: '#654321'}}),
-      anonymous: save({ruler: {color: '#2468ac'}}),
-      custom: save({id: 'custom', name: 'Imported Custom', ruler: {color: '#123456'}}),
+      modern: save({...CGView.Themes.modern, name: 'Archived Modern', componentDefaults: {ruler: ['#2468ac', '#f3f4f6']}}),
+      first: save({id: 'ocean', name: 'First Ocean', componentDefaults: {ruler: ['#123456', '#f3f4f6']}}),
+      second: save({id: 'ocean', name: 'Second Ocean', componentDefaults: {ruler: ['#654321', '#f3f4f6']}}),
+      anonymous: save({componentDefaults: {ruler: ['#2468ac', '#f3f4f6']}}),
+      custom: save({id: 'custom', name: 'Imported Custom', componentDefaults: {ruler: ['#123456', '#f3f4f6']}}),
     };
     cgv.io.loadJSON(themeFixtures.modern);
   });
@@ -150,9 +150,10 @@ try {
       ],
       tracks: [{name: 'Features', dataMethod: 'source', dataKeys: ['background-smoke']}],
     }});
-    cgv.theme.apply({id: 'paper', name: 'Paper', mode: 'light', legendItems: {
-      colors: {manual: '#336699'}, colorOrder: [], palette: ['#222222'],
-    }}, {mode: 'light', legendAssignments: {automatic: ['#222222', 'light']}});
+    cgv.theme.apply({id: 'paper', name: 'Paper', defaultMode: 'light',
+      legendColors: {manual: ['#336699', '#6699cc']}, colorOrder: [],
+      palette: {light: ['#222222'], dark: ['#727272']},
+    }, {mode: 'light', legendAssignments: {automatic: ['#222222', 'light']}});
     cgv.legend.items('Automatic').swatchColor.opacity = 0.4;
     window.backgroundSmoke = {sources: cgv.theme.toJSON().legendAssignments};
   });
@@ -214,10 +215,10 @@ try {
       features: [{name: 'Coding sequence', start: 100, stop: 1200, legend: 'CDS', source: 'palette-smoke'}],
       tracks: [{name: 'Features', dataMethod: 'source', dataKeys: ['palette-smoke']}],
     }});
-    cgv.theme.apply({id: 'palette-only', name: 'Palette only', legendItems: {palette}}, {mode: 'light'});
+    cgv.theme.apply({id: 'palette-only', name: 'Palette only', palette: {light: palette, dark: palette}}, {mode: 'light'});
     return {
       colors: cgv.legend.items().map(item => item.swatchColor.rgbaString),
-      named: cgv.theme.definition.legendItems.colors,
+      named: cgv.theme.definition.legendColors,
       feature: cgv.features()[0].color.rgbaString,
     };
   }, customPalette);
@@ -308,13 +309,30 @@ try {
   assert.deepEqual(ordinaryResult, {unthemed: true, stable: true});
   console.log('PASS ordinary released map conversion and unthemed round trip');
 
+  const downloadedTheme = JSON.parse(await readFile(path.join(docs, 'data/themes/classic-theme.json'), 'utf8'));
+  assert.deepEqual(downloadedTheme, await page.evaluate(() => CGView.Themes.classic));
+  const documentedState = await page.evaluate(definition => {
+    cgv.theme.apply(definition, {mode: 'default'});
+    const matchesClassic = cgv.theme.matches('classic');
+    cgv.theme.register('my-classic', definition);
+    cgv.theme.apply('my-classic');
+    const description = cgv.theme.definition.description;
+    for (const mode of ['dark', 'light']) {
+      cgv.theme.setMode(mode);
+      cgv.io.loadJSON(JSON.parse(JSON.stringify(cgv.io.toJSON())));
+    }
+    return {description, saved: cgv.theme.toJSON(), matchesClassic, matches: cgv.theme.matches('my-classic')};
+  }, downloadedTheme);
+  assert.equal(documentedState.description, downloadedTheme.description);
+  assert.equal(documentedState.matchesClassic, true);
+  assert.equal(documentedState.matches, true);
+  assert.equal(Object.hasOwn(documentedState.saved, 'description'), false);
   await page.goto(`http://127.0.0.1:${server.address().port}/tutorials/details-themes.html`);
   await page.locator('#themeable-elements').waitFor();
   const documentedTheme = JSON.parse(await page.locator('#markdown-out code.language-json').first().textContent());
-  const downloadedTheme = JSON.parse(await readFile(path.join(docs, 'data/themes/ocean-theme.json'), 'utf8'));
   assert.deepEqual(documentedTheme, downloadedTheme);
-  assert.equal(Object.hasOwn(documentedTheme.legendItems, 'colorOrder'), false);
-  console.log('PASS rendered theme inventory and downloadable JSON example agree');
+  assert.equal(Object.hasOwn(documentedTheme, 'colorOrder'), false);
+  console.log('PASS rendered and downloadable Classic example matches the built-in definition, applies, and survives mode changes and reload');
   assert.deepEqual(errors, []);
   console.log(`PASS detachment, unthemed and invalid-theme loads; no page errors; Chromium ${browser.version()}`);
   console.log(`Screenshot: ${path.join(artifacts, 'map-theme.png')}`);

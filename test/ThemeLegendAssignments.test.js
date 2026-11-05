@@ -12,10 +12,13 @@ describe('Theme legend assignment cleanup', () => {
     jest.spyOn(console, 'log').mockImplementation(() => {});
     cgv = new Viewer('#map');
     cgv.theme.apply({
-      legendItems: {
-        colors: {fixed: '#00ff00'},
-        palette: ['#ff0000', '#0000ff'],
+      palette: {
+        light: ['#ff0000', '#0000ff'],
+        dark: ['#ff0000', '#7951f6']
       },
+      legendColors: {
+        fixed: ['#00ff00', '#00ff00']
+      }
     }, {draw: false, mode: 'light'});
   });
   afterEach(() => jest.restoreAllMocks());
@@ -158,10 +161,16 @@ describe('Theme legend assignment cleanup', () => {
   });
 
   test('renaming a named category releases its old color without recoloring automatic categories', () => {
-    cgv.theme.apply({legendItems: {
-      colors: {fixed: '#ff0000', 'second fixed': '#00ff00'},
-      palette: ['#ff0000', '#0000ff'],
-    }}, {draw: false});
+    cgv.theme.apply({
+      palette: {
+        light: ['#ff0000', '#0000ff'],
+        dark: ['#ff0000', '#7951f6']
+      },
+      legendColors: {
+        fixed: 0,
+        'second fixed': ['#00ff00', '#00ff00']
+      }
+    }, {draw: false});
     const [fixed, survivor] = cgv.legend.addItems([{name: 'Fixed'}, {name: 'Beta'}]);
     const source = assignments(cgv).beta;
     expect(survivor.swatchColor.rgbaString).toBe(rgba('#0000ff'));
@@ -176,9 +185,15 @@ describe('Theme legend assignment cleanup', () => {
   });
 
   test('a later named color may coincide with a saved assignment without recoloring it', () => {
-    cgv.theme.apply({legendItems: {
-      colors: {fixed: '#ff0000'}, palette: ['#ff0000'],
-    }}, {draw: false});
+    cgv.theme.apply({
+      palette: {
+        light: ['#ff0000'],
+        dark: ['#ff0000']
+      },
+      legendColors: {
+        fixed: 0
+      }
+    }, {draw: false});
     const automatic = cgv.legend.addItems({name: 'Alpha'})[0];
     const source = assignments(cgv).alpha;
     expect(automatic.swatchColor.rgbaString).toBe(rgba('#ff0000'));
@@ -201,9 +216,15 @@ describe('Theme legend assignment cleanup', () => {
   });
 
   test('only the visible override reserves a named category color', () => {
-    cgv.theme.apply({legendItems: {
-      colors: {fixed: '#ff0000'}, palette: ['#ff0000', '#0000ff'],
-    }}, {draw: false});
+    cgv.theme.apply({
+      palette: {
+        light: ['#ff0000', '#0000ff'],
+        dark: ['#ff0000', '#7951f6']
+      },
+      legendColors: {
+        fixed: 0
+      }
+    }, {draw: false});
     const fixed = cgv.legend.addItems({name: 'Fixed'})[0];
     fixed.update({swatchColor: '#0000ff'});
     const automatic = cgv.legend.addItems({name: 'Alpha'})[0];
@@ -212,11 +233,16 @@ describe('Theme legend assignment cleanup', () => {
   });
 
   test('custom colorOrder remains opt-in and survives saved-map and appearance round trips', () => {
-    const definition = {legendItems: {
-      colors: {fixed: '#00ff00'},
-      palette: ['#ff0000', '#0000ff'],
-      colorOrder: ['Second', 'First', 'Fixed'],
-    }};
+    const definition = {
+      palette: {
+        light: ['#ff0000', '#0000ff'],
+        dark: ['#ff0000', '#7951f6']
+      },
+      legendColors: {
+        fixed: ['#00ff00', '#00ff00']
+      },
+      colorOrder: ['Second', 'First', 'Fixed']
+    };
     cgv.legend.addItems([{name: 'First'}, {name: 'Second'}, {name: 'Fixed'}]);
     cgv.theme.apply(definition, {draw: false});
     const colors = cgv.legend.items().map(item => item.swatchColor.rgbaString);
@@ -225,7 +251,7 @@ describe('Theme legend assignment cleanup', () => {
     cgv.theme.setMode('dark', {draw: false});
     const loaded = new Viewer('#loaded-map');
     loaded.io.loadJSON(savedMap(cgv));
-    expect(loaded.theme.definition.legendItems.colorOrder).toEqual(definition.legendItems.colorOrder);
+    expect(loaded.theme.definition.colorOrder).toEqual(definition.colorOrder);
     loaded.theme.setMode('light', {draw: false});
     expect(loaded.legend.items().map(item => item.swatchColor.rgbaString)).toEqual(colors);
     expect(loaded.theme.customized).toBe(false);

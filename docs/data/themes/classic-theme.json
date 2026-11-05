@@ -1,0 +1,32 @@
+{
+  "id": "classic",
+  "name": "Classic",
+  "description": "Traditional feature colors with deep blue tRNA and lime green ORF.",
+  "defaultMode": "light",
+  "colors": {
+    "background": ["#ffffff","#111827"],
+    "panel": ["#ffffff","#1f2937"],
+    "foreground": ["#000000","#f3f4f6"],
+    "muted": ["#808080","#94a3b8"],
+    "backbone": ["#808080","#c8c8c8"]
+  },
+  "componentDefaults": {
+    "backbone": {
+      "colorAlternate": ["#c8c8c8","#808080"]
+    }
+  },
+  "palette": {
+    "light": ["#7f7fcc","#000099","#7fcc9a","#000000","#009900","#990099","#a8d85a","#e67e22","#707070","#b0b901","#0da2e1","#f91470"],
+    "dark": ["#aaaaf0","#6685ff","#9cddb2","#c6cbd2","#4dcc4d","#d65ad6","#c9ed7a","#ffad5c","#8c8c8c","#d6dd45","#5ec8f2","#ff609d"]
+  },
+  "primary": 0,
+  "legendColors": {
+    "cds": 0,
+    "trna": 1,
+    "rrna": 2,
+    "gc content": 3,
+    "gc skew+": 4,
+    "gc skew-": 5,
+    "orf": 6
+  }
+}

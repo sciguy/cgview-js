@@ -1,4 +1,4 @@
-// Compact theme schema 1. Tuples exist only at this persistence boundary.
+// Canonical theme definitions and compact schema-1 map state share one color policy.
 import {color as d3Color} from 'd3';
 
 /** @private */
@@ -98,6 +98,45 @@ const indexedPair = (value, palette, path, nullable = false) => {
 const sourceTuple = source => [source.color, source.authoredMode];
 
 /**
+ * Parse RGB without losing the channels of fully transparent colors.
+ * @private
+ */
+export const parsedThemeColor = value => {
+  const input = value?.toString?.() === 'Color' ? value.rgbaString : value;
+  const color = d3Color(input);
+  if (!color || color.opacity > 0) return color;
+  const opaqueInput = String(input).trim().toLowerCase()
+    .replace(/^(rgba|hsla)\((.*),[^,]*\)$/, '$1($2,1)')
+    .replace(/^#([\da-f]{6})[\da-f]{2}$/, '#$1')
+    .replace(/^#([\da-f]{3})[\da-f]$/, '#$1')
+    .replace(/^transparent$/, '#000000');
+  const opaque = d3Color(opaqueInput);
+  if (opaque) opaque.opacity = color.opacity;
+  return opaque || color;
+};
+
+const sameColor = (first, second) => first == null || second == null
+  ? first === second
+  : parsedThemeColor(first)?.copy({opacity: 1}).formatRgb()
+    === parsedThemeColor(second)?.copy({opacity: 1}).formatRgb();
+const samePair = (first, second) => first.every((color, index) => sameColor(color, second[index]));
+
+/**
+ * Blend a primary RGB halfway toward black in light mode or white in dark mode.
+ * @private
+ */
+export const primaryBackboneColor = (value, mode) => {
+  const color = parsedThemeColor(value)?.rgb();
+  if (!color) return undefined;
+  const target = mode === 'dark' ? 255 : 0;
+  for (const channel of ['r', 'g', 'b']) color[channel] = Math.round((color[channel] + target) / 2);
+  return color.formatHex();
+};
+
+const definitionKeys = ['id', 'name', 'description', 'defaultMode', 'colors',
+  'componentDefaults', 'palette', 'primary', 'legendColors', 'colorOrder'];
+
+/**
  * Normalize category names, preserving numbered suffixes and GC skew signs.
  * Does not mutate the input.
  * @param {*} name - Category name.
@@ -112,80 +151,117 @@ export const normalizeLegendName = name => {
 };
 
 /**
- * Resolve an expanded authoring definition once into complete named profiles.
- * Preserves seed positions, nullable defaults, and input objects.
- * @param {Object} definition - Materialized expanded definition.
- * @param {Function} resolve - Existing appearance resolver.
- * @returns {Object} Expanded definition with complete light/dark colorModes.
+ * Validate and complete a canonical theme definition without mutating inputs.
+ * Partial definitions inherit omitted colors from defaults. An authored shared
+ * role replaces inherited component exceptions for that role. A supplied palette
+ * or legend-color map starts its own category policy. All authored colors use
+ * explicit light/dark pairs; palette references retain their positions.
+ * @param {Object} definition - Canonical theme definition, optionally partial.
+ * @param {Object} [defaults] - Complete fallback definition, normally Classic.
+ * @returns {Object} Complete canonical definition, including display description.
+ * @throws {ThemeDataError} For unsupported fields or invalid pairs/indices.
  * @private
  */
-export const normalizeThemeDefinition = (definition, resolve) => {
-  const colorModes = Object.fromEntries(appearances.map(mode => {
-    const resolved = resolve(definition, mode);
-    const profile = {};
-    properties.forEach(([, path]) => {
-      const value = read(resolved, path)
-        ?? (path.startsWith('dividers.') ? resolved.dividers.color : null);
-      write(profile, path, value);
-    });
-    profile.dividers.color = profile.dividers.track.color;
-    profile.legendItems.palette = [...resolved.legendItems.palette];
-    profile.legendItems.colors = Object.fromEntries(Object.entries(resolved.legendItems.colors)
-      .map(([name, color]) => [normalizeLegendName(name), color]));
-    if (resolved.primaryColor !== undefined) profile.primaryColor = resolved.primaryColor;
-    return [mode, profile];
+export const normalizeThemeDefinition = (definition, defaults) => {
+  objectAt(definition, 'definition');
+  for (const key of Object.keys(definition)) {
+    if (!definitionKeys.includes(key) && !['sequence', 'centerLine'].includes(key)) {
+      throw new ThemeDataError(`Unknown theme definition field '${key}'. Use canonical color roles and pairs.`);
+    }
+  }
+  for (const key of ['id', 'name']) {
+    if (own(definition, key) && (typeof definition[key] !== 'string' || !definition[key].trim())) {
+      throw new ThemeDataError(`Theme ${key} must be a non-empty string.`);
+    }
+  }
+  if (own(definition, 'description') && typeof definition.description !== 'string') {
+    throw new ThemeDataError('Theme description must be a string.');
+  }
+  const defaultMode = modeAt(definition.defaultMode === undefined ? defaults?.defaultMode ?? 'light' : definition.defaultMode, 'defaultMode');
+  const authoredColors = objectAt(definition.colors === undefined ? {} : definition.colors, 'colors');
+  for (const role of Object.keys(authoredColors)) {
+    if (!own(roles, role)) throw new ThemeDataError(`Unknown theme colors.${role}.`);
+  }
+  const palette = paletteAt(definition.palette === undefined ? defaults?.palette : definition.palette);
+  const primary = own(definition, 'primary')
+    ? indexedPair(definition.primary, palette, 'primary') : undefined;
+  const colors = Object.fromEntries(Object.keys(roles).map(role => {
+    const value = role === 'backbone' && primary && !own(authoredColors, role)
+      ? appearances.map(mode => primaryBackboneColor(primary[mode], mode))
+      : own(authoredColors, role) ? authoredColors[role] : defaults?.colors[role];
+    const pair = pairAt(value, `colors.${role}`);
+    return [role, appearances.map(mode => pair[mode])];
   }));
-  paletteAt(Object.fromEntries(appearances.map(mode => [mode, colorModes[mode].legendItems.palette])));
-  const native = colorModes[definition.mode];
+  const authoredDefaults = propertyMap(definition.componentDefaults === undefined ? {} : definition.componentDefaults, properties, pairAt, 'componentDefaults');
+  const inheritedDefaults = propertyMap(defaults?.componentDefaults ?? {}, properties, pairAt, 'componentDefaults');
+  const componentDefaults = {};
+  properties.forEach(([compact, path, role]) => {
+    const override = read(authoredDefaults, path)
+      ?? (!own(authoredColors, role) && read(inheritedDefaults, path));
+    if (!override) return;
+    const value = appearances.map(mode => override[mode]);
+    if (!samePair(value, role ? colors[role] : [null, null])) write(componentDefaults, compact, value);
+  });
+  const compressPair = value => {
+    const index = palette.light.findIndex((color, i) => samePair(value, [color, palette.dark[i]]));
+    return index < 0 ? value : index;
+  };
+  const named = own(definition, 'legendColors') ? definition.legendColors
+    : (own(definition, 'palette') ? {} : defaults?.legendColors) ?? {};
+  const legendColors = Object.fromEntries(entries(objectAt(named, 'legendColors')).map(([name, value]) => {
+    const pair = indexedPair(value, palette, `legendColors.${name}`, true);
+    return [normalizeLegendName(name), typeof value === 'number' ? value
+      : compressPair(appearances.map(mode => pair[mode]))];
+  }));
+  if (own(definition, 'colorOrder') && (!Array.isArray(definition.colorOrder)
+    || definition.colorOrder.some(name => typeof name !== 'string'))) {
+    throw new ThemeDataError('Theme colorOrder must be an array of names.');
+  }
   return {
     ...(definition.id !== undefined && {id: definition.id}),
     ...(definition.name !== undefined && {name: definition.name}),
     ...(definition.description !== undefined && {description: definition.description}),
-    mode: definition.mode,
-    ...native,
-    legendItems: {...native.legendItems,
-      ...(definition.legendItems.colorOrder !== undefined && {colorOrder: [...definition.legendItems.colorOrder]}),
-    },
-    colorModes,
+    defaultMode,
+    colors,
+    ...(Object.keys(componentDefaults).length && {componentDefaults}),
+    palette,
+    ...(primary && {primary: typeof definition.primary === 'number' ? definition.primary
+      : compressPair(appearances.map(mode => primary[mode]))}),
+    legendColors,
+    ...(definition.colorOrder !== undefined && {colorOrder: [...definition.colorOrder]}),
   };
 };
 
 /**
- * Encode a normalized expanded definition as a self-contained compact policy.
- * Does not mutate the definition. Equality compares RGB and nullable semantics.
- * @param {Object} definition - Normalized runtime definition.
- * @param {Function} sameColor - RGB equality predicate retaining transparent RGB.
- * @returns {Object} Compact policy without map-specific mode or sources.
+ * Copy a canonical definition for map storage, excluding display prose.
  * @private
  */
-export const encodeThemeDefinition = (definition, sameColor) => {
-  const modes = definition.colorModes;
-  const pair = path => appearances.map(mode => read(modes[mode], path));
-  const equal = (a, b) => a.every((color, i) => sameColor(color, b[i]));
-  const colors = Object.fromEntries(Object.entries(roles).map(([role, path]) => [role, pair(path)]));
-  const componentDefaults = {};
+export const encodeThemeDefinition = definition => {
+  const {description, ...policy} = normalizeThemeDefinition(definition);
+  return policy;
+};
+
+/**
+ * Resolve canonical pairs and indices into component RGB values for one appearance.
+ * @private
+ */
+export const resolveThemeDefinition = (definition, mode = 'default') => {
+  modeAt(mode, 'mode', ['default', ...appearances]);
+  const appearance = mode === 'default' ? definition.defaultMode : mode;
+  const index = appearances.indexOf(appearance);
+  const profile = {};
   properties.forEach(([compact, path, role]) => {
-    const value = pair(path);
-    if (!equal(value, role ? colors[role] : [null, null])) write(componentDefaults, compact, value);
+    write(profile, path, (read(definition.componentDefaults, compact)
+      ?? definition.colors[role])?.[index] ?? null);
   });
-  const palette = Object.fromEntries(appearances.map(mode => [mode, [...modes[mode].legendItems.palette]]));
-  const compressPair = value => {
-    const index = palette.light.findIndex((color, i) => equal(value, [color, palette.dark[i]]));
-    return index < 0 ? value : index;
-  };
-  const legendColors = Object.fromEntries(entries(modes.light.legendItems.colors)
-    .map(([name]) => [name, compressPair(appearances.map(mode => modes[mode].legendItems.colors[name]))]));
-  return {
-    ...(definition.id !== undefined && {id: definition.id}),
-    ...(definition.name !== undefined && {name: definition.name}),
-    defaultMode: definition.mode,
-    colors,
-    ...(Object.keys(componentDefaults).length && {componentDefaults}),
-    palette,
-    ...(definition.primaryColor !== undefined && {primary: compressPair(pair('primaryColor'))}),
-    legendColors,
-    ...(definition.legendItems.colorOrder !== undefined && {colorOrder: [...definition.legendItems.colorOrder]}),
-  };
+  const color = value => typeof value === 'number' ? definition.palette[appearance][value] : value[index];
+  profile.dividers.color = profile.dividers.track.color;
+  profile.legendItems.palette = [...definition.palette[appearance]];
+  profile.legendItems.colors = Object.fromEntries(entries(definition.legendColors).map(([name, value]) => [name, color(value)]));
+  if (own(definition, 'colorOrder')) profile.legendItems.colorOrder = [...definition.colorOrder];
+  if (own(definition, 'primary')) profile.primaryColor = color(definition.primary);
+  return {...Object.fromEntries(['id', 'name', 'description'].filter(key => own(definition, key)).map(key => [key, definition[key]])),
+    mode: appearance, ...profile};
 };
 
 // Walk only declared property paths. Invalid stale record entries must also be
@@ -300,9 +376,9 @@ export const encodeLegendAssignments = assignments => Object.fromEntries(
 
 /**
  * Decode the sole supported saved theme format, compact schema 1.
- * Returns named runtime data and never registers a preset or mutates a map.
+ * Returns a canonical definition and never registers a preset or mutates a map.
  * @param {Object} data - Saved cgview.theme metadata.
- * @returns {Object} Expanded definition, selected mode, overrides, assignments.
+ * @returns {Object} Canonical definition, selected mode, overrides, assignments.
  * @throws {ThemeDataError} For unsupported schemas or malformed metadata.
  * @private
  */
@@ -310,44 +386,10 @@ export const decodeTheme = data => {
   objectAt(data, 'metadata');
   if (data.schemaVersion !== 1) throw new ThemeDataError('Expected compact theme schemaVersion 1.');
   const mode = modeAt(data.mode, 'mode', ['default', ...appearances]);
-  const defaultMode = modeAt(data.defaultMode, 'defaultMode');
-  for (const key of ['id', 'name']) {
-    if (own(data, key) && (typeof data[key] !== 'string' || !data[key].trim())) {
-      throw new ThemeDataError(`Theme ${key} must be a non-empty string.`);
-    }
-  }
-  const palette = paletteAt(data.palette);
-  objectAt(data.colors, 'colors');
-  const colors = Object.fromEntries(Object.keys(roles).map(role => [role, pairAt(data.colors[role], `colors.${role}`)]));
-  const defaults = propertyMap(data.componentDefaults === undefined ? {} : data.componentDefaults,
-    properties, pairAt, 'componentDefaults');
-  const named = Object.fromEntries(entries(objectAt(data.legendColors, 'legendColors'))
-    .map(([name, value]) => [normalizeLegendName(name), indexedPair(value, palette, `legendColors.${name}`, true)]));
-  const primary = own(data, 'primary') && indexedPair(data.primary, palette, 'primary');
-  if (own(data, 'colorOrder') && (!Array.isArray(data.colorOrder)
-    || Array.from(data.colorOrder).some(name => typeof name !== 'string'))) {
-    throw new ThemeDataError('Theme colorOrder must be an array of names.');
-  }
-  const colorModes = Object.fromEntries(appearances.map(appearance => {
-    const profile = {};
-    properties.forEach(([, path, role]) => {
-      write(profile, path, (read(defaults, path) || colors[role])?.[appearance] ?? null);
-    });
-    profile.dividers.color = profile.dividers.track.color;
-    profile.legendItems.palette = palette[appearance];
-    profile.legendItems.colors = Object.fromEntries(entries(named).map(([name, pair]) => [name, pair[appearance]]));
-    if (primary) profile.primaryColor = primary[appearance];
-    return [appearance, profile];
-  }));
-  const native = colorModes[defaultMode];
-  const definition = {
-    ...(own(data, 'id') && {id: data.id}),
-    ...(own(data, 'name') && {name: data.name}),
-    mode: defaultMode,
-    ...native,
-    legendItems: {...native.legendItems, ...(own(data, 'colorOrder') && {colorOrder: [...data.colorOrder]})},
-    colorModes,
-  };
+  modeAt(data.defaultMode, 'defaultMode');
+  objectAt(data.legendColors, 'legendColors');
+  const definition = normalizeThemeDefinition(Object.fromEntries(definitionKeys
+    .filter(key => key !== 'description' && own(data, key)).map(key => [key, data[key]])));
   return {definition, mode, overrides: decodeThemeOverrides(data.overrides),
-    assignments: decodeLegendAssignments(data.legendAssignments, palette)};
+    assignments: decodeLegendAssignments(data.legendAssignments, definition.palette)};
 };

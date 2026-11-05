@@ -17,9 +17,9 @@ describe('Preset backbone colors with automatic borders', () => {
   ])('%s retains the reviewed primary and backbone for each appearance', (id, lightPrimary, darkPrimary, light, dark) => {
     const source = Themes[id];
     const original = JSON.parse(JSON.stringify(source));
-    expect(source.primaryColor).toBe(source.mode === 'light' ? lightPrimary : darkPrimary);
-    expect(source.backbone.color).toBe(source.mode === 'light' ? light : dark);
-    expect(source.settings.borderColor).toBeNull();
+    expect(source.primary).toBe(0);
+    expect(source.colors.backbone).toEqual([light, dark]);
+    expect(themeForMode(source).settings.borderColor).toBeNull();
 
     ['light', 'dark'].forEach(mode => {
       const theme = themeForMode(source, mode);
@@ -27,7 +27,7 @@ describe('Preset backbone colors with automatic borders', () => {
       expect(theme.backbone.color).toBe(mode === 'light' ? light : dark);
       expect(theme.settings.borderColor).toBeNull();
     });
-    const roundTrip = themeForMode(themeForMode(source, 'dark'), 'light');
+    const roundTrip = themeForMode(source, 'light');
     expect(roundTrip.backbone.color).toBe(light);
     expect(roundTrip.settings.borderColor).toBeNull();
     expect(source).toEqual(original);
@@ -35,13 +35,25 @@ describe('Preset backbone colors with automatic borders', () => {
 
   test('a copied preset can replace either concrete color independently', () => {
     const source = Themes.arctic;
-    const customBorder = {
-      ...source,
-      settings: {...source.settings, borderColor: '#ff8800'},
+    const customBorder = { ...source,
+      colors: { ...source.colors,
+        background: ['#f0f4f8', '#111827']
+      },
+      componentDefaults: { ...source.componentDefaults,
+        settings: { ...source.componentDefaults?.settings,
+          borderColor: ['#ff8800', '#ff8800']
+        }
+      }
     };
-    const customBackbone = {
-      ...source,
-      backbone: {...source.backbone, color: '#ff8800'},
+    const customBackbone = { ...source,
+      colors: { ...source.colors,
+        backbone: ['#ff8800', '#ff8800']
+      },
+      componentDefaults: { ...source.componentDefaults,
+        backbone: { ...source.componentDefaults?.backbone,
+          colorAlternate: ['#e4e8ec', '#94a3b8']
+        }
+      }
     };
     expect(themeForMode(customBorder, 'dark').settings.borderColor).toBe('#ff8800');
     expect(themeForMode(customBorder, 'dark').backbone.color).toBe('#afc3e2');
@@ -50,10 +62,12 @@ describe('Preset backbone colors with automatic borders', () => {
   });
 
   test('changing a copied Classic primary preserves its independent backbone pair', () => {
-    const custom = {...Themes.classic, primaryColor: '#2185c5'};
+    const custom = { ...Themes.classic,
+      primary: ['#2185c5', '#2185c5']
+    };
     const dark = themeForMode(custom, 'dark');
     expect(dark.backbone).toEqual({color: '#c8c8c8', colorAlternate: '#808080'});
-    expect(themeForMode(dark, 'light').backbone).toEqual({color: '#808080', colorAlternate: '#c8c8c8'});
+    expect(themeForMode(custom, 'light').backbone).toEqual({color: '#808080', colorAlternate: '#c8c8c8'});
   });
 });
 
@@ -117,7 +131,10 @@ describe('Primary colors through map edits and saves', () => {
   });
 
   test('custom primary supplies the omitted backbone color while borders remain automatic', () => {
-    cgv.theme.apply({mode: 'light', primaryColor: '#2185c5'}, {draw: false});
+    cgv.theme.apply({
+      defaultMode: 'light',
+      primary: ['#2185c5', '#2185c5']
+    }, {draw: false});
     expect(cgv.backbone.color.rgbaString).toBe(rgba('#114363'));
     expect(cgv.settings.borderColor).toBeUndefined();
     cgv.theme.setMode('dark', {draw: false});
@@ -125,8 +142,16 @@ describe('Primary colors through map edits and saves', () => {
     expect(cgv.settings.borderColor).toBeUndefined();
 
     cgv.theme.apply({
-      mode: 'light', primaryColor: '#2185c5',
-      settings: {borderColor: '#ff8800'}, backbone: {color: '#ff8800'},
+      defaultMode: 'light',
+      colors: {
+        backbone: ['#ff8800', '#ff8800']
+      },
+      componentDefaults: {
+        settings: {
+          borderColor: ['#ff8800', '#ff8800']
+        }
+      },
+      primary: ['#2185c5', '#2185c5']
     }, {draw: false, mode: 'light'});
     expect(cgv.backbone.color.rgbaString).toBe(rgba('#ff8800'));
     cgv.theme.setMode('dark', {draw: false});
@@ -148,13 +173,13 @@ describe('Primary colors through map edits and saves', () => {
   });
 
   test('older saved definitions keep their own backbone and border colors', () => {
-    const {primaryColor, ...legacy} = Themes.arctic;
-    legacy.backbone = {...legacy.backbone, color: '#1a6fa8'};
-    legacy.settings = {...legacy.settings, borderColor: '#1a6fa8'};
+    const {primary, ...legacy} = Themes.arctic;
+    legacy.colors = {...legacy.colors, backbone: ['#1a6fa8', '#8eafca']};
+    legacy.componentDefaults = {...legacy.componentDefaults, settings: {borderColor: ['#1a6fa8', '#8eafca']}};
     cgv.theme.apply(legacy, {draw: false});
     const loaded = new Viewer('#loaded-map');
     loaded.io.loadJSON(savedMap(cgv));
-    expect(loaded.theme.definition).not.toHaveProperty('primaryColor');
+    expect(loaded.theme.definition).not.toHaveProperty('primary');
     expect(loaded.theme.customized).toBe(false);
     expect(loaded.theme.matches('arctic')).toBe(false);
     loaded.theme.setMode('dark', {draw: false});

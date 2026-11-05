@@ -34,7 +34,8 @@
     "gh-test": "jest --silent",
     "gh-pages": "rollup --config",
     "api": "yarn docs:assets && node scripts/build-api.mjs",
-    "docs:build": "yarn gh-pages && yarn api && ruby scripts/update_docs_tables.rb",
+    "docs:build": "yarn gh-pages && yarn api && ruby scripts/update_docs_tables.rb && yarn docs:themes",
+    "docs:themes": "node scripts/build-theme-reference.mjs",
     "docs:check": "node scripts/check-docs.mjs",
     "docs:assets": "node scripts/build-docs-assets.mjs"
   },

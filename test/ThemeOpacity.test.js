@@ -71,7 +71,14 @@ describe('Theme RGB and map opacity', () => {
 
   test.each([0, 0.35])('explicit theme borders retain opacity %s through modes and JSON changes', opacity => {
     cgv.settings.update({borderColor: withOpacity('#a12765', opacity)});
-    cgv.theme.apply({mode: 'light', settings: {borderColor: '#273d54'}}, {draw: false});
+    cgv.theme.apply({
+      defaultMode: 'light',
+      componentDefaults: {
+        settings: {
+          borderColor: ['#273d54', '#5e748d']
+        }
+      }
+    }, {draw: false});
     const expected = withOpacity('#273d54', opacity);
     expect(cgv.settings.borderColor.rgbaString).toBe(expected);
     expect(cgv.theme.customized).toBe(false);
@@ -120,7 +127,11 @@ describe('Theme RGB and map opacity', () => {
   });
 
   test('new records matching theme RGB may have independent opacity', () => {
-    cgv.theme.apply({legendItems: {colors: {trna: '#005f73'}}}, {draw: false});
+    cgv.theme.apply({
+      legendColors: {
+        trna: ['#005f73', '#2f7a8f']
+      }
+    }, {draw: false});
     const item = cgv.legend.addItems({
       name: 'tRNA',
       swatchColor: withOpacity('#005f73', 0.3),
@@ -165,8 +176,13 @@ describe('Theme RGB and map opacity', () => {
     cgv.backbone.color.opacity = 0.4;
     items[0].swatchColor.opacity = 0.3;
     cgv.theme.apply({
-      backbone: {color: 'rgba(17,34,51,0)'},
-      legendItems: {palette: ['rgba(255,0,0,0)', 'rgba(255,0,0,0.8)', '#0000ff']},
+      colors: {
+        backbone: ['rgba(17,34,51,0)', 'rgba(101, 117, 138, 0)']
+      },
+      palette: {
+        light: ['rgba(255,0,0,0)', 'rgba(255,0,0,0.8)', '#0000ff'],
+        dark: ['rgba(255,0,0,0)', 'rgba(255,0,0,0.8)', '#7951f6']
+      }
     }, {draw: false});
     expect(cgv.backbone.color.rgbaString).toBe('rgba(17,34,51,0.4)');
     expect(new Set(items.map(item => item.swatchColor.rgbString))).toEqual(new Set(['rgb(255,0,0)', 'rgb(0,0,255)']));
