@@ -268,7 +268,7 @@ cgv.theme.apply('my-classic');
 
 ## Current theme and registered presets
 
-`cgv.theme.definition` holds the active definition; `cgv.theme.themes` and
+`cgv.theme.definition` returns the active definition; `cgv.theme.themes` and
 `cgv.theme.ids` list registered presets. Loading a map uses its embedded definition
 without changing the registry. Use `cgv.theme.matches('classic')` to select the correct
 preset in a picker; matching IDs alone is insufficient.
@@ -276,6 +276,19 @@ preset in a picker; matching IDs alone is insufficient.
 Use `CGView.themeForMode(definition, 'dark')` for preview colors. It returns a resolved
 component profile, as does `cgv.theme.current`. Use `cgv.theme.definition` when copying
 or reapplying a theme.
+
+Each read of `definition`, `current`, or `themes` returns a detached deep copy.
+Editing it does not change the map or registered presets. Edit a definition and
+use `apply()` to update the map, or `register()` to save it as a preset:
+
+```js
+const edited = cgv.theme.definition;
+edited.colors.foreground = ['#123456','#abcdef'];
+cgv.theme.apply(edited);
+```
+
+Profiles returned by `apply()`, `setMode()`, `toggleMode()`, and `theme-update`
+events are detached copies too.
 
 ## Saving and loading
 

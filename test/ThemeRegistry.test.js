@@ -70,7 +70,7 @@ describe('Map themes and registered presets', () => {
     cgv.ruler.update({color: 'rgba(200,100,50,0.4)'});
     cgv.theme.setMode('dark', {draw: false});
     cgv.theme.setMode('light', {draw: false});
-    expect(cgv.theme.definition).toBe(definition);
+    expect(cgv.theme.definition).toEqual(definition);
     expect(cgv.ruler.color.rgbaString).toBe('rgba(200,100,50,0.4)');
 
     cgv.theme.apply(cgv.theme.definition, {draw: false});
@@ -91,11 +91,11 @@ describe('Map themes and registered presets', () => {
     expect(cgv.theme.definition.name).toBe('Saved map theme');
     expect(cgv.theme.currentId).toBe(id);
     expect(cgv.theme.matches(id)).toBe(false);
-    expect(cgv.theme.themes[id]).toBe(registered);
+    expect(cgv.theme.themes[id]).toEqual(registered);
     cgv.ruler.update({color: '#abcdef'});
     cgv.theme.apply(cgv.theme.definition, {draw: false});
     expect(cgv.ruler.color.rgbaString).toBe(rgba('#654321'));
-    expect(cgv.theme.themes[id]).toBe(registered);
+    expect(cgv.theme.themes[id]).toEqual(registered);
 
     cgv.theme.apply(id, {draw: false});
     expect(cgv.theme.matches(id)).toBe(true);
@@ -135,7 +135,7 @@ describe('Map themes and registered presets', () => {
     expect(cgv.theme.currentMode).toBe('dark');
     expect(cgv.theme.customized).toBe(true);
     expect(cgv.ruler.color.rgbaString).toBe(rgba('#abcdef'));
-    expect(cgv.theme.definition).toBe(definition);
+    expect(cgv.theme.definition).toEqual(definition);
     expect(cgv.theme.themes).toEqual(registry);
     expect(cgv.dataHasChanged).toBe(false);
     expect(onTheme).not.toHaveBeenCalled();

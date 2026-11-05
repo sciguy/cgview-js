@@ -258,7 +258,7 @@ describe('Viewer update batching', () => {
     cgv.on('theme-update.test', notifications);
 
     const theme = method === 'apply' ? cgv.theme.apply('modern') : cgv.theme.setMode('dark');
-    expect(theme).toBe(cgv.theme.current);
+    expect(theme).toEqual(cgv.theme.current);
     expect(notifications).toHaveBeenCalledTimes(1);
     expect(cgv.theme.overrides).toEqual({});
     expect(paint).toHaveBeenCalledTimes(1);

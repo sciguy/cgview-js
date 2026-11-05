@@ -250,7 +250,7 @@ describe('ThemePlugin', () => {
 
     expect(lightAurora).not.toBe(Themes.aurora);
     expect(lightAurora.mode).toBe('light');
-    expect(cgv.theme.current).toBe(lightAurora);
+    expect(cgv.theme.current).toEqual(lightAurora);
     expect(cgv.theme.currentId).toBe('aurora');
     expect(cgv.theme.currentMode).toBe('light');
     expect(cgv.settings.backgroundColor.rgbaString).toBe(rgba('#ffffff'));
@@ -260,7 +260,7 @@ describe('ThemePlugin', () => {
     }));
 
     const defaultAurora = cgv.theme.apply('aurora', {draw: false, mode: 'default'});
-    expect(defaultAurora).toBe(cgv.theme.current);
+    expect(defaultAurora).toEqual(cgv.theme.current);
     expect(cgv.theme.matches(Themes.aurora)).toBe(true);
     expect(defaultAurora.mode).toBe('dark');
     expect(cgv.theme.currentMode).toBe('default');
@@ -328,17 +328,17 @@ describe('ThemePlugin', () => {
     const background = cgv.settings.backgroundColor.rgbaString;
 
     const result = cgv.theme.toggleMode({draw: false});
-    expect(result).toBe(cgv.theme.current);
+    expect(result).toEqual(cgv.theme.current);
     expect(result.mode).toBe(nextMode);
     expect(cgv.theme.currentMode).toBe(nextMode);
-    expect(cgv.theme.definition).toBe(definition);
+    expect(cgv.theme.definition).toEqual(definition);
     expect(cgv.settings.backgroundColor.rgbaString).not.toBe(background);
     expect(cgv.theme.customized).toBe(false);
 
     cgv.theme.toggleMode({draw: false});
     expect(cgv.theme.currentMode).toBe(originalMode);
     expect(cgv.settings.backgroundColor.rgbaString).toBe(background);
-    expect(cgv.theme.definition).toBe(definition);
+    expect(cgv.theme.definition).toEqual(definition);
     expect(cgv.theme.customized).toBe(false);
   });
 

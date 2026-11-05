@@ -121,6 +121,10 @@ light/dark mode preserves their sources. Both operations preserve each map
 color's opacity.
 Reapply <code>cgv.theme.definition</code> to reset the map's custom RGB values using its
 own base theme. Applying a registered ID instead selects that preset.
+The <code>definition</code>, <code>current</code>, and <code>themes</code> getters return detached deep copies.
+Edit a definition copy and pass it to <code>apply()</code> or <code>register()</code> to use changes.
+Resolved profiles returned by apply/mode methods and theme-update events are
+also detached; editing them does not change the manager or map.
 Definitions use the same canonical color policy as compact saved map themes:
 <code>defaultMode</code>, shared <code>colors</code>, sparse <code>componentDefaults</code>, paired <code>palette</code>,
 optional <code>primary</code>, named <code>legendColors</code>, and optional <code>colorOrder</code>.
@@ -215,7 +219,7 @@ positions using <code>colorOrder</code>; built-ins do not include this list.</p>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line807">line 807</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line808">line 808</a>
         </div>
 
     </div>
@@ -727,7 +731,7 @@ Empty sections are omitted. Use toJSON().overrides for compact apply inputs.</p>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1025">line 1025</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1026">line 1026</a>
         </div>
 
     </div>
@@ -1077,7 +1081,7 @@ by normalized legend name, as returned by toJSON(). Unmatched names are ignored.
 
 
             </td>
-            <td class="description last">Resolved component profile; the reusable definition is available as definition.</td>
+            <td class="description last">Detached resolved component profile; the reusable definition is available as definition.</td>
         </tr>
 
     </tbody>
@@ -1113,7 +1117,7 @@ legendColors: {cds: 0, trna: 1}
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1162">line 1162</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1163">line 1163</a>
         </div>
 
     </div>
@@ -1184,7 +1188,7 @@ legendColors: {cds: 0, trna: 1}
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1065">line 1065</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1066">line 1066</a>
         </div>
 
     </div>
@@ -1296,7 +1300,7 @@ Calling this on an unthemed map has no effect.</p>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line938">line 938</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line939">line 939</a>
         </div>
 
     </div>
@@ -1460,7 +1464,7 @@ const selectModernPreset = cgv.theme.matches('modern');</p></code></pre>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line968">line 968</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line969">line 969</a>
         </div>
 
     </div>
@@ -1742,7 +1746,7 @@ cgv.theme.apply('ocean');</p></code></pre>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1085">line 1085</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1086">line 1086</a>
         </div>
 
     </div>
@@ -1994,7 +1998,7 @@ definition or clearing map-specific overrides.</p>
 
 
             </td>
-            <td class="description last">Mode-resolved active theme.</td>
+            <td class="description last">Detached resolved component profile for the active theme.</td>
         </tr>
 
     </tbody>
@@ -2025,7 +2029,7 @@ definition or clearing map-specific overrides.</p>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1135">line 1135</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1136">line 1136</a>
         </div>
 
     </div>
@@ -2131,7 +2135,7 @@ unthemed map.</td>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1123">line 1123</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1124">line 1124</a>
         </div>
 
     </div>
@@ -2351,7 +2355,7 @@ Emits theme-update and redraws unless drawing is disabled.</p>
 
 
             </td>
-            <td class="description last">Mode-resolved active theme.</td>
+            <td class="description last">Detached resolved component profile for the active theme.</td>
         </tr>
 
     </tbody>

@@ -42,12 +42,9 @@ const copyThemeValue = (value) => {
     return value.map((entry) => copyThemeValue(entry));
   }
   if (value && typeof value === 'object') {
-    return Object.entries(value).reduce((copy, [key, entry]) => {
-      if (entry !== undefined && typeof entry !== 'function') {
-        copy[key] = copyThemeValue(entry);
-      }
-      return copy;
-    }, {});
+    return Object.fromEntries(Object.entries(value)
+      .filter(([, entry]) => entry !== undefined && typeof entry !== 'function')
+      .map(([key, entry]) => [key, copyThemeValue(entry)]));
   }
   return value;
 };
@@ -699,6 +696,10 @@ const sameThemeValue = (first, second, compareColors = false) => {
  * color's opacity.
  * Reapply `cgv.theme.definition` to reset the map's custom RGB values using its
  * own base theme. Applying a registered ID instead selects that preset.
+ * The `definition`, `current`, and `themes` getters return detached deep copies.
+ * Edit a definition copy and pass it to `apply()` or `register()` to use changes.
+ * Resolved profiles returned by apply/mode methods and theme-update events are
+ * also detached; editing them does not change the manager or map.
  * Definitions use the same canonical color policy as compact saved map themes:
  * `defaultMode`, shared `colors`, sparse `componentDefaults`, paired `palette`,
  * optional `primary`, named `legendColors`, and optional `colorOrder`.
@@ -878,19 +879,19 @@ export class ThemeManager {
     return Object.keys(this._themes);
   }
 
-  /** @returns {Object<String, Object>} Shallow copy of registered themes. */
+  /** @returns {Object<String, Object>} Detached deep copy of registered definitions. Use register() to change a preset. */
   get themes() {
-    return {...this._themes};
+    return copyThemeValue(this._themes);
   }
 
-  /** @returns {Object|undefined} Resolved component colors for the current appearance. */
+  /** @returns {Object|undefined} Detached deep copy of resolved component colors for the current appearance. */
   get current() {
-    return this._currentTheme;
+    return copyThemeValue(this._currentTheme);
   }
 
-  /** @returns {Object|undefined} Canonical base definition with display metadata, independent of registered presets. */
+  /** @returns {Object|undefined} Detached deep copy of the canonical base definition with display metadata. Edit and apply the copy to change the active theme. */
   get definition() {
-    return this._currentDefinition;
+    return copyThemeValue(this._currentDefinition);
   }
 
   /** @returns {String|undefined} ID of the currently applied theme. */
@@ -1013,7 +1014,7 @@ export class ThemeManager {
    * @param {Object} [options.legendAssignments] - Palette indices or generated
    *   [sourceColor, authoredMode] tuples keyed
    *   by normalized legend name, as returned by toJSON(). Unmatched names are ignored.
-   * @returns {Object} Resolved component profile; the reusable definition is available as definition.
+   * @returns {Object} Detached resolved component profile; the reusable definition is available as definition.
    * @example
    * cgv.theme.apply({
    *   id: 'ocean', name: 'Ocean', defaultMode: 'light',
@@ -1049,7 +1050,7 @@ export class ThemeManager {
       this._rememberLegendItemNames();
       this._notifyTheme();
     }, {draw});
-    return theme;
+    return copyThemeValue(theme);
   }
 
   /**
@@ -1077,7 +1078,7 @@ export class ThemeManager {
    * @param {'default'|'light'|'dark'} mode - Appearance mode to apply.
    * @param {Object} [options] - Mode options.
    * @param {Boolean} [options.draw=true] - Redraw after updating colors.
-   * @returns {Object} Mode-resolved active theme.
+   * @returns {Object} Detached resolved component profile for the active theme.
    * @throws {Error} If no theme is active or the mode is invalid.
    * @example
    * cgv.theme.setMode('dark');
@@ -1091,7 +1092,7 @@ export class ThemeManager {
     if (mode === this._currentMode) {
       if (modified) this._notifyTheme({modified: true});
       if (draw) this.viewer.draw();
-      return this._currentTheme;
+      return this.current;
     }
     this._currentTheme = theme;
     this._currentMode = mode;
@@ -1104,7 +1105,7 @@ export class ThemeManager {
       this._rememberLegendItemNames();
       this._notifyTheme();
     }, {draw});
-    return theme;
+    return copyThemeValue(theme);
   }
 
   /**
@@ -1115,7 +1116,7 @@ export class ThemeManager {
    *
    * @param {Object} [options] - Mode options.
    * @param {Boolean} [options.draw=true] - Redraw after updating colors.
-   * @returns {Object} Mode-resolved active theme.
+   * @returns {Object} Detached resolved component profile for the active theme.
    * @throws {Error} If no theme is active.
    * @example
    * cgv.theme.toggleMode();
@@ -1151,7 +1152,7 @@ export class ThemeManager {
 
   _notifyTheme(extra = {}) {
     this.viewer.trigger('theme-update', {
-      theme: this._currentTheme,
+      theme: this.current,
       id: this._currentId,
       mode: this._currentMode,
       ...extra,
