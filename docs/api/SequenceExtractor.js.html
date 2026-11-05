@@ -369,31 +369,33 @@ class SequenceExtractor {
 
   getLegendItem(extractType, sign) {
     const legend = this.viewer.legend;
-    let item;
+    let name, color, decoration;
     switch (extractType) {
     case 'start-codon':
-      item = legend.findLegendItemOrCreate('Start', 'blue', 'arc');
+      [name, color, decoration] = ['Start', 'blue', 'arc'];
       break;
     case 'stop-codon':
-      item = legend.findLegendItemOrCreate('Stop', 'red', 'arc');
+      [name, color, decoration] = ['Stop', 'red', 'arc'];
       break;
     case 'ORF':
-      item = legend.findLegendItemOrCreate('ORF', 'green', 'arc');
+      [name, color, decoration] = ['ORF', 'green', 'arc'];
       break;
     case 'gc-content':
-      const color = this.viewer.settings.backgroundColor.copy().invert()
-      item = legend.findLegendItemOrCreate('GC Content', color);
+      name = 'GC Content';
+      color = this.viewer.settings.backgroundColor.copy().invert();
       break;
-    case 'gc-skew': {
-      const color = (sign === '+') ? 'rgb(0,153,0)' : 'rgb(153,0,153)';
-      const name = (sign === '+') ? 'GC Skew+' : 'GC Skew-';
-      item = legend.findLegendItemOrCreate(name, color);
+    case 'gc-skew':
+      color = (sign === '+') ? 'rgb(0,153,0)' : 'rgb(153,0,153)';
+      name = (sign === '+') ? 'GC Skew+' : 'GC Skew-';
       break;
-    }
     default:
-      item = legend.findLegendItemOrCreate('Unknown', 'grey');
+      [name, color] = ['Unknown', 'grey'];
     }
-    return item;
+    // Reuse map-authored items unchanged. New generated colors are fallbacks,
+    // so an attached theme can supply named or automatic palette colors.
+    return legend.findLegendItemByName(name) || legend.addItems({
+      name, decoration, _defaultSwatchColor: color,
+    })[0];
   }
 
   getWindowStep() {

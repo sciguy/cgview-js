@@ -82,7 +82,9 @@ class LegendItem extends CGObject {
     // ThemeManager uses this creation-time intent to distinguish an explicit
     // map override from the LegendItem default color.
     this._swatchColorExplicit = options.swatchColor !== undefined;
-    this._swatchColor = new Color( utils.defaultFor(options.swatchColor, 'black') );
+    // Sequence extraction supplies an internal fallback without authoring an override.
+    const defaultSwatchColor = utils.defaultFor(options._defaultSwatchColor, 'black');
+    this._swatchColor = new Color( utils.defaultFor(options.swatchColor, defaultSwatchColor) );
     this._initializationComplete = true;
     this.refresh();
   }

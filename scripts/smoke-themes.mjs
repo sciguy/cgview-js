@@ -295,6 +295,45 @@ try {
   assert.equal(expanded.font, 'rgb(238,238,238)');
   console.log('PASS compact component defaults, inherited and explicit fonts, opacity, palette exhaustion, background edits, and identical canvas layers on load');
 
+  await page.evaluate(() => {
+    cgv.io.loadJSON({cgview: {version: '1.9.0', sequence: {seq: `ATG${'GCC'.repeat(200)}TAA${'ACGT'.repeat(300)}`}}});
+    cgv.theme.apply('blueprint', {mode: 'dark'});
+    cgv.addTracks(['orfs', 'gc-content', 'gc-skew', 'start-stop-codons'].map(type => ({
+      name: type, dataMethod: 'sequence', dataKeys: [type],
+    })));
+  });
+  const waitForExtraction = () => page.waitForFunction(() => cgv.tracks().every(track =>
+    track.loadProgress === 100 && track.itemCount > 0));
+  await waitForExtraction();
+  const generatedState = await page.evaluate(() => {
+    const saved = JSON.parse(JSON.stringify(cgv.io.toJSON()));
+    const result = {customized: cgv.theme.customized, state: saved.cgview.theme,
+      names: Array.from(cgv.legend.items(), item => item.name).sort()};
+    cgv.io.loadJSON(saved);
+    return result;
+  });
+  assert.deepEqual(generatedState.names, ['GC Content', 'GC Skew+', 'GC Skew-', 'ORF', 'Start', 'Stop']);
+  assert.equal(generatedState.customized, false);
+  assert.equal(generatedState.state.overrides, undefined);
+  await waitForExtraction();
+  const generatedModes = await page.evaluate(() => ['light', 'dark'].map(mode => {
+    cgv.theme.setMode(mode);
+    const state = cgv.theme.toJSON();
+    const profile = cgv.theme.current.legendItems;
+    return {customized: cgv.theme.customized, assignments: state.legendAssignments,
+      items: Array.from(cgv.legend.items(), item => {
+        const key = item.name.toLowerCase();
+        const expected = profile.colors[key] ?? profile.palette[state.legendAssignments[key]];
+        return {name: item.name, actual: item.swatchColor.rgbaString, expected: new CGView.Color(expected).rgbaString};
+      })};
+  }));
+  for (const result of generatedModes) {
+    assert.equal(result.customized, false);
+    assert.deepEqual(result.assignments, generatedState.state.legendAssignments);
+    result.items.forEach(item => assert.equal(item.actual, item.expected, item.name));
+  }
+  console.log('PASS real ORF, GC content/skew, and codon workers follow theme colors through save/reload and mode switching without custom overrides');
+
   const ordinary = JSON.parse(await readFile(path.join(docs, 'test/maps/version_linear.1.6.json'), 'utf8'));
   const ordinaryResult = await page.evaluate(map => {
     cgv.io.loadJSON(map);
