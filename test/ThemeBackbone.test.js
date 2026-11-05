@@ -5,16 +5,16 @@ import Viewer from '../src/Viewer';
 const rgba = value => new Color(value).rgbaString;
 const savedMap = viewer => JSON.parse(JSON.stringify(viewer.io.toJSON()));
 
-describe('Primary-derived theme backbone with automatic borders', () => {
+describe('Preset backbone colors with automatic borders', () => {
   test.each([
-    ['classic', '#7f7fcc', '#aaaaf0', '#404066', '#d5d5f8'],
+    ['classic', '#7f7fcc', '#aaaaf0', '#808080', '#c8c8c8'],
     ['modern', '#4e79a7', '#4e79a7', '#273d54', '#a7bcd3'],
     ['vibrant', '#0088ff', '#0088ff', '#004480', '#80c4ff'],
     ['colorblind', '#3f90da', '#3f90da', '#20486d', '#9fc8ed'],
     ['arctic', '#223c70', '#5e86c4', '#111e38', '#afc3e2'],
     ['aurora', '#218b69', '#3adca3', '#114635', '#9deed1'],
     ['blueprint', '#1b77b7', '#5bb8ef', '#0e3c5c', '#addcf7'],
-  ])('%s blends the reviewed primary for each appearance', (id, lightPrimary, darkPrimary, light, dark) => {
+  ])('%s retains the reviewed primary and backbone for each appearance', (id, lightPrimary, darkPrimary, light, dark) => {
     const source = Themes[id];
     const original = JSON.parse(JSON.stringify(source));
     expect(source.primaryColor).toBe(source.mode === 'light' ? lightPrimary : darkPrimary);
@@ -48,6 +48,13 @@ describe('Primary-derived theme backbone with automatic borders', () => {
     expect(themeForMode(customBackbone, 'dark').backbone.color).toBe('#ff8800');
     expect(themeForMode(customBackbone, 'dark').settings.borderColor).toBeNull();
   });
+
+  test('changing a copied Classic primary preserves its independent backbone pair', () => {
+    const custom = {...Themes.classic, primaryColor: '#2185c5'};
+    const dark = themeForMode(custom, 'dark');
+    expect(dark.backbone).toEqual({color: '#c8c8c8', colorAlternate: '#808080'});
+    expect(themeForMode(dark, 'light').backbone).toEqual({color: '#808080', colorAlternate: '#c8c8c8'});
+  });
 });
 
 describe('Primary colors through map edits and saves', () => {
@@ -62,6 +69,22 @@ describe('Primary colors through map edits and saves', () => {
   afterEach(() => {
     jest.clearAllTimers();
     jest.useRealTimers();
+  });
+
+  test('Classic retains its paired neutral backbone colors and opacity through saves', () => {
+    cgv.backbone.colorAlternate.opacity = 0.6;
+    cgv.theme.apply('classic', {draw: false});
+    cgv.theme.setMode('dark', {draw: false});
+    const loaded = new Viewer('#loaded-map');
+    loaded.io.loadJSON(savedMap(cgv));
+    for (const mode of ['light', 'dark', 'light']) {
+      loaded.theme.setMode(mode, {draw: false});
+      const [main, alternate] = mode === 'light' ? [128, 200] : [200, 128];
+      expect(loaded.backbone.color.rgbaString).toBe(`rgba(${main},${main},${main},1)`);
+      expect(loaded.backbone.colorAlternate.rgbaString)
+        .toBe(`rgba(${alternate},${alternate},${alternate},0.6)`);
+      expect(loaded.theme.customized).toBe(false);
+    }
   });
 
   test('mode switches and JSON reloads retain the primary, backbone opacity, and automatic borders', () => {

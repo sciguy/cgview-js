@@ -296,6 +296,7 @@ const createTheme = ({
   foregroundColor,
   mutedColor,
   backboneAlternateColor,
+  backboneColors,
   palettes,
 }) => {
   const colorModes = Object.fromEntries(['light', 'dark'].map(appearance => {
@@ -303,7 +304,10 @@ const createTheme = ({
     const primary = palette[0];
     return [appearance, {
       primaryColor: primary,
-      backbone: {color: primaryBackboneColor(primary, appearance)},
+      backbone: {
+        color: primaryBackboneColor(primary, appearance),
+        ...backboneColors?.[appearance],
+      },
       legendItems: {
         colors: normalizedLegendColors({
           cds: primary,
@@ -332,7 +336,7 @@ const createTheme = ({
     },
     backbone: {
       color: native.backbone.color,
-      colorAlternate: backboneAlternateColor,
+      colorAlternate: native.backbone.colorAlternate ?? backboneAlternateColor,
     },
     ruler: {color: foregroundColor},
     dividers: {color: mutedColor},
@@ -385,7 +389,7 @@ const prokseeThemeSpecs = {
   },
   blueprint: {
     label: 'Blueprint',
-    description: 'Blue drawing inks, cyan, steel, chalk, and an amber accent on navy.',
+    description: 'Blue drawing inks, cyan, steel, and chalk with amber and green markup on navy.',
     mode: 'dark',
     background: '#071724',
     noHit: '#1b2a36',
@@ -616,7 +620,10 @@ export const Themes = {
     panelColor: '#ffffff',
     foregroundColor: '#000000',
     mutedColor: '#808080',
-    backboneAlternateColor: '#c8c8c8',
+    backboneColors: {
+      light: {color: '#808080', colorAlternate: '#c8c8c8'},
+      dark: {color: '#c8c8c8', colorAlternate: '#808080'},
+    },
     palettes: themePalettes.classic,
   }),
   modern: createTheme({
@@ -865,7 +872,9 @@ export const themeForMode = (theme, mode = 'default') => {
   const sourceColors = theme.colorModes?.[sourceMode];
   const targetColors = theme.colorModes?.[mode];
   const paired = applyPairedColors(theme, adapted, sourceColors, targetColors);
-  if (sourceColors && !sameColor(theme.primaryColor, sourceColors.primaryColor)) {
+  // Primary edits affect derived backbone pairs, not independently authored pairs.
+  if (sourceColors && !sameColor(theme.primaryColor, sourceColors.primaryColor)
+    && sameColor(sourceColors.backbone?.color, primaryBackboneColor(sourceColors.primaryColor, sourceMode))) {
     paired.backbone.color = adapted.backbone.color;
   }
   return paired;

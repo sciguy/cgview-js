@@ -193,11 +193,13 @@ are also independent of themes. All center-line settings, including color, belon
 to the viewer: applying a theme or changing appearance leaves them unchanged,
 and editing them does not customize the map's theme.
 
-**Backbone:** built-in presets blend each appearance's primary color 50% toward
-black in light mode and 50% toward white in dark mode, preserving the backbone's
-opacity. Paired choices are stored in `colorModes`, so switching modes or
-reloading a saved map does not accumulate color changes. Alternate contig colors
-retain their own settings.
+**Backbone:** Classic uses the original CGView neutral grays: `#808080` for the
+main color and `#c8c8c8` for the alternate color in light mode, with the pair
+reversed in dark mode. Other built-in presets blend each appearance's primary
+color 50% toward black in light mode and 50% toward white in dark mode.
+Paired choices are stored in `colorModes`, so switching modes or reloading a
+saved map does not accumulate color changes. Both backbone colors retain
+their current opacity.
 
 In a custom theme, optional `primaryColor` supplies an omitted `backbone.color`.
 On mode changes, backbone colors matching the primary blend are rederived from
