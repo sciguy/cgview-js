@@ -78,7 +78,7 @@ describe('Automatic border colors', () => {
     expect(borderFor(features[0])).toBe('rgba(228,178,148,0.4)');
   });
 
-  test.each([{}, {settings: {borderColor: [null, null]}}])('keeps automatic theme borders across modes and reload: %j', componentDefaults => {
+  test.each([{}, {settings: {borderColor: null}}])('keeps automatic theme borders across modes and reload: %j', componentDefaults => {
     const definition = {defaultMode: 'light', componentDefaults};
     expect(themeForMode(definition, 'dark').settings.borderColor).toBeNull();
     cgv.settings.borderColor = '#123456';

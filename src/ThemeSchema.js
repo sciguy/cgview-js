@@ -61,10 +61,11 @@ const modeAt = (value, path, modes = appearances) => {
   return value;
 };
 const pairAt = (value, path, nullable = false) => {
+  if (nullable && value === null) return {light: null, dark: null};
   if (!Array.isArray(value) || value.length !== 2) {
-    throw new ThemeDataError(`Theme ${path} requires a light/dark color pair.`);
+    throw new ThemeDataError(`Theme ${path} requires a light/dark color pair${nullable ? ' or null' : ''}.`);
   }
-  return {light: colorAt(value[0], path, nullable), dark: colorAt(value[1], path, nullable)};
+  return {light: colorAt(value[0], `${path}[0]`), dark: colorAt(value[1], `${path}[1]`)};
 };
 const sourceAt = (value, path, nullable = false) => {
   if (!Array.isArray(value) || value.length !== 2) {
@@ -90,8 +91,8 @@ const paletteAt = value => {
   }
   return palette;
 };
-const indexedPair = (value, palette, path, nullable = false) => {
-  if (typeof value !== 'number') return pairAt(value, path, nullable);
+const indexedPair = (value, palette, path) => {
+  if (typeof value !== 'number') return pairAt(value, path);
   const index = indexAt(value, palette, path);
   return {light: palette.light[index], dark: palette.dark[index]};
 };
@@ -155,7 +156,8 @@ export const normalizeLegendName = name => {
  * Partial definitions inherit omitted colors from defaults. An authored shared
  * role replaces inherited component exceptions for that role. A supplied palette
  * or legend-color map starts its own category policy. All authored colors use
- * explicit light/dark pairs; palette references retain their positions.
+ * explicit light/dark pairs; palette references retain their positions. Scalar
+ * null selects automatic borders or inherited annotation/item text in both modes.
  * @param {Object} definition - Canonical theme definition, optionally partial.
  * @param {Object} [defaults] - Complete fallback definition, normally Classic.
  * @returns {Object} Complete canonical definition, including display description.
@@ -200,7 +202,9 @@ export const normalizeThemeDefinition = (definition, defaults) => {
       ?? (!own(authoredColors, role) && read(inheritedDefaults, path));
     if (!override) return;
     const value = appearances.map(mode => override[mode]);
-    if (!samePair(value, role ? colors[role] : [null, null])) write(componentDefaults, compact, value);
+    if (!samePair(value, role ? colors[role] : [null, null])) {
+      write(componentDefaults, compact, value[0] === null ? null : value);
+    }
   });
   const compressPair = value => {
     const index = palette.light.findIndex((color, i) => samePair(value, [color, palette.dark[i]]));
@@ -209,7 +213,7 @@ export const normalizeThemeDefinition = (definition, defaults) => {
   const named = own(definition, 'legendColors') ? definition.legendColors
     : (own(definition, 'palette') ? {} : defaults?.legendColors) ?? {};
   const legendColors = Object.fromEntries(entries(objectAt(named, 'legendColors')).map(([name, value]) => {
-    const pair = indexedPair(value, palette, `legendColors.${name}`, true);
+    const pair = indexedPair(value, palette, `legendColors.${name}`);
     return [normalizeLegendName(name), typeof value === 'number' ? value
       : compressPair(appearances.map(mode => pair[mode]))];
   }));
@@ -251,8 +255,9 @@ export const resolveThemeDefinition = (definition, mode = 'default') => {
   const index = appearances.indexOf(appearance);
   const profile = {};
   properties.forEach(([compact, path, role]) => {
-    write(profile, path, (read(definition.componentDefaults, compact)
-      ?? definition.colors[role])?.[index] ?? null);
+    const override = read(definition.componentDefaults, compact);
+    const pair = override === undefined ? definition.colors[role] : override;
+    write(profile, path, pair?.[index] ?? null);
   });
   const color = value => typeof value === 'number' ? definition.palette[appearance][value] : value[index];
   profile.dividers.color = profile.dividers.track.color;

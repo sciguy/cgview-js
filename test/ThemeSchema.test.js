@@ -33,7 +33,10 @@ describe('Compact theme schema 1', () => {
 
   test.each(Object.keys(baseline))('%s archived definition retains its colors when the registered preset changes', id => {
     const presets = JSON.stringify(Themes);
-    const pair = path => ['light', 'dark'].map(mode => path.split('.').reduce((value, key) => value[key], baseline[id][mode]));
+    const pair = path => {
+      const values = ['light', 'dark'].map(mode => path.split('.').reduce((value, key) => value[key], baseline[id][mode]));
+      return values.every(value => value === null) ? null : values;
+    };
     const archived = {
       id, name: Themes[id].name, defaultMode: Themes[id].defaultMode,
       colors: {
@@ -158,7 +161,7 @@ describe('Compact theme schema 1', () => {
   test('nullable component defaults and opting out of an explicit theme-wide item font survive', () => {
     const definition = { ...Themes.modern,
       componentDefaults: { ...Themes.modern.componentDefaults,
-        annotation: [null, null],
+        annotation: null,
         legendItemFonts: ['#123456', '#f3f4f6']
       },
       palette: {
@@ -180,7 +183,7 @@ describe('Compact theme schema 1', () => {
     expect(cgv.annotation.color).toBeUndefined();
     cgv.legend.items('A').update({fontColor: undefined, fontColorOpacity: 0.2});
     const compact = cgv.theme.toJSON();
-    expect(compact.componentDefaults.annotation).toEqual([null, null]);
+    expect(compact.componentDefaults.annotation).toBeNull();
     expect(compact.componentDefaults.legendItemFonts).toEqual(['#123456', '#f3f4f6']);
     expect(compact.overrides.legendItemFonts.a).toEqual([null, 'light']);
     loaded.io.loadJSON(savedMap(cgv));
@@ -243,21 +246,83 @@ describe('Compact theme schema 1', () => {
     expect(loaded.theme.toJSON()).not.toHaveProperty('overrides');
   });
 
-  test('omits unnecessary null font sources and retains nullable named defaults without customization', () => {
+  test('omits unnecessary null font sources while retaining explicit named colors', () => {
     cgv.legend.addItems({name: 'A', swatchColor: '#123456'});
     cgv.theme.apply({
       legendColors: {
-        a: [null, null]
+        a: ['#123456', '#abcdef']
       }
     }, {draw: false,
       overrides: {legendItemFonts: {a: [null, 'light']}}});
     const saved = savedMap(cgv);
-    expect(saved.cgview.theme.legendColors.a).toEqual([null, null]);
+    expect(saved.cgview.theme.legendColors.a).toEqual(['#123456', '#abcdef']);
     expect(saved.cgview.theme).not.toHaveProperty('overrides');
     loaded.io.loadJSON(saved);
     expect(loaded.theme.customized).toBe(false);
     expect(loaded.legend.items('A').swatchColor.rgbString).toBe(rgb('#123456'));
     expect(loaded.theme.toJSON()).toEqual(saved.cgview.theme);
+  });
+
+  test.each(['light', 'dark'])('scalar null defaults preserve inheritance in both modes when starting in %s', mode => {
+    cgv.legend.addItems({name: 'A', fontColor: 'rgba(18,52,86,0.35)'});
+    cgv.settings.update({borderColor: 'rgba(18,52,86,0.4)'});
+    const definition = {
+      description: 'Display-only description',
+      colors: {foreground: ['#123456', '#abcdef']},
+      componentDefaults: {annotation: null, legendItemFonts: null, settings: {borderColor: null}},
+    };
+    const original = JSON.stringify(definition);
+    cgv.theme.apply(definition, {mode, draw: false});
+    for (const next of [mode, mode === 'light' ? 'dark' : 'light', mode]) {
+      cgv.theme.setMode(next, {draw: false});
+      const profile = themeForMode(definition, next);
+      expect(profile.annotation.color).toBeNull();
+      expect(profile.settings.borderColor).toBeNull();
+      expect(profile.legendItems.fontColor).toBeNull();
+      expect(cgv.ruler.color.rgbString).toBe(rgb(profile.ruler.color));
+      expect(cgv.annotation.color).toBeUndefined();
+      expect(cgv.settings.borderColor).toBeUndefined();
+      expect(cgv.legend.items('A').usingDefaultFontColor).toBe(true);
+      expect(cgv.legend.items('A').fontColor.opacity).toBe(0.35);
+      const saved = savedMap(cgv);
+      expect(saved.cgview.theme.componentDefaults.annotation).toBeNull();
+      expect(saved.cgview.theme).not.toHaveProperty('description');
+      loaded.io.loadJSON(saved);
+      expect(mapContent(loaded)).toEqual(mapContent(cgv));
+      expect(loaded.theme.toJSON()).toEqual(saved.cgview.theme);
+      expect(loaded.theme.customized).toBe(false);
+      cgv.io.loadJSON(savedMap(loaded));
+    }
+    expect(JSON.stringify(definition)).toBe(original);
+  });
+
+  test.each([
+    ['annotation null pair', {componentDefaults: {annotation: [null, null]}}],
+    ['annotation light inheritance', {componentDefaults: {annotation: [null, '#ffffff']}}],
+    ['annotation dark inheritance', {componentDefaults: {annotation: ['#123456', null]}}],
+    ['border null pair', {componentDefaults: {settings: {borderColor: [null, null]}}}],
+    ['border light automatic', {componentDefaults: {settings: {borderColor: [null, '#ffffff']}}}],
+    ['border dark automatic', {componentDefaults: {settings: {borderColor: ['#123456', null]}}}],
+    ['font null pair', {componentDefaults: {legendItemFonts: [null, null]}}],
+    ['font mixed pair', {componentDefaults: {legendItemFonts: [null, '#ffffff']}}],
+    ['null named color', {legendColors: {a: null}}],
+    ['named null pair', {legendColors: {a: [null, null]}}],
+    ['named light null', {legendColors: {a: [null, '#ffffff']}}],
+    ['named dark null', {legendColors: {a: ['#123456', null]}}],
+    ['null shared role', {colors: {foreground: null}}],
+    ['null primary', {primary: null}],
+    ['null ruler', {componentDefaults: {ruler: null}}],
+    ['null caption text', {componentDefaults: {captions: {fontColor: null}}}],
+  ])('rejects %s in public definition APIs before changing a map or registry', (label, definition) => {
+    cgv.theme.apply('modern', {draw: false});
+    cgv.update({dataHasChanged: false});
+    const before = savedMap(cgv);
+    expect(() => themeForMode(definition)).toThrow(/Theme/);
+    expect(() => cgv.theme.register('invalid', definition)).toThrow(/Theme/);
+    expect(() => cgv.theme.apply(definition, {draw: false})).toThrow(/Theme/);
+    expect(cgv.theme.ids).not.toContain('invalid');
+    expect(savedMap(cgv)).toEqual(before);
+    expect(cgv.dataHasChanged).toBe(false);
   });
 
   test('duplicate RGB in one appearance never collapses paired positions or a manual source', () => {

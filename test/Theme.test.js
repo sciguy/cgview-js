@@ -482,7 +482,7 @@ describe('ThemePlugin', () => {
           track: ['#64748b', '#444444'],
           slot: ['#64748b', '#444444']
         },
-        legendItemFonts: [null, null]
+        legendItemFonts: null
       },
       palette: {
         light: ['#778899'],

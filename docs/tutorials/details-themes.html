@@ -144,7 +144,7 @@ Field | Format | Meaning and default
 `description` | String | Optional human-readable description. Retained in definitions and omitted from saved map JSON.
 `defaultMode` | `"light"` or `"dark"` | Appearance used for `mode: 'default'`. Defaults to Classic's light appearance.
 `colors` | Object of color pairs | Shared component colors, listed below. Omitted roles inherit Classic.
-`componentDefaults` | Object of color pairs | Optional component exceptions that take precedence over shared roles.
+`componentDefaults` | Object of color pairs or supported `null` values | Optional component exceptions that take precedence over shared roles.
 `palette` | Object with `light` and `dark` arrays | Seed colors paired by position. Both arrays must have equal lengths; an omitted palette inherits Classic's.
 `primary` | Palette index or color pair | Optional primary color used to derive an omitted backbone color pair.
 `legendColors` | Object of palette indices or color pairs | Named category colors. Supplying this object replaces the inherited category mappings.
@@ -174,22 +174,25 @@ sequence colors, center-line settings, and explicit contig colors stay independe
 Field | Meaning
 --- | ---
 `componentDefaults.settings.backgroundColor` | Map background pair; overrides `colors.background`.
-`componentDefaults.settings.borderColor` | Feature and backbone border pair. Omitted borders or `[null,null]` use automatic colors derived from each element's fill.
+`componentDefaults.settings.borderColor` | Feature and backbone border pair. Omitted borders or `null` use automatic colors derived from each element's fill in both modes.
 `componentDefaults.backbone.color` | Main backbone pair; overrides `colors.backbone`.
 `componentDefaults.backbone.colorAlternate` | Alternate contig backbone pair; overrides `colors.muted`. Explicit contig colors take precedence.
 `componentDefaults.ruler` | Ruler tick and label pair; overrides `colors.foreground`.
-`componentDefaults.annotation` | Shared annotation color pair; overrides `colors.foreground`. Null follows feature colors; already-inherited annotation stays inherited.
+`componentDefaults.annotation` | Shared annotation color pair; overrides `colors.foreground`. `null` follows feature colors in both modes; already-inherited annotation stays inherited.
 `componentDefaults.dividers.track` | Track-divider pair; overrides `colors.muted`.
 `componentDefaults.dividers.slot` | Slot-divider pair; overrides `colors.muted`. Linked track/slot dividers use this color.
 `componentDefaults.legend.backgroundColor` | Legend background pair; overrides `colors.panel`.
 `componentDefaults.legend.defaultFontColor` | Default legend text pair; overrides `colors.foreground`.
 `componentDefaults.captions.backgroundColor` | Common caption background pair; overrides `colors.panel`.
 `componentDefaults.captions.fontColor` | Common caption text pair; overrides `colors.foreground`.
-`componentDefaults.legendItemFonts` | Common legend-item text pair; `[null,null]` inherits the legend default while preserving each item's opacity.
+`componentDefaults.legendItemFonts` | Common legend-item text pair; `null` inherits the legend default in both modes while preserving each item's opacity.
 `primary` | Palette index or pair used to derive an omitted backbone pair: halfway toward black in light mode and white in dark mode.
 `colorOrder` | Optional category names with preferred palette positions; does not reorder the legend.
 
 </details>
+
+Color pairs must contain two actual colors. Only the three component defaults
+listed above accept a single `null`; null-containing pairs are invalid.
 
 <span id="how-legend-colors-are-assigned"></span>
 <span id="optional-palette-positions"></span>
@@ -197,7 +200,8 @@ Field | Meaning
 `legendColors` maps category names to palette indices or explicit pairs. Matching
 ignores case and normalizes separators; numbered suffixes and GC skew signs remain
 distinct. Other categories use available palette colors, then generated colors when
-seeds run out. A null member of a named pair leaves that appearance's swatch unchanged.
+seeds run out. Named legend colors cannot be null; omit a name from `legendColors`
+to use normal palette allocation.
 
 Supplying `palette` or `legendColors` starts a separate category policy. If neither
 is supplied, Classic's category mappings and palette are inherited. Metadata such

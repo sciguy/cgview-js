@@ -805,6 +805,9 @@ const sameThemeValue = (first, second, compareColors = false) => {
  * prose stays on definitions and is omitted only from saved map JSON.
  * Every authored color is an explicit [lightColor, darkColor] pair. Primary and
  * named colors may instead reference a zero-based position in both palettes.
+ * Annotation, border, and legend-item text defaults also accept scalar null for
+ * inherited or automatic colors in both modes. Pairs never contain null, and
+ * named legend swatches cannot be null; omit a category to use palette allocation.
  * Omitted roles inherit Classic. An authored role replaces inherited exceptions
  * for its components; explicit componentDefaults take precedence over the role.
  * A supplied palette or named-color map starts its own legend color policy.
@@ -833,6 +836,7 @@ const sameThemeValue = (first, second, compareColors = false) => {
  * Compact schema 1 stores shared `colors`, sparse `componentDefaults`, paired
  * `palette.light`/`palette.dark` seeds, and named `legendColors`. Defaults use
  * [lightColor, darkColor] pairs or palette indices for named colors and primary.
+ * Nullable component defaults use scalar null, never null-containing pairs.
  * `mode` preserves the selected default/light/dark mode; `defaultMode` records
  * the theme's native light/dark appearance. Identity is optional and independent
  * of the preset registry. Descriptions are not saved; color policy is shared with reusable definitions.
@@ -1082,7 +1086,9 @@ export class ThemeManager {
    * Apply a registered theme ID or a custom theme object and redraw the map.
    * Accepts canonical definitions with shared `colors`, sparse `componentDefaults`,
    * paired `palette`, `legendColors`, optional `primary`, and optional `colorOrder`.
-   * Authored colors use explicit [light, dark] pairs. Named colors and primary
+   * Authored colors use explicit [light, dark] pairs with two actual colors.
+   * Nullable component defaults accept scalar null for both appearances.
+   * Named colors and primary
    * may reference a palette position. Omitted roles inherit Classic; a supplied
    * palette or named-color map starts a separate category policy. Definitions are
    * completed independently of the map's editing history. Description stays on
@@ -1357,7 +1363,7 @@ export class ThemeManager {
     const namedColors = this._currentTheme.legendItems.colors;
     const name = normalizeLegendName(record.name);
     const manualAutomaticSwatch = target.path[0] === 'legendItems' &amp;&amp; key === 'swatchColor'
-      &amp;&amp; (!hasOwn(namedColors, name) || namedColors[name] === null);
+      &amp;&amp; !hasOwn(namedColors, name);
     if (!manualAutomaticSwatch &amp;&amp; this._sameRecordColor(color, base, record, key)) {
       delete state.overrides[key];
       this._restoreFontInheritance(record, key, base);
@@ -1516,8 +1522,8 @@ export class ThemeManager {
     if (path[0] === 'legendItems') {
       value = key === 'swatchColor'
         ? this._legendColor(record.name) : this._currentTheme.legendItems?.fontColor;
-      // A nullable named swatch (or an empty palette) leaves the map color alone.
-      if (key === 'swatchColor' &amp;&amp; value == null) return this._recordColor(record, key);
+      // An empty palette leaves unnamed map colors alone.
+      if (key === 'swatchColor' &amp;&amp; value === undefined) return this._recordColor(record, key);
     } else if (path[0] === 'captions') {
       value = this._currentTheme.captions?.[key];
     } else if (path[0] === 'dividers') {
@@ -2044,14 +2050,12 @@ export class ThemeManager {
       if (source) {
         color = this._resolveColorSource(source, item);
       } else if (hasOwn(state.colors, name)) {
-        color = state.colors[name] ?? colorValue(item.swatchColor);
+        color = state.colors[name];
         const value = this._currentDefinition.legendColors[name];
         const pair = typeof value === 'number'
           ? appearanceModes.map(mode => this._currentDefinition.palette[mode][value]) : value;
-        if (pair.every(value => value != null)) {
-          const key = pair.map(colorKey).join('|');
-          if (state.seedKeys.includes(key)) seedKey = key;
-        }
+        const key = pair.map(colorKey).join('|');
+        if (state.seedKeys.includes(key)) seedKey = key;
       }
       if (color !== undefined &amp;&amp; color !== null) {
         this._reserveLegendColor(color, seedKey);
@@ -2078,7 +2082,7 @@ export class ThemeManager {
       const attributes = {};
       const overrides = this._colorState.get(item)?.overrides || {};
       const swatchColor = this._legendColor(item.name);
-      if (swatchColor !== undefined &amp;&amp; swatchColor !== null &amp;&amp; !hasOwn(overrides, 'swatchColor')) {
+      if (swatchColor !== undefined &amp;&amp; !hasOwn(overrides, 'swatchColor')) {
         attributes.swatchColor = swatchColor;
       }
       if (hasOwn(themeSection, 'fontColor') &amp;&amp; !hasOwn(overrides, 'fontColor')) {
