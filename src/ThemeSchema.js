@@ -218,7 +218,7 @@ export const normalizeThemeDefinition = (definition, defaults) => {
       : compressPair(appearances.map(mode => pair[mode]))];
   }));
   if (own(definition, 'colorOrder') && (!Array.isArray(definition.colorOrder)
-    || definition.colorOrder.some(name => typeof name !== 'string'))) {
+    || Array.from(definition.colorOrder).some(name => typeof name !== 'string'))) {
     throw new ThemeDataError('Theme colorOrder must be an array of names.');
   }
   return {

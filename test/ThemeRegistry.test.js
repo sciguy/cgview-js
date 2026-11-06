@@ -182,6 +182,32 @@ describe('Map themes and registered presets', () => {
     })).toBe(false);
   });
 
+  test.each([0, 1, 2, 'all'])('rejects colorOrder holes at %s before changing the registry or map', hole => {
+    const colorOrder = hole === 'all' ? new Array(3) : ['Alpha', 'Beta', 'Gamma'];
+    if (hole !== 'all') delete colorOrder[hole];
+    const invalid = {...ocean, colorOrder};
+    cgv.theme.register('editable', ocean);
+    cgv.theme.apply('modern', {draw: false});
+    cgv.dataHasChanged = false;
+    const registry = cgv.theme.themes;
+    const before = savedMap(cgv);
+    const onTheme = jest.fn();
+    cgv.on('theme-update.validation-test', onTheme);
+
+    expect(() => themeForMode(invalid)).toThrow(/colorOrder must be an array of names/);
+    expect(() => cgv.theme.register('invalid', invalid)).toThrow(/colorOrder must be an array of names/);
+    expect(() => cgv.theme.register('editable', invalid, {overwrite: true})).toThrow(/colorOrder must be an array of names/);
+    expect(() => cgv.theme.apply(invalid, {draw: false})).toThrow(/colorOrder must be an array of names/);
+    expect(cgv.theme.themes).toEqual(registry);
+    expect(cgv.theme.ids).not.toContain('invalid');
+    expect(savedMap(cgv)).toEqual(before);
+    expect(cgv.dataHasChanged).toBe(false);
+    expect(onTheme).not.toHaveBeenCalled();
+    expect(Object.keys(colorOrder)).toHaveLength(hole === 'all' ? 0 : 2);
+    cgv.theme.apply('editable', {draw: false});
+    expect(cgv.theme.matches('editable')).toBe(true);
+  });
+
   test('matches an anonymous theme without registering an ID', () => {
     const anonymous = {
       componentDefaults: {
