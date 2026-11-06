@@ -1,3 +1,4 @@
+import ProkseeThemes from '../src/themes/ProkseeThemes';
 import Color from '../src/Color';
 import Viewer from '../src/Viewer';
 import {Themes, themeForMode} from '../src/PluginTheme';
@@ -6,7 +7,6 @@ const rgba = value => new Color(value).rgbaString;
 const snapshot = viewer => JSON.parse(JSON.stringify(viewer.io.toJSON()));
 const pairedTheme = () => ({
   id: 'paired',
-  defaultMode: 'light',
   palette: {
     light: ['#345678', '#864210'],
     dark: ['#78cdef', '#f5c065']
@@ -40,9 +40,9 @@ describe('Authored theme color pairs', () => {
 
   test('reviewed GC pairs remain exact, including low contrast and separate crimson appearances', () => {
     expect(themeForMode(Themes.modern, 'light').legendItems.colors['gc skew-']).toBe('#edc948');
-    expect(themeForMode(Themes.copper, 'dark').legendItems.colors['gc skew-']).toBe('#9b7a5c');
-    expect(themeForMode(Themes.deep_crimson, 'light').legendItems.colors['gc skew-']).toBe('#8c5a76');
-    expect(themeForMode(Themes.deep_crimson, 'dark').legendItems.colors['gc skew-']).toBe('#d0a1ba');
+    expect(themeForMode(ProkseeThemes.copper, 'dark').legendItems.colors['gc skew-']).toBe('#9b7a5c');
+    expect(themeForMode(ProkseeThemes.deep_crimson, 'light').legendItems.colors['gc skew-']).toBe('#8c5a76');
+    expect(themeForMode(ProkseeThemes.deep_crimson, 'dark').legendItems.colors['gc skew-']).toBe('#d0a1ba');
   });
 });
 

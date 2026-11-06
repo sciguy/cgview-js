@@ -3,7 +3,6 @@ import Viewer from '../src/Viewer';
 
 const rgba = color => new Color(color).rgbaString;
 const dividerTheme = {
-  defaultMode: 'light',
   componentDefaults: {
     dividers: {
       track: ['#ff0000', '#94a3b8'],

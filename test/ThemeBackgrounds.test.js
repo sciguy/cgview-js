@@ -31,7 +31,6 @@ describe('Theme colors with custom backgrounds', () => {
     });
     cgv.theme.apply({
       id: 'paper',
-      defaultMode: 'light',
       palette: {
         light: ['#222222'],
         dark: ['#727272']
@@ -108,7 +107,6 @@ describe('Theme colors with custom backgrounds', () => {
 
   test('dark-authored automatic colors refresh in light mode and retain their original dark source', () => {
     cgv.theme.apply({
-      defaultMode: 'dark',
       palette: {
         light: ['#919191'],
         dark: ['#dddddd']

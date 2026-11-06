@@ -217,304 +217,27 @@ const normalizedLegendColors = (overrides = {}) => Object.fromEntries(
 );
 
 const appearanceModes = ['light', 'dark'];
-const themeModes = ['default', ...appearanceModes];
-
-const themeModeColors = {
-  light: {
-    background: '#ffffff',
-    panel: '#f8fafc',
-    foreground: '#172033',
-    muted: '#64748b',
-  },
-  dark: {
-    background: '#111827',
-    panel: '#1f2937',
-    foreground: '#f3f4f6',
-    muted: '#94a3b8',
-  },
+// Counterpart surfaces for user-authored backgrounds when changing appearance.
+const appearanceBackgrounds = {
+  light: {background: '#ffffff', panel: '#f8fafc'},
+  dark: {background: '#111827', panel: '#1f2937'},
 };
-
-// Presets are canonical definitions; component profiles are resolved only for drawing.
-const createTheme = ({
-  id, name, description, mode, backgroundColor, panelColor, foregroundColor,
-  mutedColor, backboneAlternateColor, backboneColors, palettes,
-}) => {
-  const pair = (value, role) => appearanceModes.map(appearance => (
-    appearance === mode ? value : themeModeColors[appearance][role]
-  ));
-  const colors = {
-    background: pair(backgroundColor, 'background'),
-    panel: pair(panelColor, 'panel'),
-    foreground: pair(foregroundColor, 'foreground'),
-    muted: pair(mutedColor, 'muted'),
-    backbone: appearanceModes.map(appearance => backboneColors?.[appearance]?.color
-      ?? primaryBackboneColor(palettes[appearance][0], appearance)),
-  };
-  const alternate = appearanceModes.map((appearance, index) => (
-    backboneColors?.[appearance]?.colorAlternate
-      ?? (appearance === mode ? backboneAlternateColor : colors.muted[index])
-  ));
-  return {
-    id, name, description, defaultMode: mode, colors,
-    ...(alternate.some((color, index) => color !== colors.muted[index]) && {
-      componentDefaults: {backbone: {colorAlternate: alternate}},
-    }),
-    palette: palettes,
-    primary: 0,
-    legendColors: {cds: 0, trna: 1, rrna: 2, 'gc content': 3, 'gc skew+': 4, 'gc skew-': 5, orf: 6},
-  };
-};
-
-// Adapted from the MIT-licensed Genome Artistry color schemes by Paul Stothard:
-// https://github.com/paulstothard/genome-artistry
-const prokseeThemeSpecs = {
-  arctic: {
-    label: 'Arctic',
-    description: 'Ice blue, cyan, cool gray, and frost-violet shadows on pale blue gray.',
-    mode: 'light',
-    background: '#f0f4f8',
-    noHit: '#e4e8ec',
-    panel: '#dce6f0',
-    foreground: '#111111',
+// Presets share one paired policy; appearance is selected by each map.
+const createTheme = ({id, name, description, colors, componentDefaults, palette}) => ({
+  id, name, description,
+  colors: {
+    ...colors,
+    backbone: colors.backbone ?? appearanceModes.map(mode => primaryBackboneColor(palette[mode][0], mode)),
   },
-  aurora: {
-    label: 'Aurora',
-    description: 'Emerald, mint, cyan, violet, and magenta light on midnight blue.',
-    mode: 'dark',
-    background: '#020810',
-    noHit: '#161c23',
-    panel: '#010608',
-    foreground: '#ffffff',
-  },
-  bioluminescence: {
-    label: 'Bioluminescence',
-    description: 'GFP-inspired green, electric cyan, bright blue, and violet highlights on deep navy.',
-    mode: 'dark',
-    background: '#020c14',
-    noHit: '#161f27',
-    panel: '#010a10',
-    foreground: '#ffffff',
-  },
-  blueprint: {
-    label: 'Blueprint',
-    description: 'Blue drawing inks, cyan, steel, and chalk with amber and green markup on navy.',
-    mode: 'dark',
-    background: '#071724',
-    noHit: '#1b2a36',
-    panel: '#040e18',
-    foreground: '#ffffff',
-  },
-  botanical: {
-    label: 'Botanical',
-    description: 'Leaf, sage, and olive greens with floral plum, rose, coral, pollen gold, and bark.',
-    mode: 'light',
-    background: '#f8faf5',
-    noHit: '#eceee9',
-    panel: '#edf3e4',
-    foreground: '#111111',
-  },
-  copper: {
-    label: 'Copper',
-    description: 'Copper, bronze, and rust with verdigris and seafoam patina on nearly black brown.',
-    mode: 'dark',
-    background: '#120a00',
-    noHit: '#251e14',
-    panel: '#0a0600',
-    foreground: '#ffffff',
-  },
-  crystal: {
-    label: 'Crystal',
-    description: 'Sapphire, amethyst, aquamarine, and pale quartz facets on nearly black navy.',
-    mode: 'dark',
-    background: '#010510',
-    noHit: '#151923',
-    panel: '#010408',
-    foreground: '#ffffff',
-  },
-  daylight: {
-    label: 'Daylight',
-    description: 'Sky blue, sunlight gold, fresh foliage, and soft coral and floral accents on white.',
-    mode: 'light',
-    background: '#ffffff',
-    noHit: '#f2f2f2',
-    panel: '#f0f4f8',
-    foreground: '#111111',
-  },
-  deep_crimson: {
-    label: 'Deep Crimson',
-    description: 'Crimson, burgundy, wine, rose, and plum on nearly black burgundy.',
-    mode: 'dark',
-    background: '#050002',
-    noHit: '#191416',
-    panel: '#08000a',
-    foreground: '#ffffff',
-  },
-  deep_ocean: {
-    label: 'Deep Ocean',
-    description: 'Deep blue, petrol, teal, and seafoam with a subdued coral accent on deep navy.',
-    mode: 'dark',
-    background: '#020c14',
-    noHit: '#161f27',
-    panel: '#010810',
-    foreground: '#ffffff',
-  },
-  forest: {
-    label: 'Forest',
-    description: 'Pine, fern, moss, bark, and lichen with a muted berry accent on nearly black green.',
-    mode: 'dark',
-    background: '#040a04',
-    noHit: '#181e18',
-    panel: '#020602',
-    foreground: '#ffffff',
-  },
-  glacier: {
-    label: 'Glacier',
-    description: 'Muted ice blue, blue gray, teal crevasses, and slate on pale blue gray.',
-    mode: 'light',
-    background: '#edf3f6',
-    noHit: '#e1e7ea',
-    panel: '#d8e8f0',
-    foreground: '#111111',
-  },
-  heatwave: {
-    label: 'Heatwave',
-    description: 'Hot amber, orange, coral, brick red, and sun-bleached sand on nearly black red.',
-    mode: 'dark',
-    background: '#050000',
-    noHit: '#191414',
-    panel: '#080000',
-    foreground: '#ffffff',
-  },
-  infrared: {
-    label: 'Infrared',
-    description: 'Violet, crimson, magenta, pink, and plum with warm coral on nearly black purple.',
-    mode: 'dark',
-    background: '#08000c',
-    noHit: '#1c141f',
-    panel: '#050008',
-    foreground: '#ffffff',
-  },
-  ink: {
-    label: 'Ink',
-    description: 'Indigo, blue-black, violet ink, and graphite with subdued plum, teal, and sepia accents.',
-    mode: 'light',
-    background: '#ffffff',
-    noHit: '#f2f2f2',
-    panel: '#f4f4f8',
-    foreground: '#111111',
-  },
-  iron_oxide: {
-    label: 'Iron Oxide',
-    description: 'Earthy rust, brick, burnt orange, ochre, and dark iron on nearly black brown.',
-    mode: 'dark',
-    background: '#0e0800',
-    noHit: '#211c14',
-    panel: '#080500',
-    foreground: '#ffffff',
-  },
-  lava_flow: {
-    label: 'Lava Flow',
-    description: 'Molten orange, scarlet, and ember colors with ash and basalt on nearly black red.',
-    mode: 'dark',
-    background: '#080000',
-    noHit: '#1c1414',
-    panel: '#050000',
-    foreground: '#ffffff',
-  },
-  magma_ocean: {
-    label: 'Magma Ocean',
-    description: 'Molten copper, gold, and red with volcanic plum and violet shadows on charcoal.',
-    mode: 'dark',
-    background: '#0b0b0f',
-    noHit: '#1f1f22',
-    panel: '#080810',
-    foreground: '#ffffff',
-  },
-  neon_cyber: {
-    label: 'Neon Cyber',
-    description: 'Acid green, cyan, magenta, electric violet, and fluorescent accents on nearly black.',
-    mode: 'dark',
-    background: '#020304',
-    noHit: '#161718',
-    panel: '#010203',
-    foreground: '#ffffff',
-  },
-  obsidian: {
-    label: 'Obsidian',
-    description: 'Graphite, smoky violet, steel, and subdued mineral glints on dark charcoal.',
-    mode: 'dark',
-    background: '#08080a',
-    noHit: '#1c1c1e',
-    panel: '#050507',
-    foreground: '#ffffff',
-  },
-  quantum: {
-    label: 'Quantum',
-    description: 'Electric blue, violet, cyan, and spectral pink and green accents on nearly black navy.',
-    mode: 'dark',
-    background: '#000510',
-    noHit: '#141923',
-    panel: '#000408',
-    foreground: '#ffffff',
-  },
-  radiant_ocean: {
-    label: 'Radiant Ocean',
-    description: 'Luminous blue, turquoise, and seafoam with sunlit coral and gold on midnight blue.',
-    mode: 'dark',
-    background: '#03030f',
-    noHit: '#171722',
-    panel: '#02020c',
-    foreground: '#ffffff',
-  },
-  sepia: {
-    label: 'Sepia',
-    description: 'Coffee, umber, ochre, parchment, and warm gray on an aged-paper background.',
-    mode: 'light',
-    background: '#f3eadb',
-    noHit: '#e7ded0',
-    panel: '#e8dbc8',
-    foreground: '#111111',
-  },
-  solar_flare: {
-    label: 'Solar Flare',
-    description: 'Solar gold, amber, orange, scarlet, and pale heat highlights on nearly black brown.',
-    mode: 'dark',
-    background: '#060200',
-    noHit: '#1a1614',
-    panel: '#030100',
-    foreground: '#ffffff',
-  },
-  supernova: {
-    label: 'Supernova',
-    description: 'Scarlet, stellar blue, gold, violet, and magenta on black.',
-    mode: 'dark',
-    background: '#000000',
-    noHit: '#141414',
-    panel: '#050505',
-    foreground: '#ffffff',
-  },
-};
-
-const prokseeThemes = Object.entries(prokseeThemeSpecs)
-  .reduce((themes, [id, scheme]) => {
-    themes[id] = createTheme({
-      id,
-      name: scheme.label,
-      description: scheme.description,
-      mode: scheme.mode,
-      backgroundColor: scheme.background,
-      panelColor: scheme.panel,
-      foregroundColor: scheme.foreground,
-      mutedColor: scheme.noHit,
-      backboneAlternateColor: scheme.noHit,
-      palettes: themePalettes[id],
-    });
-    return themes;
-  }, {});
+  ...(componentDefaults && {componentDefaults}),
+  palette,
+  primary: 0,
+  legendColors: {cds: 0, trna: 1, rrna: 2, 'gc content': 3, 'gc skew+': 4, 'gc skew-': 5, orf: 6},
+});
 
 /**
- * Built-in themes. These are ordinary theme objects and can be spread into a
- * custom theme when only a few values need to change.
+ * Built-in themes with paired light/dark colors and no preferred appearance.
+ * These ordinary definitions can be spread into a custom theme.
  *
  * @type {Object<String, Object>}
  */
@@ -523,65 +246,153 @@ export const Themes = {
     id: 'classic',
     name: 'Classic',
     description: 'Traditional feature colors with deep blue tRNA and lime green ORF.',
-    mode: 'light',
-    backgroundColor: '#ffffff',
-    panelColor: '#ffffff',
-    foregroundColor: '#000000',
-    mutedColor: '#808080',
-    backboneColors: {
-      light: {color: '#808080', colorAlternate: '#c8c8c8'},
-      dark: {color: '#c8c8c8', colorAlternate: '#808080'},
+    colors: {
+      background: ['#ffffff', '#111827'],
+      panel: ['#ffffff', '#1f2937'],
+      foreground: ['#000000', '#f3f4f6'],
+      muted: ['#808080', '#94a3b8'],
+      backbone: ['#808080', '#c8c8c8'],
     },
-    palettes: themePalettes.classic,
+    componentDefaults: {
+      backbone: {colorAlternate: ['#c8c8c8', '#808080']},
+    },
+    palette: themePalettes.classic,
   }),
   modern: createTheme({
     id: 'modern',
     name: 'Modern',
     description: 'A modern neutral map with a balanced categorical palette.',
-    mode: 'light',
-    backgroundColor: '#f8fafc',
-    panelColor: '#ffffff',
-    foregroundColor: '#172033',
-    mutedColor: '#94a3b8',
-    backboneAlternateColor: '#cbd5e1',
-    palettes: themePalettes.modern,
+    colors: {
+      background: ['#f8fafc', '#111827'],
+      panel: ['#ffffff', '#1f2937'],
+      foreground: ['#172033', '#f3f4f6'],
+      muted: ['#94a3b8', '#94a3b8'],
+    },
+    componentDefaults: {
+      backbone: {colorAlternate: ['#cbd5e1', '#94a3b8']},
+    },
+    palette: themePalettes.modern,
   }),
   vibrant: createTheme({
     id: 'vibrant',
     name: 'Vibrant',
     description: 'Saturated blue, pink, green, amber, and violet with indigo and mint accents on white.',
-    mode: 'light',
-    backgroundColor: '#ffffff',
-    panelColor: '#ffffff',
-    foregroundColor: '#172033',
-    mutedColor: '#6b7280',
-    backboneAlternateColor: '#cbd5e1',
-    palettes: themePalettes.vibrant,
+    colors: {
+      background: ['#ffffff', '#111827'],
+      panel: ['#ffffff', '#1f2937'],
+      foreground: ['#172033', '#f3f4f6'],
+      muted: ['#6b7280', '#94a3b8'],
+    },
+    componentDefaults: {
+      backbone: {colorAlternate: ['#cbd5e1', '#94a3b8']},
+    },
+    palette: themePalettes.vibrant,
   }),
   colorblind: createTheme({
     id: 'colorblind',
     name: 'Colorblind',
     description: 'Petroff10-based colors extended with navy/lavender and rose/pink accents.',
-    mode: 'light',
-    backgroundColor: '#ffffff',
-    panelColor: '#f7f7f7',
-    foregroundColor: '#000000',
-    mutedColor: '#777777',
-    backboneAlternateColor: '#bbbbbb',
-    palettes: themePalettes.colorblind,
+    colors: {
+      background: ['#ffffff', '#111827'],
+      panel: ['#f7f7f7', '#1f2937'],
+      foreground: ['#000000', '#f3f4f6'],
+      muted: ['#777777', '#94a3b8'],
+    },
+    componentDefaults: {
+      backbone: {colorAlternate: ['#bbbbbb', '#94a3b8']},
+    },
+    palette: themePalettes.colorblind,
   }),
-  ...prokseeThemes,
-};
-
-const defaultThemeMode = (theme) => {
-  if (theme.defaultMode !== undefined) return theme.defaultMode;
-  const background = theme.settings?.backgroundColor;
-  if (!parsedColor(background)) {
-    return undefined;
-  }
-  return contrastRatio(background, '#111111') >= contrastRatio(background, '#ffffff')
-    ? 'light'
-    : 'dark';
+  okabe_ito: createTheme({
+    id: 'okabe_ito',
+    name: 'Balanced',
+    description: 'Okabe–Ito colors extended with cornflower blue, slate teal, olive, and caramel.',
+    colors: {
+      background: ['#ffffff', '#111827'],
+      panel: ['#ffffff', '#1f2937'],
+      foreground: ['#172033', '#f3f4f6'],
+      muted: ['#6b7280', '#94a3b8'],
+    },
+    componentDefaults: {
+      backbone: {colorAlternate: ['#cbd5e1', '#94a3b8']},
+    },
+    palette: themePalettes.okabe_ito,
+  }),
+  tol_muted: createTheme({
+    id: 'tol_muted',
+    name: 'Muted',
+    description: "Paul Tol's Muted colors extended with charcoal, apricot, and soft blue.",
+    colors: {
+      background: ['#ffffff', '#111827'],
+      panel: ['#ffffff', '#1f2937'],
+      foreground: ['#172033', '#f3f4f6'],
+      muted: ['#6b7280', '#94a3b8'],
+    },
+    componentDefaults: {
+      backbone: {colorAlternate: ['#cbd5e1', '#94a3b8']},
+    },
+    palette: themePalettes.tol_muted,
+  }),
+  tol_bright: createTheme({
+    id: 'tol_bright',
+    name: 'Bright',
+    description: "Paul Tol's Bright colors extended with charcoal, apricot orange, cornflower blue, forest/mint, and dusty burgundy.",
+    colors: {
+      background: ['#ffffff', '#111827'],
+      panel: ['#ffffff', '#1f2937'],
+      foreground: ['#172033', '#f3f4f6'],
+      muted: ['#6b7280', '#94a3b8'],
+    },
+    componentDefaults: {
+      backbone: {colorAlternate: ['#cbd5e1', '#94a3b8']},
+    },
+    palette: themePalettes.tol_bright,
+  }),
+  paired: createTheme({
+    id: 'paired',
+    name: 'Paired',
+    description: 'Lighter and stronger shades of related colors within each palette, adapted from ColorBrewer Paired.',
+    colors: {
+      background: ['#ffffff', '#111827'],
+      panel: ['#ffffff', '#1f2937'],
+      foreground: ['#172033', '#f3f4f6'],
+      muted: ['#6b7280', '#94a3b8'],
+    },
+    componentDefaults: {
+      backbone: {colorAlternate: ['#cbd5e1', '#94a3b8']},
+    },
+    palette: themePalettes.paired,
+  }),
+  soft: createTheme({
+    id: 'soft',
+    name: 'Soft',
+    description: 'Pastel blues, greens, pinks, and warm accents, adapted from ColorBrewer Set3.',
+    colors: {
+      background: ['#ffffff', '#111827'],
+      panel: ['#ffffff', '#1f2937'],
+      foreground: ['#172033', '#f3f4f6'],
+      muted: ['#6b7280', '#94a3b8'],
+    },
+    componentDefaults: {
+      backbone: {colorAlternate: ['#cbd5e1', '#94a3b8']},
+    },
+    palette: themePalettes.soft,
+  }),
+  rich: createTheme({
+    id: 'rich',
+    name: 'Rich',
+    description: "Deep colors based on Paul Tol's Dark palette, extended with an ochre/gold accent.",
+    colors: {
+      background: ['#ffffff', '#111827'],
+      panel: ['#ffffff', '#1f2937'],
+      foreground: ['#172033', '#f3f4f6'],
+      muted: ['#6b7280', '#94a3b8'],
+    },
+    componentDefaults: {
+      backbone: {colorAlternate: ['#cbd5e1', '#94a3b8']},
+    },
+    palette: themePalettes.rich,
+  }),
 };
 
 const displayableHclColor = (source, lightness) => {
@@ -630,13 +441,13 @@ const colorForThemeMode = (value, mode, backgrounds, targetContrast = 3) => {
  * Omitted definition fields inherit Classic; authored pairs remain exact.
  * Returns a drawing/preview profile without mutating the reusable definition.
  * @param {Object} theme - Canonical definition with shared roles and paired palettes.
- * @param {'default'|'light'|'dark'} [mode='default'] - Requested appearance.
+ * @param {'light'|'dark'} [mode='light'] - Requested appearance.
  * @returns {Object} Resolved component colors, named legend colors, and palette.
  * @throws {ThemeDataError} For invalid definitions or modes.
  * @example
- * const lightAurora = themeForMode(Themes.aurora, 'light');
+ * const lightMuted = themeForMode(Themes.tol_muted, 'light');
  */
-export const themeForMode = (theme, mode = 'default') => (
+export const themeForMode = (theme, mode = 'light') => (
   resolveThemeDefinition(normalizeThemeDefinition(copyThemeValue(theme), Themes.classic), mode)
 );
 
@@ -680,14 +491,10 @@ const sameThemeValue = (first, second, compareColors = false) => {
  * Applying a theme updates the map's actual color properties and redraws by
  * default, so themed colors are included in JSON, SVG, and image exports.
  *
- * Built-in themes include `classic`, `modern`, `vibrant`, and `colorblind`, plus
- * 25 additional themes, all with 12 paired light/dark seed colors, from the
- * Proksee Theme set:
- * `arctic`, `aurora`, `bioluminescence`, `blueprint`, `botanical`, `copper`,
- * `crystal`, `daylight`,
- * `deep_crimson`, `deep_ocean`, `forest`, `glacier`, `heatwave`, `infrared`,
- * `ink`, `iron_oxide`, `lava_flow`, `magma_ocean`, `neon_cyber`, `obsidian`,
- * `quantum`, `radiant_ocean`, `sepia`, `solar_flare`, and `supernova`.
+ * The ten built-in themes are `classic`, `modern`, `vibrant`, `colorblind`,
+ * `okabe_ito`, `tol_muted`, `tol_bright`, `paired`, `soft`, and `rich`, each with
+ * 12 paired light/dark seed colors. The separate Proksee pack provides 25 additional definitions
+ * to register explicitly with `cgv.theme.register(id, definition)`.
  * Definitions are exported as {@link Themes}, which makes them convenient
  * bases for custom themes. New viewers start without a theme and omit theme
  * metadata when saved. Apply a preset explicitly to enable theme colors and
@@ -701,7 +508,7 @@ const sameThemeValue = (first, second, compareColors = false) => {
  * Resolved profiles returned by apply/mode methods and theme-update events are
  * also detached; editing them does not change the manager or map.
  * Definitions use the same canonical color policy as compact saved map themes:
- * `defaultMode`, shared `colors`, sparse `componentDefaults`, paired `palette`,
+ * Shared `colors`, sparse `componentDefaults`, paired `palette`,
  * optional `primary`, named `legendColors`, and optional `colorOrder`.
  * Optional `id`, `name`, and `description` support theme pickers. Description
  * prose stays on definitions and is omitted only from saved map JSON.
@@ -739,8 +546,8 @@ const sameThemeValue = (first, second, compareColors = false) => {
  * `palette.light`/`palette.dark` seeds, and named `legendColors`. Defaults use
  * [lightColor, darkColor] pairs or palette indices for named colors and primary.
  * Nullable component defaults use scalar null, never null-containing pairs.
- * `mode` preserves the selected default/light/dark mode; `defaultMode` records
- * the theme's native light/dark appearance. Identity is optional and independent
+ * `mode` records the map's selected light or dark appearance. Themes have no
+ * default appearance. Identity is optional and independent
  * of the preset registry. Descriptions are not saved; color policy is shared with reusable definitions.
  * Map `overrides` use [sourceColor, authoredMode] tuples. Single-color ruler,
  * annotation, and divider entries are direct tuples. `legendItems` contains
@@ -784,16 +591,16 @@ const sameThemeValue = (first, second, compareColors = false) => {
  * cgv.theme.apply('vibrant');
  *
  * // Adapt a theme to a publication-friendly light mode.
- * cgv.theme.apply('aurora', {mode: 'light'});
+ * cgv.theme.apply('tol_muted', {mode: 'light'});
  * cgv.theme.setMode('dark');
  *
  * // Reset custom colors by applying the preset again.
- * cgv.theme.apply('aurora');
+ * cgv.theme.apply('tol_muted');
  *
  * @example
  * // Apply a partial canonical definition.
  * cgv.theme.apply({
- *   id: 'ocean', name: 'Ocean', defaultMode: 'light',
+ *   id: 'ocean', name: 'Ocean',
  *   description: 'Teal and amber on cool backgrounds.',
  *   colors: {background: ['#eef8ff', '#111827']},
  *   palette: {light: ['#005f73', '#9b6500'], dark: ['#58b5c7', '#e6b858']},
@@ -899,7 +706,7 @@ export class ThemeManager {
     return this._currentId;
   }
 
-  /** @returns {'default'|'light'|'dark'|undefined} Mode used by the current theme. */
+  /** @returns {'light'|'dark'|undefined} Mode used by the current theme. */
   get currentMode() {
     return this._currentMode;
   }
@@ -926,7 +733,7 @@ export class ThemeManager {
    * Resolves omitted colors using the same defaults as apply() and ignores
    * object key order. The selected appearance mode and map-specific overrides
    * do not affect the comparison. Descriptions are display-only. Palette order,
-   * identity, native mode, and explicit colorOrder remain significant.
+   * identity and explicit colorOrder remain significant.
    * Does not change the viewer or registry.
    *
    * @param {String|Object} themeOrId - Registered ID or custom definition.
@@ -942,11 +749,11 @@ export class ThemeManager {
       return false;
     }
     const definition = this._normalizedDefinition(this._resolveTheme(themeOrId));
-    const {id, name, defaultMode, colorOrder, ...colors} = encodeThemeDefinition(this._currentDefinition);
-    const {id: otherId, name: otherName, defaultMode: otherMode, colorOrder: otherOrder, ...otherColors}
+    const {id, name, colorOrder, ...colors} = encodeThemeDefinition(this._currentDefinition);
+    const {id: otherId, name: otherName, colorOrder: otherOrder, ...otherColors}
       = encodeThemeDefinition(definition);
-    return sameThemeValue({id, name, defaultMode, colorOrder},
-      {id: otherId, name: otherName, defaultMode: otherMode, colorOrder: otherOrder})
+    return sameThemeValue({id, name, colorOrder},
+      {id: otherId, name: otherName, colorOrder: otherOrder})
       && sameThemeValue(colors, otherColors, true);
   }
 
@@ -961,7 +768,6 @@ export class ThemeManager {
    * @example
    * cgv.theme.register('ocean', {
    *   name: 'Ocean',
-   *   defaultMode: 'light',
    *   colors: {background: ['#eef8ff', '#111827']}
    * });
    * cgv.theme.apply('ocean');
@@ -1004,9 +810,8 @@ export class ThemeManager {
    * @param {String|Object} themeOrId - Registered ID or custom definition.
    * @param {Object} [options] - Application options.
    * @param {Boolean} [options.draw=true] - Redraw after updating colors.
-   * @param {'default'|'light'|'dark'} [options.mode] - Appearance mode; defaults
-   *   to the selected mode, or default when no theme is active. Default uses the
-   *   theme's defaultMode.
+   * @param {'light'|'dark'} [options.mode] - Appearance mode; preserves the
+   *   selected mode when switching themes, or uses light when no theme is active.
    * @param {Object} [options.overrides] - [sourceColor, authoredMode] tuples in the format
    *   returned by toJSON(). Captions use destination indices and legend swatches
    *   and item fonts use separate full, lowercase name maps. Replaces existing
@@ -1017,13 +822,13 @@ export class ThemeManager {
    * @returns {Object} Detached resolved component profile; the reusable definition is available as definition.
    * @example
    * cgv.theme.apply({
-   *   id: 'ocean', name: 'Ocean', defaultMode: 'light',
+   *   id: 'ocean', name: 'Ocean',
    *   colors: {background: ['#eef8ff', '#111827']},
    *   palette: {light: ['#005f73', '#9b6500'], dark: ['#58b5c7', '#e6b858']},
    *   legendColors: {cds: 0, trna: 1}
    * });
    */
-  apply(themeOrId, {draw = true, mode = this._currentMode || 'default', overrides, legendAssignments = {}} = {}) {
+  apply(themeOrId, {draw = true, mode = this._currentMode || 'light', overrides, legendAssignments = {}} = {}) {
     const requestedTheme = this._resolveTheme(themeOrId);
     const definition = this._normalizedDefinition(requestedTheme);
     const theme = themeForMode(definition, mode);
@@ -1075,7 +880,7 @@ export class ThemeManager {
    * Change the active theme's appearance mode without replacing its original
    * definition or clearing map-specific overrides.
    *
-   * @param {'default'|'light'|'dark'} mode - Appearance mode to apply.
+   * @param {'light'|'dark'} mode - Appearance mode to apply.
    * @param {Object} [options] - Mode options.
    * @param {Boolean} [options.draw=true] - Redraw after updating colors.
    * @returns {Object} Detached resolved component profile for the active theme.
@@ -1110,8 +915,7 @@ export class ThemeManager {
 
   /**
    * Toggle the active theme between light and dark, preserving its original
-   * definition, custom color sources, and map opacity. From default mode,
-   * switches to the opposite of the theme's declared or inferred appearance.
+   * definition, custom color sources, and map opacity.
    * Emits theme-update and redraws unless drawing is disabled.
    *
    * @param {Object} [options] - Mode options.
@@ -1388,7 +1192,7 @@ export class ThemeManager {
     }
     if (key === 'backgroundColor') {
       const background = record === this.viewer.settings
-        ? themeModeColors[mode].background : themeModeColors[mode].panel;
+        ? appearanceBackgrounds[mode].background : appearanceBackgrounds[mode].panel;
       return colorWithOpacity(background, parsedColor(source.color).opacity);
     }
     const backgrounds = [colorValue(this.viewer.settings.backgroundColor)];
@@ -1516,16 +1320,7 @@ export class ThemeManager {
   }
 
   _currentAppearanceMode() {
-    if (appearanceModes.includes(this._currentMode)) {
-      return this._currentMode;
-    }
-    const definitionMode = this._currentDefinition && defaultThemeMode(this._currentDefinition);
-    if (definitionMode) {
-      return definitionMode;
-    }
-    return defaultThemeMode({
-      settings: {backgroundColor: colorValue(this.viewer.settings.backgroundColor)},
-    }) || 'light';
+    return this._currentMode || 'light';
   }
 
   _rememberLegendItemNames(items = this.viewer.legend.items()) {

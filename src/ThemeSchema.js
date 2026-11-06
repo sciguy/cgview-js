@@ -134,7 +134,7 @@ export const primaryBackboneColor = (value, mode) => {
   return color.formatHex();
 };
 
-const definitionKeys = ['id', 'name', 'description', 'defaultMode', 'colors',
+const definitionKeys = ['id', 'name', 'description', 'colors',
   'componentDefaults', 'palette', 'primary', 'legendColors', 'colorOrder'];
 
 /**
@@ -179,7 +179,6 @@ export const normalizeThemeDefinition = (definition, defaults) => {
   if (own(definition, 'description') && typeof definition.description !== 'string') {
     throw new ThemeDataError('Theme description must be a string.');
   }
-  const defaultMode = modeAt(definition.defaultMode === undefined ? defaults?.defaultMode ?? 'light' : definition.defaultMode, 'defaultMode');
   const authoredColors = objectAt(definition.colors === undefined ? {} : definition.colors, 'colors');
   for (const role of Object.keys(authoredColors)) {
     if (!own(roles, role)) throw new ThemeDataError(`Unknown theme colors.${role}.`);
@@ -225,7 +224,6 @@ export const normalizeThemeDefinition = (definition, defaults) => {
     ...(definition.id !== undefined && {id: definition.id}),
     ...(definition.name !== undefined && {name: definition.name}),
     ...(definition.description !== undefined && {description: definition.description}),
-    defaultMode,
     colors,
     ...(Object.keys(componentDefaults).length && {componentDefaults}),
     palette,
@@ -249,9 +247,8 @@ export const encodeThemeDefinition = definition => {
  * Resolve canonical pairs and indices into component RGB values for one appearance.
  * @private
  */
-export const resolveThemeDefinition = (definition, mode = 'default') => {
-  modeAt(mode, 'mode', ['default', ...appearances]);
-  const appearance = mode === 'default' ? definition.defaultMode : mode;
+export const resolveThemeDefinition = (definition, appearance = 'light') => {
+  modeAt(appearance, 'mode');
   const index = appearances.indexOf(appearance);
   const profile = {};
   properties.forEach(([compact, path, role]) => {
@@ -390,8 +387,10 @@ export const encodeLegendAssignments = assignments => Object.fromEntries(
 export const decodeTheme = data => {
   objectAt(data, 'metadata');
   if (data.schemaVersion !== 1) throw new ThemeDataError('Expected compact theme schemaVersion 1.');
-  const mode = modeAt(data.mode, 'mode', ['default', ...appearances]);
-  modeAt(data.defaultMode, 'defaultMode');
+  // Resolve earlier compact prerelease saves once at the import boundary.
+  // Definitions and new saves have no per-theme default appearance.
+  if (own(data, 'defaultMode')) modeAt(data.defaultMode, 'defaultMode');
+  const mode = modeAt(data.mode === 'default' ? data.defaultMode : data.mode, 'mode');
   objectAt(data.legendColors, 'legendColors');
   const definition = normalizeThemeDefinition(Object.fromEntries(definitionKeys
     .filter(key => key !== 'description' && own(data, key)).map(key => [key, data[key]])));

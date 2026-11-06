@@ -1,3 +1,4 @@
+import ProkseeThemes from '../src/themes/ProkseeThemes';
 import Color from '../src/Color';
 import {Themes, themeForMode} from '../src/PluginTheme';
 import Viewer from '../src/Viewer';
@@ -98,7 +99,7 @@ describe('Theme lifecycle', () => {
     cgv.theme.apply('vibrant', {draw: false});
     cgv.theme.setMode('dark', {draw: false});
     cgv.theme.setMode('light', {draw: false});
-    cgv.theme.setMode('default', {draw: false});
+    cgv.theme.setMode('light', {draw: false});
     expect(cgv.centerLine).toBe(original);
     expect(cgv.centerLine.toJSON()).toEqual(settings);
     expect(cgv.theme.customized).toBe(false);
@@ -199,7 +200,7 @@ describe('Theme lifecycle', () => {
     cgv.legend.addItems({name: 'Beta'});
     cgv.legend.addItems({name: 'Alpha'});
     const before = swatches(cgv);
-    cgv.theme.setMode('default', {draw: false});
+    cgv.theme.setMode('light', {draw: false});
     expect(swatches(cgv)).toEqual(before);
     cgv.theme.setMode('dark', {draw: false});
     const loaded = new Viewer('#loaded-map');
@@ -217,8 +218,8 @@ describe('Theme lifecycle', () => {
     const loaded = new Viewer('#loaded-map');
     loaded.io.loadJSON(savedMap(cgv));
     loaded.legend.addItems({name: 'Alpha'});
-    expect(loaded.theme.currentMode).toBe('default');
-    expect(loaded.io.toJSON().cgview.theme.mode).toBe('default');
+    expect(loaded.theme.currentMode).toBe('light');
+    expect(loaded.io.toJSON().cgview.theme.mode).toBe('light');
     expect(new Set(Object.values(swatches(loaded))).size).toBe(2);
     expect(loaded.theme.customized).toBe(false);
   });
@@ -267,7 +268,7 @@ describe('Theme lifecycle', () => {
     expect(cgv.theme.customized).toBe(false);
     const before = savedMap(cgv);
     cgv.theme.setMode('dark', {draw: false});
-    cgv.theme.setMode('default', {draw: false});
+    cgv.theme.setMode('light', {draw: false});
     expect(cgv.sequence.baseColors).toEqual(baseColors);
     expect(swatches(cgv)).toEqual({CDS: before.cgview.legend.items[0].swatchColor});
     cgv.backbone.update({color: '#abcdef'});
@@ -369,11 +370,11 @@ describe('Theme lifecycle', () => {
 
   test('mode selection survives preset changes unless explicitly replaced', () => {
     cgv.theme.setMode('dark', {draw: false});
-    cgv.theme.apply('arctic', {draw: false});
+    cgv.theme.apply(ProkseeThemes.arctic, {draw: false});
     expect(cgv.theme.currentMode).toBe('dark');
-    expect(cgv.settings.backgroundColor.rgbaString).toBe(rgba(themeForMode(Themes.arctic, 'dark').settings.backgroundColor));
-    cgv.theme.apply('arctic', {draw: false, mode: 'default'});
-    expect(cgv.theme.currentMode).toBe('default');
-    expect(cgv.settings.backgroundColor.rgbaString).toBe(rgba(themeForMode(Themes.arctic).settings.backgroundColor));
+    expect(cgv.settings.backgroundColor.rgbaString).toBe(rgba(themeForMode(ProkseeThemes.arctic, 'dark').settings.backgroundColor));
+    cgv.theme.apply(ProkseeThemes.arctic, {draw: false, mode: 'light'});
+    expect(cgv.theme.currentMode).toBe('light');
+    expect(cgv.settings.backgroundColor.rgbaString).toBe(rgba(themeForMode(ProkseeThemes.arctic).settings.backgroundColor));
   });
 });

@@ -1,3 +1,4 @@
+import ProkseeThemes from '../src/themes/ProkseeThemes';
 import Color from '../src/Color';
 import Viewer from '../src/Viewer';
 import {Themes, themeForMode} from '../src/PluginTheme';
@@ -32,13 +33,14 @@ describe('Compact theme schema 1', () => {
   });
 
   test.each(Object.keys(baseline))('%s archived definition retains its colors when the registered preset changes', id => {
-    const presets = JSON.stringify(Themes);
+    const definitions = {...Themes, ...ProkseeThemes};
+    const presets = JSON.stringify(definitions);
     const pair = path => {
       const values = ['light', 'dark'].map(mode => path.split('.').reduce((value, key) => value[key], baseline[id][mode]));
       return values.every(value => value === null) ? null : values;
     };
     const archived = {
-      id, name: Themes[id].name, defaultMode: Themes[id].defaultMode,
+      id, name: definitions[id].name,
       colors: {
         background: pair('settings.backgroundColor'), panel: pair('captions.backgroundColor'),
         foreground: pair('captions.fontColor'), muted: pair('dividers.color'), backbone: pair('backbone.color'),
@@ -72,7 +74,7 @@ describe('Compact theme schema 1', () => {
         .toEqual(names.map(name => rgb(expected.legendItems.colors[name])));
       expect(cgv.legend.items().every(item => item.usingDefaultFontColor)).toBe(true);
       const saved = savedMap(cgv);
-      expect(saved.cgview.theme).toMatchObject({schemaVersion: 1, id, mode, defaultMode: Themes[id].defaultMode});
+      expect(saved.cgview.theme).toMatchObject({schemaVersion: 1, id, mode});
       expect(saved.cgview.theme.palette[mode]).toEqual(expected.legendItems.palette);
       for (const key of ['definition', 'description', 'colorOrder', 'overrides', 'legendAssignments']) {
         expect(saved.cgview.theme).not.toHaveProperty(key);
@@ -87,7 +89,7 @@ describe('Compact theme schema 1', () => {
       loaded.theme.setMode(mode, {draw: false});
       expect(mapContent(loaded)).toEqual(before);
     }
-    expect(JSON.stringify(Themes)).toBe(presets);
+    expect(JSON.stringify({...Themes, ...ProkseeThemes})).toBe(presets);
   });
 
   test('the complete spec example restores direct defaults, separate sources, and allocation provenance', () => {
@@ -131,7 +133,7 @@ describe('Compact theme schema 1', () => {
 
   test('legend default fonts remain inherited with one independent item font and opacity', () => {
     const [first, second, explicit] = cgv.legend.addItems(['A', 'B', 'C'].map(name => ({name})));
-    cgv.theme.apply('aurora', {mode: 'light', draw: false});
+    cgv.theme.apply(ProkseeThemes.aurora, {mode: 'light', draw: false});
     first.update({fontColorOpacity: 0});
     second.update({fontColorOpacity: 0.3});
     explicit.update({fontColor: 'rgba(3,4,5,0.4)'});
@@ -140,7 +142,7 @@ describe('Compact theme schema 1', () => {
     expect(Object.keys(sources)).toEqual(['legend', 'legendItemFonts']);
     expect(sources.legend.defaultFontColor).toEqual(['rgba(51,68,85,1)', 'light']);
     expect(sources.legendItemFonts).toEqual({c: ['rgba(3,4,5,0.4)', 'light']});
-    for (const mode of ['dark', 'default', 'light', 'dark', 'light']) {
+    for (const mode of ['dark', 'light', 'dark', 'light']) {
       cgv.theme.setMode(mode, {draw: false});
       cgv.io.loadJSON(savedMap(cgv));
       expect(cgv.theme.toJSON().overrides).toEqual(sources);
@@ -200,7 +202,6 @@ describe('Compact theme schema 1', () => {
   test('normalizes one-appearance seeds once and keeps generated source colors reversible', () => {
     cgv.legend.addItems(['Alpha', 'Beta', 'Gamma'].map(name => ({name})));
     cgv.theme.apply({
-      defaultMode: 'light',
       palette: {
         light: ['#222222'],
         dark: ['#727272']
@@ -327,7 +328,6 @@ describe('Compact theme schema 1', () => {
 
   test('duplicate RGB in one appearance never collapses paired positions or a manual source', () => {
     const definition = {
-      defaultMode: 'light',
       palette: {
         light: ['#123456', '#123456'],
         dark: ['#abcdef', '#fedcba']
@@ -352,7 +352,6 @@ describe('Compact theme schema 1', () => {
   test('a manual edit back to its own seed retains its source rather than a reviewed partner', () => {
     const item = cgv.legend.addItems({name: 'Automatic'})[0];
     cgv.theme.apply({
-      defaultMode: 'light',
       palette: {
         light: ['#123456'],
         dark: ['#fedcba']
@@ -371,7 +370,6 @@ describe('Compact theme schema 1', () => {
   test('allocates distinct paired positions even when their light RGB values coincide', () => {
     cgv.legend.addItems([{name: 'A'}, {name: 'B'}]);
     cgv.theme.apply({
-      defaultMode: 'light',
       palette: {
         light: ['#123456', '#123456'],
         dark: ['#abcdef', '#fedcba']
@@ -417,7 +415,7 @@ describe('Compact theme schema 1', () => {
 
   test('ordinary released map JSON remains unthemed through conversion and reload', () => {
     const input = JSON.stringify(ordinary);
-    cgv.theme.apply('aurora', {draw: false});
+    cgv.theme.apply(ProkseeThemes.aurora, {draw: false});
     cgv.io.loadJSON(copy(ordinary));
     expect(cgv.theme.current).toBeUndefined();
     const before = mapContent(cgv);

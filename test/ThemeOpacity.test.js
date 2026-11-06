@@ -72,7 +72,6 @@ describe('Theme RGB and map opacity', () => {
   test.each([0, 0.35])('explicit theme borders retain opacity %s through modes and JSON changes', opacity => {
     cgv.settings.update({borderColor: withOpacity('#a12765', opacity)});
     cgv.theme.apply({
-      defaultMode: 'light',
       componentDefaults: {
         settings: {
           borderColor: ['#273d54', '#5e748d']

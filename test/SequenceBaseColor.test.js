@@ -99,7 +99,6 @@ describe('Sequence base coloring', () => {
     cgv.theme.apply({
       id: 'custom-bases',
       name: 'Custom Bases',
-      defaultMode: 'light',
       sequence: {
         color: '#123456',
         baseDisplayMode: 'uniformBoxes',
@@ -210,7 +209,6 @@ describe('Sequence base coloring', () => {
     firstViewer.theme.apply({
       id: 'round-trip-bases',
       name: 'Round Trip Bases',
-      defaultMode: 'light'
     }, {draw: false});
     firstViewer.sequence.update({baseColors: {onDark: {A: '#abcdef'}}});
 

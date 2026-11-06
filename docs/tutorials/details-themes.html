@@ -99,19 +99,22 @@
 # Themes
 
 Themes set map colors through `cgv.theme`. New viewers start without a theme.
-Browse the [preset reference](#theme-reference) below for all themes and their palettes.
+The ten built-ins are Classic, Modern, Vibrant, Colorblind, Balanced, Muted,
+Bright, Paired, Soft, and Rich. Browse the [preset reference](#theme-reference) for their palettes.
 
 ## Applying themes and changing appearance
 
 ```js
-cgv.theme.apply('classic');
+cgv.theme.apply('classic'); // First application uses light mode.
 cgv.theme.setMode('dark');
+cgv.theme.apply('tol_muted'); // Keeps dark mode.
 cgv.theme.toggleMode();
-cgv.theme.setMode('default'); // Use the theme's default light or dark appearance.
 ```
 
 Applying a theme replaces the map's RGB colors while preserving opacity and layout.
 Changing appearance preserves custom colors and automatic palette assignments.
+Every theme supports both appearances, with no preferred mode. Switching themes
+keeps the selected mode; the first application uses light unless specified.
 Pass `{mode: 'light'}` or `{mode: 'dark'}` to `apply()` to select an appearance immediately.
 
 Edit colors with the usual component methods. Reapply the current definition to reset
@@ -129,11 +132,31 @@ Use `cgv.theme.detach()` to keep the current colors and remove the theme associa
 `cgv.invertColors()` also detaches the theme before inverting colors.
 See [ThemeManager](../api/ThemeManager.html) for the full API.
 
+## Optional Proksee themes
+
+The 25 artistic Proksee themes are available as a separate pack. Importing the pack
+does not change a viewer; register the themes you want to make available:
+
+```js
+import ProkseeThemes from './cgview.proksee-themes.esm.js';
+
+for (const [id, definition] of Object.entries(ProkseeThemes)) {
+  cgv.theme.register(id, definition);
+}
+cgv.theme.apply('blueprint');
+```
+
+Download the [ES module](../dist/cgview.proksee-themes.esm.js) beside the CGView bundle.
+For ordinary script tags, load the [browser pack](../dist/cgview.proksee-themes.min.js)
+and use `CGViewProkseeThemes` instead of the imported object. Existing compact map
+JSON contains its own theme definition and loads without the pack. Registering the
+pack makes its themes available for selecting by ID on other maps.
+
 ## Custom themes
 
 A definition contains shared component colors, paired palettes, and named legend
 colors. Every color pair is `[lightColor,darkColor]`; palette positions correspond
-between appearances. Use `defaultMode` to choose the theme's default appearance.
+between appearances. The map selects the appearance separately from the definition.
 
 ### Metadata and defaults
 
@@ -142,7 +165,6 @@ Field | Format | Meaning and default
 `id` | Nonempty string | Optional stable identity. Registration supplies the registry ID; applying a definition directly does not require one.
 `name` | Nonempty string | Display name for a theme picker. Falls back to `id` when available.
 `description` | String | Optional human-readable description. Retained in definitions and omitted from saved map JSON.
-`defaultMode` | `"light"` or `"dark"` | Appearance used for `mode: 'default'`. Defaults to Classic's light appearance.
 `colors` | Object of color pairs | Shared component colors, listed below. Omitted roles inherit Classic.
 `componentDefaults` | Object of color pairs or supported `null` values | Optional component exceptions that take precedence over shared roles.
 `palette` | Object with `light` and `dark` arrays | Seed colors paired by position. Both arrays must have equal lengths; an omitted palette inherits Classic's.
@@ -151,7 +173,7 @@ Field | Format | Meaning and default
 `colorOrder` | Array of strings | Optional category names with preferred palette positions. Built-in themes omit it.
 
 Palette indices are zero-based and must exist in both appearances. The selected
-`mode` belongs to `apply()` or `setMode()`; `defaultMode` belongs to the definition.
+`mode` belongs to `apply()` or `setMode()` and is always `"light"` or `"dark"`.
 
 ### Themeable elements
 
@@ -219,7 +241,6 @@ backbone colors. [Download classic-theme.json](../data/themes/classic-theme.json
   "id": "classic",
   "name": "Classic",
   "description": "Traditional feature colors with deep blue tRNA and lime green ORF.",
-  "defaultMode": "light",
   "colors": {
     "background": ["#ffffff","#111827"],
     "panel": ["#ffffff","#1f2937"],
@@ -260,7 +281,7 @@ directly and register your own copy under a new ID:
 const response = await fetch('../data/themes/classic-theme.json');
 if (!response.ok) throw new Error(`Unable to load theme: ${response.status}`);
 const classic = await response.json();
-cgv.theme.apply(classic, {mode: 'default'});
+cgv.theme.apply(classic, {mode: 'light'});
 
 cgv.theme.register('my-classic', classic);
 cgv.theme.apply('my-classic');
@@ -297,24 +318,29 @@ const mapJSON = cgv.io.toJSON();
 cgv.io.loadJSON(mapJSON);
 ```
 
-Saved maps include the same color policy, plus `schemaVersion`, selected `mode`,
+Saved maps include the same color policy, plus `schemaVersion`, selected light/dark `mode`,
 and any custom `overrides` or automatic `legendAssignments`. **Description prose is
 excluded from map JSON.** Maps without a theme retain their ordinary colors.
 See the [JSON reference](../json.html) for the surrounding map format.
 
 ## Theme reference
 
-All presets have 12 paired colors. Positions **0–6** map to **CDS, tRNA, rRNA,
+All ten built-ins have 12 paired colors. Positions **0–6** map to **CDS, tRNA, rRNA,
 GC content, GC skew+, GC skew−, and ORF**, respectively. Positions **7–11** supply
 additional categories. Each palette below is shown at full opacity on its map
-background. Default is the appearance used for `mode: 'default'`.
+background. Both appearances belong to the same theme.
+
+Balanced, Muted, Bright, and Rich extend [Okabe–Ito](https://jfly.uni-koeln.de/color/)
+and [Paul Tol's schemes](https://sronpersonalpages.nl/~pault/). Paired and Soft use
+[ColorBrewer's Paired and Set3 palettes](https://colorbrewer2.org/).
+Added colors and dark variants are CGView adaptations.
 
 <!-- THEME_REFERENCE START -->
 <div class="theme-reference">
   <section class="theme-reference-item" data-theme="classic" aria-labelledby="preset-classic">
     <div class="theme-reference-info">
       <h3 id="preset-classic">Classic</h3>
-      <p class="theme-reference-meta"><code>classic</code> · Default: <strong>light</strong></p>
+      <p class="theme-reference-meta"><code>classic</code></p>
       <p>Traditional feature colors with deep blue tRNA and lime green ORF.</p>
     </div>
     <div class="theme-reference-palettes">
@@ -357,7 +383,7 @@ background. Default is the appearance used for `mode: 'default'`.
   <section class="theme-reference-item" data-theme="modern" aria-labelledby="preset-modern">
     <div class="theme-reference-info">
       <h3 id="preset-modern">Modern</h3>
-      <p class="theme-reference-meta"><code>modern</code> · Default: <strong>light</strong></p>
+      <p class="theme-reference-meta"><code>modern</code></p>
       <p>A modern neutral map with a balanced categorical palette.</p>
     </div>
     <div class="theme-reference-palettes">
@@ -400,7 +426,7 @@ background. Default is the appearance used for `mode: 'default'`.
   <section class="theme-reference-item" data-theme="vibrant" aria-labelledby="preset-vibrant">
     <div class="theme-reference-info">
       <h3 id="preset-vibrant">Vibrant</h3>
-      <p class="theme-reference-meta"><code>vibrant</code> · Default: <strong>light</strong></p>
+      <p class="theme-reference-meta"><code>vibrant</code></p>
       <p>Saturated blue, pink, green, amber, and violet with indigo and mint accents on white.</p>
     </div>
     <div class="theme-reference-palettes">
@@ -443,7 +469,7 @@ background. Default is the appearance used for `mode: 'default'`.
   <section class="theme-reference-item" data-theme="colorblind" aria-labelledby="preset-colorblind">
     <div class="theme-reference-info">
       <h3 id="preset-colorblind">Colorblind</h3>
-      <p class="theme-reference-meta"><code>colorblind</code> · Default: <strong>light</strong></p>
+      <p class="theme-reference-meta"><code>colorblind</code></p>
       <p>Petroff10-based colors extended with navy/lavender and rose/pink accents.</p>
     </div>
     <div class="theme-reference-palettes">
@@ -483,1077 +509,260 @@ background. Default is the appearance used for `mode: 'default'`.
     </div>
     </div>
   </section>
-  <section class="theme-reference-item" data-theme="arctic" aria-labelledby="preset-arctic">
+  <section class="theme-reference-item" data-theme="okabe_ito" aria-labelledby="preset-okabe_ito">
     <div class="theme-reference-info">
-      <h3 id="preset-arctic">Arctic</h3>
-      <p class="theme-reference-meta"><code>arctic</code> · Default: <strong>light</strong></p>
-      <p>Ice blue, cyan, cool gray, and frost-violet shadows on pale blue gray.</p>
+      <h3 id="preset-okabe_ito">Balanced</h3>
+      <p class="theme-reference-meta"><code>okabe_ito</code></p>
+      <p>Okabe–Ito colors extended with cornflower blue, slate teal, olive, and caramel.</p>
     </div>
     <div class="theme-reference-palettes">
-    <div class="theme-reference-appearance" data-mode="light" style="background:#f0f4f8;color:#111111">
-      <div class="palette-label"><strong>Light</strong><span>Background <code>#f0f4f8</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Arctic light palette">
-        <li title="0: CDS, #223c70"><span class="palette-index">0</span><span class="palette-chip" style="background:#223c70" aria-hidden="true"></span><code>#223c70</code></li>
-        <li title="1: tRNA, #4f8696"><span class="palette-index">1</span><span class="palette-chip" style="background:#4f8696" aria-hidden="true"></span><code>#4f8696</code></li>
-        <li title="2: rRNA, #2857b9"><span class="palette-index">2</span><span class="palette-chip" style="background:#2857b9" aria-hidden="true"></span><code>#2857b9</code></li>
-        <li title="3: GC content, #174f59"><span class="palette-index">3</span><span class="palette-chip" style="background:#174f59" aria-hidden="true"></span><code>#174f59</code></li>
-        <li title="4: GC skew+, #1b77b7"><span class="palette-index">4</span><span class="palette-chip" style="background:#1b77b7" aria-hidden="true"></span><code>#1b77b7</code></li>
-        <li title="5: GC skew-, #106581"><span class="palette-index">5</span><span class="palette-chip" style="background:#106581" aria-hidden="true"></span><code>#106581</code></li>
-        <li title="6: ORF, #716592"><span class="palette-index">6</span><span class="palette-chip" style="background:#716592" aria-hidden="true"></span><code>#716592</code></li>
-        <li title="7: Extra 1, #546675"><span class="palette-index">7</span><span class="palette-chip" style="background:#546675" aria-hidden="true"></span><code>#546675</code></li>
-        <li title="8: Extra 2, #128c92"><span class="palette-index">8</span><span class="palette-chip" style="background:#128c92" aria-hidden="true"></span><code>#128c92</code></li>
-        <li title="9: Extra 3, #3e3a8d"><span class="palette-index">9</span><span class="palette-chip" style="background:#3e3a8d" aria-hidden="true"></span><code>#3e3a8d</code></li>
-        <li title="10: Extra 4, #7f838d"><span class="palette-index">10</span><span class="palette-chip" style="background:#7f838d" aria-hidden="true"></span><code>#7f838d</code></li>
-        <li title="11: Extra 5, #383d46"><span class="palette-index">11</span><span class="palette-chip" style="background:#383d46" aria-hidden="true"></span><code>#383d46</code></li>
+    <div class="theme-reference-appearance" data-mode="light" style="background:#ffffff;color:#172033">
+      <div class="palette-label"><strong>Light</strong><span>Background <code>#ffffff</code></span></div>
+      <ol class="theme-reference-swatches" start="0" aria-label="Balanced light palette">
+        <li title="0: CDS, #0072b2"><span class="palette-index">0</span><span class="palette-chip" style="background:#0072b2" aria-hidden="true"></span><code>#0072b2</code></li>
+        <li title="1: tRNA, #cc79a7"><span class="palette-index">1</span><span class="palette-chip" style="background:#cc79a7" aria-hidden="true"></span><code>#cc79a7</code></li>
+        <li title="2: rRNA, #56b4e9"><span class="palette-index">2</span><span class="palette-chip" style="background:#56b4e9" aria-hidden="true"></span><code>#56b4e9</code></li>
+        <li title="3: GC content, #000000"><span class="palette-index">3</span><span class="palette-chip" style="background:#000000" aria-hidden="true"></span><code>#000000</code></li>
+        <li title="4: GC skew+, #009e73"><span class="palette-index">4</span><span class="palette-chip" style="background:#009e73" aria-hidden="true"></span><code>#009e73</code></li>
+        <li title="5: GC skew-, #d55e00"><span class="palette-index">5</span><span class="palette-chip" style="background:#d55e00" aria-hidden="true"></span><code>#d55e00</code></li>
+        <li title="6: ORF, #e69f00"><span class="palette-index">6</span><span class="palette-chip" style="background:#e69f00" aria-hidden="true"></span><code>#e69f00</code></li>
+        <li title="7: Extra 1, #f0e442"><span class="palette-index">7</span><span class="palette-chip" style="background:#f0e442" aria-hidden="true"></span><code>#f0e442</code></li>
+        <li title="8: Extra 2, #5486fa"><span class="palette-index">8</span><span class="palette-chip" style="background:#5486fa" aria-hidden="true"></span><code>#5486fa</code></li>
+        <li title="9: Extra 3, #32595a"><span class="palette-index">9</span><span class="palette-chip" style="background:#32595a" aria-hidden="true"></span><code>#32595a</code></li>
+        <li title="10: Extra 4, #3c4c23"><span class="palette-index">10</span><span class="palette-chip" style="background:#3c4c23" aria-hidden="true"></span><code>#3c4c23</code></li>
+        <li title="11: Extra 5, #ca8d52"><span class="palette-index">11</span><span class="palette-chip" style="background:#ca8d52" aria-hidden="true"></span><code>#ca8d52</code></li>
       </ol>
     </div>
     <div class="theme-reference-appearance" data-mode="dark" style="background:#111827;color:#f3f4f6">
       <div class="palette-label"><strong>Dark</strong><span>Background <code>#111827</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Arctic dark palette">
-        <li title="0: CDS, #5e86c4"><span class="palette-index">0</span><span class="palette-chip" style="background:#5e86c4" aria-hidden="true"></span><code>#5e86c4</code></li>
-        <li title="1: tRNA, #b4e5ed"><span class="palette-index">1</span><span class="palette-chip" style="background:#b4e5ed" aria-hidden="true"></span><code>#b4e5ed</code></li>
-        <li title="2: rRNA, #759bfa"><span class="palette-index">2</span><span class="palette-chip" style="background:#759bfa" aria-hidden="true"></span><code>#759bfa</code></li>
-        <li title="3: GC content, #648f9c"><span class="palette-index">3</span><span class="palette-chip" style="background:#648f9c" aria-hidden="true"></span><code>#648f9c</code></li>
-        <li title="4: GC skew+, #5bb8ef"><span class="palette-index">4</span><span class="palette-chip" style="background:#5bb8ef" aria-hidden="true"></span><code>#5bb8ef</code></li>
-        <li title="5: GC skew-, #6ed7ed"><span class="palette-index">5</span><span class="palette-chip" style="background:#6ed7ed" aria-hidden="true"></span><code>#6ed7ed</code></li>
-        <li title="6: ORF, #bbb0df"><span class="palette-index">6</span><span class="palette-chip" style="background:#bbb0df" aria-hidden="true"></span><code>#bbb0df</code></li>
-        <li title="7: Extra 1, #a4b9c6"><span class="palette-index">7</span><span class="palette-chip" style="background:#a4b9c6" aria-hidden="true"></span><code>#a4b9c6</code></li>
-        <li title="8: Extra 2, #30afb6"><span class="palette-index">8</span><span class="palette-chip" style="background:#30afb6" aria-hidden="true"></span><code>#30afb6</code></li>
-        <li title="9: Extra 3, #9381d4"><span class="palette-index">9</span><span class="palette-chip" style="background:#9381d4" aria-hidden="true"></span><code>#9381d4</code></li>
-        <li title="10: Extra 4, #e8ebf6"><span class="palette-index">10</span><span class="palette-chip" style="background:#e8ebf6" aria-hidden="true"></span><code>#e8ebf6</code></li>
-        <li title="11: Extra 5, #6f737d"><span class="palette-index">11</span><span class="palette-chip" style="background:#6f737d" aria-hidden="true"></span><code>#6f737d</code></li>
+      <ol class="theme-reference-swatches" start="0" aria-label="Balanced dark palette">
+        <li title="0: CDS, #0072b2"><span class="palette-index">0</span><span class="palette-chip" style="background:#0072b2" aria-hidden="true"></span><code>#0072b2</code></li>
+        <li title="1: tRNA, #cc79a7"><span class="palette-index">1</span><span class="palette-chip" style="background:#cc79a7" aria-hidden="true"></span><code>#cc79a7</code></li>
+        <li title="2: rRNA, #56b4e9"><span class="palette-index">2</span><span class="palette-chip" style="background:#56b4e9" aria-hidden="true"></span><code>#56b4e9</code></li>
+        <li title="3: GC content, #d1d5db"><span class="palette-index">3</span><span class="palette-chip" style="background:#d1d5db" aria-hidden="true"></span><code>#d1d5db</code></li>
+        <li title="4: GC skew+, #009e73"><span class="palette-index">4</span><span class="palette-chip" style="background:#009e73" aria-hidden="true"></span><code>#009e73</code></li>
+        <li title="5: GC skew-, #d55e00"><span class="palette-index">5</span><span class="palette-chip" style="background:#d55e00" aria-hidden="true"></span><code>#d55e00</code></li>
+        <li title="6: ORF, #e69f00"><span class="palette-index">6</span><span class="palette-chip" style="background:#e69f00" aria-hidden="true"></span><code>#e69f00</code></li>
+        <li title="7: Extra 1, #f0e442"><span class="palette-index">7</span><span class="palette-chip" style="background:#f0e442" aria-hidden="true"></span><code>#f0e442</code></li>
+        <li title="8: Extra 2, #5486fa"><span class="palette-index">8</span><span class="palette-chip" style="background:#5486fa" aria-hidden="true"></span><code>#5486fa</code></li>
+        <li title="9: Extra 3, #4b7272"><span class="palette-index">9</span><span class="palette-chip" style="background:#4b7272" aria-hidden="true"></span><code>#4b7272</code></li>
+        <li title="10: Extra 4, #cee0b0"><span class="palette-index">10</span><span class="palette-chip" style="background:#cee0b0" aria-hidden="true"></span><code>#cee0b0</code></li>
+        <li title="11: Extra 5, #e1a366"><span class="palette-index">11</span><span class="palette-chip" style="background:#e1a366" aria-hidden="true"></span><code>#e1a366</code></li>
       </ol>
     </div>
     </div>
   </section>
-  <section class="theme-reference-item" data-theme="aurora" aria-labelledby="preset-aurora">
+  <section class="theme-reference-item" data-theme="tol_muted" aria-labelledby="preset-tol_muted">
     <div class="theme-reference-info">
-      <h3 id="preset-aurora">Aurora</h3>
-      <p class="theme-reference-meta"><code>aurora</code> · Default: <strong>dark</strong></p>
-      <p>Emerald, mint, cyan, violet, and magenta light on midnight blue.</p>
+      <h3 id="preset-tol_muted">Muted</h3>
+      <p class="theme-reference-meta"><code>tol_muted</code></p>
+      <p>Paul Tol&#39;s Muted colors extended with charcoal, apricot, and soft blue.</p>
     </div>
     <div class="theme-reference-palettes">
     <div class="theme-reference-appearance" data-mode="light" style="background:#ffffff;color:#172033">
       <div class="palette-label"><strong>Light</strong><span>Background <code>#ffffff</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Aurora light palette">
-        <li title="0: CDS, #218b69"><span class="palette-index">0</span><span class="palette-chip" style="background:#218b69" aria-hidden="true"></span><code>#218b69</code></li>
-        <li title="1: tRNA, #753aaf"><span class="palette-index">1</span><span class="palette-chip" style="background:#753aaf" aria-hidden="true"></span><code>#753aaf</code></li>
-        <li title="2: rRNA, #6b8c0b"><span class="palette-index">2</span><span class="palette-chip" style="background:#6b8c0b" aria-hidden="true"></span><code>#6b8c0b</code></li>
-        <li title="3: GC content, #174f59"><span class="palette-index">3</span><span class="palette-chip" style="background:#174f59" aria-hidden="true"></span><code>#174f59</code></li>
-        <li title="4: GC skew+, #2857b9"><span class="palette-index">4</span><span class="palette-chip" style="background:#2857b9" aria-hidden="true"></span><code>#2857b9</code></li>
-        <li title="5: GC skew-, #bd3d92"><span class="palette-index">5</span><span class="palette-chip" style="background:#bd3d92" aria-hidden="true"></span><code>#bd3d92</code></li>
-        <li title="6: ORF, #008692"><span class="palette-index">6</span><span class="palette-chip" style="background:#008692" aria-hidden="true"></span><code>#008692</code></li>
-        <li title="7: Extra 1, #287f3d"><span class="palette-index">7</span><span class="palette-chip" style="background:#287f3d" aria-hidden="true"></span><code>#287f3d</code></li>
-        <li title="8: Extra 2, #8b699e"><span class="palette-index">8</span><span class="palette-chip" style="background:#8b699e" aria-hidden="true"></span><code>#8b699e</code></li>
-        <li title="9: Extra 3, #2c7063"><span class="palette-index">9</span><span class="palette-chip" style="background:#2c7063" aria-hidden="true"></span><code>#2c7063</code></li>
-        <li title="10: Extra 4, #9f048a"><span class="palette-index">10</span><span class="palette-chip" style="background:#9f048a" aria-hidden="true"></span><code>#9f048a</code></li>
-        <li title="11: Extra 5, #3e3a8d"><span class="palette-index">11</span><span class="palette-chip" style="background:#3e3a8d" aria-hidden="true"></span><code>#3e3a8d</code></li>
-      </ol>
-    </div>
-    <div class="theme-reference-appearance" data-mode="dark" style="background:#020810;color:#ffffff">
-      <div class="palette-label"><strong>Dark</strong><span>Background <code>#020810</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Aurora dark palette">
-        <li title="0: CDS, #3adca3"><span class="palette-index">0</span><span class="palette-chip" style="background:#3adca3" aria-hidden="true"></span><code>#3adca3</code></li>
-        <li title="1: tRNA, #b983e0"><span class="palette-index">1</span><span class="palette-chip" style="background:#b983e0" aria-hidden="true"></span><code>#b983e0</code></li>
-        <li title="2: rRNA, #b4e33c"><span class="palette-index">2</span><span class="palette-chip" style="background:#b4e33c" aria-hidden="true"></span><code>#b4e33c</code></li>
-        <li title="3: GC content, #648f9c"><span class="palette-index">3</span><span class="palette-chip" style="background:#648f9c" aria-hidden="true"></span><code>#648f9c</code></li>
-        <li title="4: GC skew+, #759bfa"><span class="palette-index">4</span><span class="palette-chip" style="background:#759bfa" aria-hidden="true"></span><code>#759bfa</code></li>
-        <li title="5: GC skew-, #f183c9"><span class="palette-index">5</span><span class="palette-chip" style="background:#f183c9" aria-hidden="true"></span><code>#f183c9</code></li>
-        <li title="6: ORF, #28cddd"><span class="palette-index">6</span><span class="palette-chip" style="background:#28cddd" aria-hidden="true"></span><code>#28cddd</code></li>
-        <li title="7: Extra 1, #5ada7b"><span class="palette-index">7</span><span class="palette-chip" style="background:#5ada7b" aria-hidden="true"></span><code>#5ada7b</code></li>
-        <li title="8: Extra 2, #d4b5e6"><span class="palette-index">8</span><span class="palette-chip" style="background:#d4b5e6" aria-hidden="true"></span><code>#d4b5e6</code></li>
-        <li title="9: Extra 3, #88d9bd"><span class="palette-index">9</span><span class="palette-chip" style="background:#88d9bd" aria-hidden="true"></span><code>#88d9bd</code></li>
-        <li title="10: Extra 4, #df58c6"><span class="palette-index">10</span><span class="palette-chip" style="background:#df58c6" aria-hidden="true"></span><code>#df58c6</code></li>
-        <li title="11: Extra 5, #7d7acc"><span class="palette-index">11</span><span class="palette-chip" style="background:#7d7acc" aria-hidden="true"></span><code>#7d7acc</code></li>
-      </ol>
-    </div>
-    </div>
-  </section>
-  <section class="theme-reference-item" data-theme="bioluminescence" aria-labelledby="preset-bioluminescence">
-    <div class="theme-reference-info">
-      <h3 id="preset-bioluminescence">Bioluminescence</h3>
-      <p class="theme-reference-meta"><code>bioluminescence</code> · Default: <strong>dark</strong></p>
-      <p>GFP-inspired green, electric cyan, bright blue, and violet highlights on deep navy.</p>
-    </div>
-    <div class="theme-reference-palettes">
-    <div class="theme-reference-appearance" data-mode="light" style="background:#ffffff;color:#172033">
-      <div class="palette-label"><strong>Light</strong><span>Background <code>#ffffff</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Bioluminescence light palette">
-        <li title="0: CDS, #239b0c"><span class="palette-index">0</span><span class="palette-chip" style="background:#239b0c" aria-hidden="true"></span><code>#239b0c</code></li>
-        <li title="1: tRNA, #6138ca"><span class="palette-index">1</span><span class="palette-chip" style="background:#6138ca" aria-hidden="true"></span><code>#6138ca</code></li>
-        <li title="2: rRNA, #548b9b"><span class="palette-index">2</span><span class="palette-chip" style="background:#548b9b" aria-hidden="true"></span><code>#548b9b</code></li>
-        <li title="3: GC content, #223c70"><span class="palette-index">3</span><span class="palette-chip" style="background:#223c70" aria-hidden="true"></span><code>#223c70</code></li>
-        <li title="4: GC skew+, #6b8c0b"><span class="palette-index">4</span><span class="palette-chip" style="background:#6b8c0b" aria-hidden="true"></span><code>#6b8c0b</code></li>
-        <li title="5: GC skew-, #2857b9"><span class="palette-index">5</span><span class="palette-chip" style="background:#2857b9" aria-hidden="true"></span><code>#2857b9</code></li>
-        <li title="6: ORF, #2e9ca2"><span class="palette-index">6</span><span class="palette-chip" style="background:#2e9ca2" aria-hidden="true"></span><code>#2e9ca2</code></li>
-        <li title="7: Extra 1, #8b699e"><span class="palette-index">7</span><span class="palette-chip" style="background:#8b699e" aria-hidden="true"></span><code>#8b699e</code></li>
-        <li title="8: Extra 2, #128045"><span class="palette-index">8</span><span class="palette-chip" style="background:#128045" aria-hidden="true"></span><code>#128045</code></li>
-        <li title="9: Extra 3, #106581"><span class="palette-index">9</span><span class="palette-chip" style="background:#106581" aria-hidden="true"></span><code>#106581</code></li>
-        <li title="10: Extra 4, #00623f"><span class="palette-index">10</span><span class="palette-chip" style="background:#00623f" aria-hidden="true"></span><code>#00623f</code></li>
-        <li title="11: Extra 5, #438b71"><span class="palette-index">11</span><span class="palette-chip" style="background:#438b71" aria-hidden="true"></span><code>#438b71</code></li>
-      </ol>
-    </div>
-    <div class="theme-reference-appearance" data-mode="dark" style="background:#020c14;color:#ffffff">
-      <div class="palette-label"><strong>Dark</strong><span>Background <code>#020c14</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Bioluminescence dark palette">
-        <li title="0: CDS, #39ff14"><span class="palette-index">0</span><span class="palette-chip" style="background:#39ff14" aria-hidden="true"></span><code>#39ff14</code></li>
-        <li title="1: tRNA, #b58cff"><span class="palette-index">1</span><span class="palette-chip" style="background:#b58cff" aria-hidden="true"></span><code>#b58cff</code></li>
-        <li title="2: rRNA, #c4faff"><span class="palette-index">2</span><span class="palette-chip" style="background:#c4faff" aria-hidden="true"></span><code>#c4faff</code></li>
-        <li title="3: GC content, #3da5ff"><span class="palette-index">3</span><span class="palette-chip" style="background:#3da5ff" aria-hidden="true"></span><code>#3da5ff</code></li>
-        <li title="4: GC skew+, #c4ff38"><span class="palette-index">4</span><span class="palette-chip" style="background:#c4ff38" aria-hidden="true"></span><code>#c4ff38</code></li>
-        <li title="5: GC skew-, #8c9fff"><span class="palette-index">5</span><span class="palette-chip" style="background:#8c9fff" aria-hidden="true"></span><code>#8c9fff</code></li>
-        <li title="6: ORF, #00edff"><span class="palette-index">6</span><span class="palette-chip" style="background:#00edff" aria-hidden="true"></span><code>#00edff</code></li>
-        <li title="7: Extra 1, #edb4ff"><span class="palette-index">7</span><span class="palette-chip" style="background:#edb4ff" aria-hidden="true"></span><code>#edb4ff</code></li>
-        <li title="8: Extra 2, #35ff91"><span class="palette-index">8</span><span class="palette-chip" style="background:#35ff91" aria-hidden="true"></span><code>#35ff91</code></li>
-        <li title="9: Extra 3, #4cceff"><span class="palette-index">9</span><span class="palette-chip" style="background:#4cceff" aria-hidden="true"></span><code>#4cceff</code></li>
-        <li title="10: Extra 4, #00d96f"><span class="palette-index">10</span><span class="palette-chip" style="background:#00d96f" aria-hidden="true"></span><code>#00d96f</code></li>
-        <li title="11: Extra 5, #9affdc"><span class="palette-index">11</span><span class="palette-chip" style="background:#9affdc" aria-hidden="true"></span><code>#9affdc</code></li>
-      </ol>
-    </div>
-    </div>
-  </section>
-  <section class="theme-reference-item" data-theme="blueprint" aria-labelledby="preset-blueprint">
-    <div class="theme-reference-info">
-      <h3 id="preset-blueprint">Blueprint</h3>
-      <p class="theme-reference-meta"><code>blueprint</code> · Default: <strong>dark</strong></p>
-      <p>Blue drawing inks, cyan, steel, and chalk with amber and green markup on navy.</p>
-    </div>
-    <div class="theme-reference-palettes">
-    <div class="theme-reference-appearance" data-mode="light" style="background:#ffffff;color:#172033">
-      <div class="palette-label"><strong>Light</strong><span>Background <code>#ffffff</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Blueprint light palette">
-        <li title="0: CDS, #1b77b7"><span class="palette-index">0</span><span class="palette-chip" style="background:#1b77b7" aria-hidden="true"></span><code>#1b77b7</code></li>
-        <li title="1: tRNA, #338548"><span class="palette-index">1</span><span class="palette-chip" style="background:#338548" aria-hidden="true"></span><code>#338548</code></li>
-        <li title="2: rRNA, #548b9b"><span class="palette-index">2</span><span class="palette-chip" style="background:#548b9b" aria-hidden="true"></span><code>#548b9b</code></li>
-        <li title="3: GC content, #546675"><span class="palette-index">3</span><span class="palette-chip" style="background:#546675" aria-hidden="true"></span><code>#546675</code></li>
-        <li title="4: GC skew+, #2857b9"><span class="palette-index">4</span><span class="palette-chip" style="background:#2857b9" aria-hidden="true"></span><code>#2857b9</code></li>
-        <li title="5: GC skew-, #bc7419"><span class="palette-index">5</span><span class="palette-chip" style="background:#bc7419" aria-hidden="true"></span><code>#bc7419</code></li>
-        <li title="6: ORF, #3e3a8d"><span class="palette-index">6</span><span class="palette-chip" style="background:#3e3a8d" aria-hidden="true"></span><code>#3e3a8d</code></li>
-        <li title="7: Extra 1, #2a4057"><span class="palette-index">7</span><span class="palette-chip" style="background:#2a4057" aria-hidden="true"></span><code>#2a4057</code></li>
-        <li title="8: Extra 2, #016b70"><span class="palette-index">8</span><span class="palette-chip" style="background:#016b70" aria-hidden="true"></span><code>#016b70</code></li>
-        <li title="9: Extra 3, #003338"><span class="palette-index">9</span><span class="palette-chip" style="background:#003338" aria-hidden="true"></span><code>#003338</code></li>
-        <li title="10: Extra 4, #878d9a"><span class="palette-index">10</span><span class="palette-chip" style="background:#878d9a" aria-hidden="true"></span><code>#878d9a</code></li>
-        <li title="11: Extra 5, #77717d"><span class="palette-index">11</span><span class="palette-chip" style="background:#77717d" aria-hidden="true"></span><code>#77717d</code></li>
-      </ol>
-    </div>
-    <div class="theme-reference-appearance" data-mode="dark" style="background:#071724;color:#ffffff">
-      <div class="palette-label"><strong>Dark</strong><span>Background <code>#071724</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Blueprint dark palette">
-        <li title="0: CDS, #5bb8ef"><span class="palette-index">0</span><span class="palette-chip" style="background:#5bb8ef" aria-hidden="true"></span><code>#5bb8ef</code></li>
-        <li title="1: tRNA, #73ca83"><span class="palette-index">1</span><span class="palette-chip" style="background:#73ca83" aria-hidden="true"></span><code>#73ca83</code></li>
-        <li title="2: rRNA, #b4e5ed"><span class="palette-index">2</span><span class="palette-chip" style="background:#b4e5ed" aria-hidden="true"></span><code>#b4e5ed</code></li>
-        <li title="3: GC content, #a4b9c6"><span class="palette-index">3</span><span class="palette-chip" style="background:#a4b9c6" aria-hidden="true"></span><code>#a4b9c6</code></li>
-        <li title="4: GC skew+, #759bfa"><span class="palette-index">4</span><span class="palette-chip" style="background:#759bfa" aria-hidden="true"></span><code>#759bfa</code></li>
-        <li title="5: GC skew-, #f6a62b"><span class="palette-index">5</span><span class="palette-chip" style="background:#f6a62b" aria-hidden="true"></span><code>#f6a62b</code></li>
-        <li title="6: ORF, #9381d4"><span class="palette-index">6</span><span class="palette-chip" style="background:#9381d4" aria-hidden="true"></span><code>#9381d4</code></li>
-        <li title="7: Extra 1, #7991ad"><span class="palette-index">7</span><span class="palette-chip" style="background:#7991ad" aria-hidden="true"></span><code>#7991ad</code></li>
-        <li title="8: Extra 2, #28cddd"><span class="palette-index">8</span><span class="palette-chip" style="background:#28cddd" aria-hidden="true"></span><code>#28cddd</code></li>
-        <li title="9: Extra 3, #477c87"><span class="palette-index">9</span><span class="palette-chip" style="background:#477c87" aria-hidden="true"></span><code>#477c87</code></li>
-        <li title="10: Extra 4, #e8ebf6"><span class="palette-index">10</span><span class="palette-chip" style="background:#e8ebf6" aria-hidden="true"></span><code>#e8ebf6</code></li>
-        <li title="11: Extra 5, #cac5cf"><span class="palette-index">11</span><span class="palette-chip" style="background:#cac5cf" aria-hidden="true"></span><code>#cac5cf</code></li>
-      </ol>
-    </div>
-    </div>
-  </section>
-  <section class="theme-reference-item" data-theme="botanical" aria-labelledby="preset-botanical">
-    <div class="theme-reference-info">
-      <h3 id="preset-botanical">Botanical</h3>
-      <p class="theme-reference-meta"><code>botanical</code> · Default: <strong>light</strong></p>
-      <p>Leaf, sage, and olive greens with floral plum, rose, coral, pollen gold, and bark.</p>
-    </div>
-    <div class="theme-reference-palettes">
-    <div class="theme-reference-appearance" data-mode="light" style="background:#f8faf5;color:#111111">
-      <div class="palette-label"><strong>Light</strong><span>Background <code>#f8faf5</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Botanical light palette">
-        <li title="0: CDS, #146c48"><span class="palette-index">0</span><span class="palette-chip" style="background:#146c48" aria-hidden="true"></span><code>#146c48</code></li>
-        <li title="1: tRNA, #70395e"><span class="palette-index">1</span><span class="palette-chip" style="background:#70395e" aria-hidden="true"></span><code>#70395e</code></li>
-        <li title="2: rRNA, #76742f"><span class="palette-index">2</span><span class="palette-chip" style="background:#76742f" aria-hidden="true"></span><code>#76742f</code></li>
-        <li title="3: GC content, #2a4f25"><span class="palette-index">3</span><span class="palette-chip" style="background:#2a4f25" aria-hidden="true"></span><code>#2a4f25</code></li>
-        <li title="4: GC skew+, #4b7f32"><span class="palette-index">4</span><span class="palette-chip" style="background:#4b7f32" aria-hidden="true"></span><code>#4b7f32</code></li>
-        <li title="5: GC skew-, #637e66"><span class="palette-index">5</span><span class="palette-chip" style="background:#637e66" aria-hidden="true"></span><code>#637e66</code></li>
-        <li title="6: ORF, #b64e7c"><span class="palette-index">6</span><span class="palette-chip" style="background:#b64e7c" aria-hidden="true"></span><code>#b64e7c</code></li>
-        <li title="7: Extra 1, #a17e13"><span class="palette-index">7</span><span class="palette-chip" style="background:#a17e13" aria-hidden="true"></span><code>#a17e13</code></li>
-        <li title="8: Extra 2, #388c7b"><span class="palette-index">8</span><span class="palette-chip" style="background:#388c7b" aria-hidden="true"></span><code>#388c7b</code></li>
-        <li title="9: Extra 3, #b95e55"><span class="palette-index">9</span><span class="palette-chip" style="background:#b95e55" aria-hidden="true"></span><code>#b95e55</code></li>
-        <li title="10: Extra 4, #4a4e17"><span class="palette-index">10</span><span class="palette-chip" style="background:#4a4e17" aria-hidden="true"></span><code>#4a4e17</code></li>
-        <li title="11: Extra 5, #5d4c3b"><span class="palette-index">11</span><span class="palette-chip" style="background:#5d4c3b" aria-hidden="true"></span><code>#5d4c3b</code></li>
+      <ol class="theme-reference-swatches" start="0" aria-label="Muted light palette">
+        <li title="0: CDS, #332288"><span class="palette-index">0</span><span class="palette-chip" style="background:#332288" aria-hidden="true"></span><code>#332288</code></li>
+        <li title="1: tRNA, #aa4499"><span class="palette-index">1</span><span class="palette-chip" style="background:#aa4499" aria-hidden="true"></span><code>#aa4499</code></li>
+        <li title="2: rRNA, #cc6677"><span class="palette-index">2</span><span class="palette-chip" style="background:#cc6677" aria-hidden="true"></span><code>#cc6677</code></li>
+        <li title="3: GC content, #292929"><span class="palette-index">3</span><span class="palette-chip" style="background:#292929" aria-hidden="true"></span><code>#292929</code></li>
+        <li title="4: GC skew+, #44aa99"><span class="palette-index">4</span><span class="palette-chip" style="background:#44aa99" aria-hidden="true"></span><code>#44aa99</code></li>
+        <li title="5: GC skew-, #882255"><span class="palette-index">5</span><span class="palette-chip" style="background:#882255" aria-hidden="true"></span><code>#882255</code></li>
+        <li title="6: ORF, #ddcc77"><span class="palette-index">6</span><span class="palette-chip" style="background:#ddcc77" aria-hidden="true"></span><code>#ddcc77</code></li>
+        <li title="7: Extra 1, #117733"><span class="palette-index">7</span><span class="palette-chip" style="background:#117733" aria-hidden="true"></span><code>#117733</code></li>
+        <li title="8: Extra 2, #88ccee"><span class="palette-index">8</span><span class="palette-chip" style="background:#88ccee" aria-hidden="true"></span><code>#88ccee</code></li>
+        <li title="9: Extra 3, #999933"><span class="palette-index">9</span><span class="palette-chip" style="background:#999933" aria-hidden="true"></span><code>#999933</code></li>
+        <li title="10: Extra 4, #d09970"><span class="palette-index">10</span><span class="palette-chip" style="background:#d09970" aria-hidden="true"></span><code>#d09970</code></li>
+        <li title="11: Extra 5, #7599e8"><span class="palette-index">11</span><span class="palette-chip" style="background:#7599e8" aria-hidden="true"></span><code>#7599e8</code></li>
       </ol>
     </div>
     <div class="theme-reference-appearance" data-mode="dark" style="background:#111827;color:#f3f4f6">
       <div class="palette-label"><strong>Dark</strong><span>Background <code>#111827</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Botanical dark palette">
-        <li title="0: CDS, #51b97e"><span class="palette-index">0</span><span class="palette-chip" style="background:#51b97e" aria-hidden="true"></span><code>#51b97e</code></li>
-        <li title="1: tRNA, #b57c9f"><span class="palette-index">1</span><span class="palette-chip" style="background:#b57c9f" aria-hidden="true"></span><code>#b57c9f</code></li>
-        <li title="2: rRNA, #b7b76a"><span class="palette-index">2</span><span class="palette-chip" style="background:#b7b76a" aria-hidden="true"></span><code>#b7b76a</code></li>
-        <li title="3: GC content, #6b9860"><span class="palette-index">3</span><span class="palette-chip" style="background:#6b9860" aria-hidden="true"></span><code>#6b9860</code></li>
-        <li title="4: GC skew+, #8cc65c"><span class="palette-index">4</span><span class="palette-chip" style="background:#8cc65c" aria-hidden="true"></span><code>#8cc65c</code></li>
-        <li title="5: GC skew-, #b6cfac"><span class="palette-index">5</span><span class="palette-chip" style="background:#b6cfac" aria-hidden="true"></span><code>#b6cfac</code></li>
-        <li title="6: ORF, #ed93b5"><span class="palette-index">6</span><span class="palette-chip" style="background:#ed93b5" aria-hidden="true"></span><code>#ed93b5</code></li>
-        <li title="7: Extra 1, #e0c74a"><span class="palette-index">7</span><span class="palette-chip" style="background:#e0c74a" aria-hidden="true"></span><code>#e0c74a</code></li>
-        <li title="8: Extra 2, #88d9bd"><span class="palette-index">8</span><span class="palette-chip" style="background:#88d9bd" aria-hidden="true"></span><code>#88d9bd</code></li>
-        <li title="9: Extra 3, #f3a28f"><span class="palette-index">9</span><span class="palette-chip" style="background:#f3a28f" aria-hidden="true"></span><code>#f3a28f</code></li>
-        <li title="10: Extra 4, #828d3f"><span class="palette-index">10</span><span class="palette-chip" style="background:#828d3f" aria-hidden="true"></span><code>#828d3f</code></li>
-        <li title="11: Extra 5, #a4957c"><span class="palette-index">11</span><span class="palette-chip" style="background:#a4957c" aria-hidden="true"></span><code>#a4957c</code></li>
+      <ol class="theme-reference-swatches" start="0" aria-label="Muted dark palette">
+        <li title="0: CDS, #7358c7"><span class="palette-index">0</span><span class="palette-chip" style="background:#7358c7" aria-hidden="true"></span><code>#7358c7</code></li>
+        <li title="1: tRNA, #aa4499"><span class="palette-index">1</span><span class="palette-chip" style="background:#aa4499" aria-hidden="true"></span><code>#aa4499</code></li>
+        <li title="2: rRNA, #cc6677"><span class="palette-index">2</span><span class="palette-chip" style="background:#cc6677" aria-hidden="true"></span><code>#cc6677</code></li>
+        <li title="3: GC content, #eeeeee"><span class="palette-index">3</span><span class="palette-chip" style="background:#eeeeee" aria-hidden="true"></span><code>#eeeeee</code></li>
+        <li title="4: GC skew+, #44aa99"><span class="palette-index">4</span><span class="palette-chip" style="background:#44aa99" aria-hidden="true"></span><code>#44aa99</code></li>
+        <li title="5: GC skew-, #ad4675"><span class="palette-index">5</span><span class="palette-chip" style="background:#ad4675" aria-hidden="true"></span><code>#ad4675</code></li>
+        <li title="6: ORF, #ddcc77"><span class="palette-index">6</span><span class="palette-chip" style="background:#ddcc77" aria-hidden="true"></span><code>#ddcc77</code></li>
+        <li title="7: Extra 1, #167a35"><span class="palette-index">7</span><span class="palette-chip" style="background:#167a35" aria-hidden="true"></span><code>#167a35</code></li>
+        <li title="8: Extra 2, #88ccee"><span class="palette-index">8</span><span class="palette-chip" style="background:#88ccee" aria-hidden="true"></span><code>#88ccee</code></li>
+        <li title="9: Extra 3, #999933"><span class="palette-index">9</span><span class="palette-chip" style="background:#999933" aria-hidden="true"></span><code>#999933</code></li>
+        <li title="10: Extra 4, #ca946b"><span class="palette-index">10</span><span class="palette-chip" style="background:#ca946b" aria-hidden="true"></span><code>#ca946b</code></li>
+        <li title="11: Extra 5, #7da1f1"><span class="palette-index">11</span><span class="palette-chip" style="background:#7da1f1" aria-hidden="true"></span><code>#7da1f1</code></li>
       </ol>
     </div>
     </div>
   </section>
-  <section class="theme-reference-item" data-theme="copper" aria-labelledby="preset-copper">
+  <section class="theme-reference-item" data-theme="tol_bright" aria-labelledby="preset-tol_bright">
     <div class="theme-reference-info">
-      <h3 id="preset-copper">Copper</h3>
-      <p class="theme-reference-meta"><code>copper</code> · Default: <strong>dark</strong></p>
-      <p>Copper, bronze, and rust with verdigris and seafoam patina on nearly black brown.</p>
+      <h3 id="preset-tol_bright">Bright</h3>
+      <p class="theme-reference-meta"><code>tol_bright</code></p>
+      <p>Paul Tol&#39;s Bright colors extended with charcoal, apricot orange, cornflower blue, forest/mint, and dusty burgundy.</p>
     </div>
     <div class="theme-reference-palettes">
     <div class="theme-reference-appearance" data-mode="light" style="background:#ffffff;color:#172033">
       <div class="palette-label"><strong>Light</strong><span>Background <code>#ffffff</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Copper light palette">
-        <li title="0: CDS, #ab612c"><span class="palette-index">0</span><span class="palette-chip" style="background:#ab612c" aria-hidden="true"></span><code>#ab612c</code></li>
-        <li title="1: tRNA, #0c716f"><span class="palette-index">1</span><span class="palette-chip" style="background:#0c716f" aria-hidden="true"></span><code>#0c716f</code></li>
-        <li title="2: rRNA, #80602e"><span class="palette-index">2</span><span class="palette-chip" style="background:#80602e" aria-hidden="true"></span><code>#80602e</code></li>
-        <li title="3: GC content, #c2791f"><span class="palette-index">3</span><span class="palette-chip" style="background:#c2791f" aria-hidden="true"></span><code>#c2791f</code></li>
-        <li title="4: GC skew+, #864326"><span class="palette-index">4</span><span class="palette-chip" style="background:#864326" aria-hidden="true"></span><code>#864326</code></li>
-        <li title="5: GC skew-, #674733"><span class="palette-index">5</span><span class="palette-chip" style="background:#674733" aria-hidden="true"></span><code>#674733</code></li>
-        <li title="6: ORF, #9a5d53"><span class="palette-index">6</span><span class="palette-chip" style="background:#9a5d53" aria-hidden="true"></span><code>#9a5d53</code></li>
-        <li title="7: Extra 1, #977927"><span class="palette-index">7</span><span class="palette-chip" style="background:#977927" aria-hidden="true"></span><code>#977927</code></li>
-        <li title="8: Extra 2, #438b71"><span class="palette-index">8</span><span class="palette-chip" style="background:#438b71" aria-hidden="true"></span><code>#438b71</code></li>
-        <li title="9: Extra 3, #b5815e"><span class="palette-index">9</span><span class="palette-chip" style="background:#b5815e" aria-hidden="true"></span><code>#b5815e</code></li>
-        <li title="10: Extra 4, #506e63"><span class="palette-index">10</span><span class="palette-chip" style="background:#506e63" aria-hidden="true"></span><code>#506e63</code></li>
-        <li title="11: Extra 5, #383335"><span class="palette-index">11</span><span class="palette-chip" style="background:#383335" aria-hidden="true"></span><code>#383335</code></li>
-      </ol>
-    </div>
-    <div class="theme-reference-appearance" data-mode="dark" style="background:#120a00;color:#ffffff">
-      <div class="palette-label"><strong>Dark</strong><span>Background <code>#120a00</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Copper dark palette">
-        <li title="0: CDS, #d89863"><span class="palette-index">0</span><span class="palette-chip" style="background:#d89863" aria-hidden="true"></span><code>#d89863</code></li>
-        <li title="1: tRNA, #3ab5ad"><span class="palette-index">1</span><span class="palette-chip" style="background:#3ab5ad" aria-hidden="true"></span><code>#3ab5ad</code></li>
-        <li title="2: rRNA, #b2a06b"><span class="palette-index">2</span><span class="palette-chip" style="background:#b2a06b" aria-hidden="true"></span><code>#b2a06b</code></li>
-        <li title="3: GC content, #f6a62b"><span class="palette-index">3</span><span class="palette-chip" style="background:#f6a62b" aria-hidden="true"></span><code>#f6a62b</code></li>
-        <li title="4: GC skew+, #c87337"><span class="palette-index">4</span><span class="palette-chip" style="background:#c87337" aria-hidden="true"></span><code>#c87337</code></li>
-        <li title="5: GC skew-, #9b7a5c"><span class="palette-index">5</span><span class="palette-chip" style="background:#9b7a5c" aria-hidden="true"></span><code>#9b7a5c</code></li>
-        <li title="6: ORF, #cc8a76"><span class="palette-index">6</span><span class="palette-chip" style="background:#cc8a76" aria-hidden="true"></span><code>#cc8a76</code></li>
-        <li title="7: Extra 1, #baa44a"><span class="palette-index">7</span><span class="palette-chip" style="background:#baa44a" aria-hidden="true"></span><code>#baa44a</code></li>
-        <li title="8: Extra 2, #88d9bd"><span class="palette-index">8</span><span class="palette-chip" style="background:#88d9bd" aria-hidden="true"></span><code>#88d9bd</code></li>
-        <li title="9: Extra 3, #eec292"><span class="palette-index">9</span><span class="palette-chip" style="background:#eec292" aria-hidden="true"></span><code>#eec292</code></li>
-        <li title="10: Extra 4, #89b29e"><span class="palette-index">10</span><span class="palette-chip" style="background:#89b29e" aria-hidden="true"></span><code>#89b29e</code></li>
-        <li title="11: Extra 5, #858083"><span class="palette-index">11</span><span class="palette-chip" style="background:#858083" aria-hidden="true"></span><code>#858083</code></li>
-      </ol>
-    </div>
-    </div>
-  </section>
-  <section class="theme-reference-item" data-theme="crystal" aria-labelledby="preset-crystal">
-    <div class="theme-reference-info">
-      <h3 id="preset-crystal">Crystal</h3>
-      <p class="theme-reference-meta"><code>crystal</code> · Default: <strong>dark</strong></p>
-      <p>Sapphire, amethyst, aquamarine, and pale quartz facets on nearly black navy.</p>
-    </div>
-    <div class="theme-reference-palettes">
-    <div class="theme-reference-appearance" data-mode="light" style="background:#ffffff;color:#172033">
-      <div class="palette-label"><strong>Light</strong><span>Background <code>#ffffff</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Crystal light palette">
-        <li title="0: CDS, #1b77b7"><span class="palette-index">0</span><span class="palette-chip" style="background:#1b77b7" aria-hidden="true"></span><code>#1b77b7</code></li>
-        <li title="1: tRNA, #6138ca"><span class="palette-index">1</span><span class="palette-chip" style="background:#6138ca" aria-hidden="true"></span><code>#6138ca</code></li>
-        <li title="2: rRNA, #008692"><span class="palette-index">2</span><span class="palette-chip" style="background:#008692" aria-hidden="true"></span><code>#008692</code></li>
-        <li title="3: GC content, #5f899a"><span class="palette-index">3</span><span class="palette-chip" style="background:#5f899a" aria-hidden="true"></span><code>#5f899a</code></li>
-        <li title="4: GC skew+, #2857b9"><span class="palette-index">4</span><span class="palette-chip" style="background:#2857b9" aria-hidden="true"></span><code>#2857b9</code></li>
-        <li title="5: GC skew-, #3e3a8d"><span class="palette-index">5</span><span class="palette-chip" style="background:#3e3a8d" aria-hidden="true"></span><code>#3e3a8d</code></li>
-        <li title="6: ORF, #8b699e"><span class="palette-index">6</span><span class="palette-chip" style="background:#8b699e" aria-hidden="true"></span><code>#8b699e</code></li>
-        <li title="7: Extra 1, #32816c"><span class="palette-index">7</span><span class="palette-chip" style="background:#32816c" aria-hidden="true"></span><code>#32816c</code></li>
-        <li title="8: Extra 2, #bd3d92"><span class="palette-index">8</span><span class="palette-chip" style="background:#bd3d92" aria-hidden="true"></span><code>#bd3d92</code></li>
-        <li title="9: Extra 3, #5d6ba7"><span class="palette-index">9</span><span class="palette-chip" style="background:#5d6ba7" aria-hidden="true"></span><code>#5d6ba7</code></li>
-        <li title="10: Extra 4, #14605f"><span class="palette-index">10</span><span class="palette-chip" style="background:#14605f" aria-hidden="true"></span><code>#14605f</code></li>
-        <li title="11: Extra 5, #85818c"><span class="palette-index">11</span><span class="palette-chip" style="background:#85818c" aria-hidden="true"></span><code>#85818c</code></li>
-      </ol>
-    </div>
-    <div class="theme-reference-appearance" data-mode="dark" style="background:#010510;color:#ffffff">
-      <div class="palette-label"><strong>Dark</strong><span>Background <code>#010510</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Crystal dark palette">
-        <li title="0: CDS, #5bb8ef"><span class="palette-index">0</span><span class="palette-chip" style="background:#5bb8ef" aria-hidden="true"></span><code>#5bb8ef</code></li>
-        <li title="1: tRNA, #a47bff"><span class="palette-index">1</span><span class="palette-chip" style="background:#a47bff" aria-hidden="true"></span><code>#a47bff</code></li>
-        <li title="2: rRNA, #28cddd"><span class="palette-index">2</span><span class="palette-chip" style="background:#28cddd" aria-hidden="true"></span><code>#28cddd</code></li>
-        <li title="3: GC content, #b4e5ed"><span class="palette-index">3</span><span class="palette-chip" style="background:#b4e5ed" aria-hidden="true"></span><code>#b4e5ed</code></li>
-        <li title="4: GC skew+, #759bfa"><span class="palette-index">4</span><span class="palette-chip" style="background:#759bfa" aria-hidden="true"></span><code>#759bfa</code></li>
-        <li title="5: GC skew-, #9381d4"><span class="palette-index">5</span><span class="palette-chip" style="background:#9381d4" aria-hidden="true"></span><code>#9381d4</code></li>
-        <li title="6: ORF, #d4b5e6"><span class="palette-index">6</span><span class="palette-chip" style="background:#d4b5e6" aria-hidden="true"></span><code>#d4b5e6</code></li>
-        <li title="7: Extra 1, #88d9bd"><span class="palette-index">7</span><span class="palette-chip" style="background:#88d9bd" aria-hidden="true"></span><code>#88d9bd</code></li>
-        <li title="8: Extra 2, #f183c9"><span class="palette-index">8</span><span class="palette-chip" style="background:#f183c9" aria-hidden="true"></span><code>#f183c9</code></li>
-        <li title="9: Extra 3, #a9bbf0"><span class="palette-index">9</span><span class="palette-chip" style="background:#a9bbf0" aria-hidden="true"></span><code>#a9bbf0</code></li>
-        <li title="10: Extra 4, #33b0a8"><span class="palette-index">10</span><span class="palette-chip" style="background:#33b0a8" aria-hidden="true"></span><code>#33b0a8</code></li>
-        <li title="11: Extra 5, #f0edf6"><span class="palette-index">11</span><span class="palette-chip" style="background:#f0edf6" aria-hidden="true"></span><code>#f0edf6</code></li>
-      </ol>
-    </div>
-    </div>
-  </section>
-  <section class="theme-reference-item" data-theme="daylight" aria-labelledby="preset-daylight">
-    <div class="theme-reference-info">
-      <h3 id="preset-daylight">Daylight</h3>
-      <p class="theme-reference-meta"><code>daylight</code> · Default: <strong>light</strong></p>
-      <p>Sky blue, sunlight gold, fresh foliage, and soft coral and floral accents on white.</p>
-    </div>
-    <div class="theme-reference-palettes">
-    <div class="theme-reference-appearance" data-mode="light" style="background:#ffffff;color:#111111">
-      <div class="palette-label"><strong>Light</strong><span>Background <code>#ffffff</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Daylight light palette">
-        <li title="0: CDS, #1b77b7"><span class="palette-index">0</span><span class="palette-chip" style="background:#1b77b7" aria-hidden="true"></span><code>#1b77b7</code></li>
-        <li title="1: tRNA, #b95e55"><span class="palette-index">1</span><span class="palette-chip" style="background:#b95e55" aria-hidden="true"></span><code>#b95e55</code></li>
-        <li title="2: rRNA, #008692"><span class="palette-index">2</span><span class="palette-chip" style="background:#008692" aria-hidden="true"></span><code>#008692</code></li>
-        <li title="3: GC content, #627b8b"><span class="palette-index">3</span><span class="palette-chip" style="background:#627b8b" aria-hidden="true"></span><code>#627b8b</code></li>
-        <li title="4: GC skew+, #4b7f32"><span class="palette-index">4</span><span class="palette-chip" style="background:#4b7f32" aria-hidden="true"></span><code>#4b7f32</code></li>
-        <li title="5: GC skew-, #a16d18"><span class="palette-index">5</span><span class="palette-chip" style="background:#a16d18" aria-hidden="true"></span><code>#a16d18</code></li>
-        <li title="6: ORF, #8c5a76"><span class="palette-index">6</span><span class="palette-chip" style="background:#8c5a76" aria-hidden="true"></span><code>#8c5a76</code></li>
-        <li title="7: Extra 1, #8b699e"><span class="palette-index">7</span><span class="palette-chip" style="background:#8b699e" aria-hidden="true"></span><code>#8b699e</code></li>
-        <li title="8: Extra 2, #b64e7c"><span class="palette-index">8</span><span class="palette-chip" style="background:#b64e7c" aria-hidden="true"></span><code>#b64e7c</code></li>
-        <li title="9: Extra 3, #5d6ba7"><span class="palette-index">9</span><span class="palette-chip" style="background:#5d6ba7" aria-hidden="true"></span><code>#5d6ba7</code></li>
-        <li title="10: Extra 4, #948059"><span class="palette-index">10</span><span class="palette-chip" style="background:#948059" aria-hidden="true"></span><code>#948059</code></li>
-        <li title="11: Extra 5, #637e66"><span class="palette-index">11</span><span class="palette-chip" style="background:#637e66" aria-hidden="true"></span><code>#637e66</code></li>
+      <ol class="theme-reference-swatches" start="0" aria-label="Bright light palette">
+        <li title="0: CDS, #4477aa"><span class="palette-index">0</span><span class="palette-chip" style="background:#4477aa" aria-hidden="true"></span><code>#4477aa</code></li>
+        <li title="1: tRNA, #aa3377"><span class="palette-index">1</span><span class="palette-chip" style="background:#aa3377" aria-hidden="true"></span><code>#aa3377</code></li>
+        <li title="2: rRNA, #228833"><span class="palette-index">2</span><span class="palette-chip" style="background:#228833" aria-hidden="true"></span><code>#228833</code></li>
+        <li title="3: GC content, #292929"><span class="palette-index">3</span><span class="palette-chip" style="background:#292929" aria-hidden="true"></span><code>#292929</code></li>
+        <li title="4: GC skew+, #66ccee"><span class="palette-index">4</span><span class="palette-chip" style="background:#66ccee" aria-hidden="true"></span><code>#66ccee</code></li>
+        <li title="5: GC skew-, #ee6677"><span class="palette-index">5</span><span class="palette-chip" style="background:#ee6677" aria-hidden="true"></span><code>#ee6677</code></li>
+        <li title="6: ORF, #ccbb44"><span class="palette-index">6</span><span class="palette-chip" style="background:#ccbb44" aria-hidden="true"></span><code>#ccbb44</code></li>
+        <li title="7: Extra 1, #bbbbbb"><span class="palette-index">7</span><span class="palette-chip" style="background:#bbbbbb" aria-hidden="true"></span><code>#bbbbbb</code></li>
+        <li title="8: Extra 2, #e39d67"><span class="palette-index">8</span><span class="palette-chip" style="background:#e39d67" aria-hidden="true"></span><code>#e39d67</code></li>
+        <li title="9: Extra 3, #658efa"><span class="palette-index">9</span><span class="palette-chip" style="background:#658efa" aria-hidden="true"></span><code>#658efa</code></li>
+        <li title="10: Extra 4, #0a542c"><span class="palette-index">10</span><span class="palette-chip" style="background:#0a542c" aria-hidden="true"></span><code>#0a542c</code></li>
+        <li title="11: Extra 5, #9a4d58"><span class="palette-index">11</span><span class="palette-chip" style="background:#9a4d58" aria-hidden="true"></span><code>#9a4d58</code></li>
       </ol>
     </div>
     <div class="theme-reference-appearance" data-mode="dark" style="background:#111827;color:#f3f4f6">
       <div class="palette-label"><strong>Dark</strong><span>Background <code>#111827</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Daylight dark palette">
-        <li title="0: CDS, #5bb8ef"><span class="palette-index">0</span><span class="palette-chip" style="background:#5bb8ef" aria-hidden="true"></span><code>#5bb8ef</code></li>
-        <li title="1: tRNA, #f3a28f"><span class="palette-index">1</span><span class="palette-chip" style="background:#f3a28f" aria-hidden="true"></span><code>#f3a28f</code></li>
-        <li title="2: rRNA, #28cddd"><span class="palette-index">2</span><span class="palette-chip" style="background:#28cddd" aria-hidden="true"></span><code>#28cddd</code></li>
-        <li title="3: GC content, #aac5d3"><span class="palette-index">3</span><span class="palette-chip" style="background:#aac5d3" aria-hidden="true"></span><code>#aac5d3</code></li>
-        <li title="4: GC skew+, #8cc65c"><span class="palette-index">4</span><span class="palette-chip" style="background:#8cc65c" aria-hidden="true"></span><code>#8cc65c</code></li>
-        <li title="5: GC skew-, #e7b648"><span class="palette-index">5</span><span class="palette-chip" style="background:#e7b648" aria-hidden="true"></span><code>#e7b648</code></li>
-        <li title="6: ORF, #d0a1ba"><span class="palette-index">6</span><span class="palette-chip" style="background:#d0a1ba" aria-hidden="true"></span><code>#d0a1ba</code></li>
-        <li title="7: Extra 1, #dabaec"><span class="palette-index">7</span><span class="palette-chip" style="background:#dabaec" aria-hidden="true"></span><code>#dabaec</code></li>
-        <li title="8: Extra 2, #ed93b5"><span class="palette-index">8</span><span class="palette-chip" style="background:#ed93b5" aria-hidden="true"></span><code>#ed93b5</code></li>
-        <li title="9: Extra 3, #a9bbf0"><span class="palette-index">9</span><span class="palette-chip" style="background:#a9bbf0" aria-hidden="true"></span><code>#a9bbf0</code></li>
-        <li title="10: Extra 4, #d6c69e"><span class="palette-index">10</span><span class="palette-chip" style="background:#d6c69e" aria-hidden="true"></span><code>#d6c69e</code></li>
-        <li title="11: Extra 5, #bbd5b1"><span class="palette-index">11</span><span class="palette-chip" style="background:#bbd5b1" aria-hidden="true"></span><code>#bbd5b1</code></li>
+      <ol class="theme-reference-swatches" start="0" aria-label="Bright dark palette">
+        <li title="0: CDS, #4477aa"><span class="palette-index">0</span><span class="palette-chip" style="background:#4477aa" aria-hidden="true"></span><code>#4477aa</code></li>
+        <li title="1: tRNA, #b33c7f"><span class="palette-index">1</span><span class="palette-chip" style="background:#b33c7f" aria-hidden="true"></span><code>#b33c7f</code></li>
+        <li title="2: rRNA, #228833"><span class="palette-index">2</span><span class="palette-chip" style="background:#228833" aria-hidden="true"></span><code>#228833</code></li>
+        <li title="3: GC content, #eeeeee"><span class="palette-index">3</span><span class="palette-chip" style="background:#eeeeee" aria-hidden="true"></span><code>#eeeeee</code></li>
+        <li title="4: GC skew+, #66ccee"><span class="palette-index">4</span><span class="palette-chip" style="background:#66ccee" aria-hidden="true"></span><code>#66ccee</code></li>
+        <li title="5: GC skew-, #ee6677"><span class="palette-index">5</span><span class="palette-chip" style="background:#ee6677" aria-hidden="true"></span><code>#ee6677</code></li>
+        <li title="6: ORF, #ccbb44"><span class="palette-index">6</span><span class="palette-chip" style="background:#ccbb44" aria-hidden="true"></span><code>#ccbb44</code></li>
+        <li title="7: Extra 1, #bbbbbb"><span class="palette-index">7</span><span class="palette-chip" style="background:#bbbbbb" aria-hidden="true"></span><code>#bbbbbb</code></li>
+        <li title="8: Extra 2, #e6a06a"><span class="palette-index">8</span><span class="palette-chip" style="background:#e6a06a" aria-hidden="true"></span><code>#e6a06a</code></li>
+        <li title="9: Extra 3, #658efa"><span class="palette-index">9</span><span class="palette-chip" style="background:#658efa" aria-hidden="true"></span><code>#658efa</code></li>
+        <li title="10: Extra 4, #a4eab7"><span class="palette-index">10</span><span class="palette-chip" style="background:#a4eab7" aria-hidden="true"></span><code>#a4eab7</code></li>
+        <li title="11: Extra 5, #a0525d"><span class="palette-index">11</span><span class="palette-chip" style="background:#a0525d" aria-hidden="true"></span><code>#a0525d</code></li>
       </ol>
     </div>
     </div>
   </section>
-  <section class="theme-reference-item" data-theme="deep_crimson" aria-labelledby="preset-deep_crimson">
+  <section class="theme-reference-item" data-theme="paired" aria-labelledby="preset-paired">
     <div class="theme-reference-info">
-      <h3 id="preset-deep_crimson">Deep Crimson</h3>
-      <p class="theme-reference-meta"><code>deep_crimson</code> · Default: <strong>dark</strong></p>
-      <p>Crimson, burgundy, wine, rose, and plum on nearly black burgundy.</p>
+      <h3 id="preset-paired">Paired</h3>
+      <p class="theme-reference-meta"><code>paired</code></p>
+      <p>Lighter and stronger shades of related colors within each palette, adapted from ColorBrewer Paired.</p>
     </div>
     <div class="theme-reference-palettes">
     <div class="theme-reference-appearance" data-mode="light" style="background:#ffffff;color:#172033">
       <div class="palette-label"><strong>Light</strong><span>Background <code>#ffffff</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Deep Crimson light palette">
-        <li title="0: CDS, #a21f42"><span class="palette-index">0</span><span class="palette-chip" style="background:#a21f42" aria-hidden="true"></span><code>#a21f42</code></li>
-        <li title="1: tRNA, #752039"><span class="palette-index">1</span><span class="palette-chip" style="background:#752039" aria-hidden="true"></span><code>#752039</code></li>
-        <li title="2: rRNA, #b64e7c"><span class="palette-index">2</span><span class="palette-chip" style="background:#b64e7c" aria-hidden="true"></span><code>#b64e7c</code></li>
-        <li title="3: GC content, #8f3e35"><span class="palette-index">3</span><span class="palette-chip" style="background:#8f3e35" aria-hidden="true"></span><code>#8f3e35</code></li>
-        <li title="4: GC skew+, #6e3c3a"><span class="palette-index">4</span><span class="palette-chip" style="background:#6e3c3a" aria-hidden="true"></span><code>#6e3c3a</code></li>
-        <li title="5: GC skew-, #8c5a76"><span class="palette-index">5</span><span class="palette-chip" style="background:#8c5a76" aria-hidden="true"></span><code>#8c5a76</code></li>
-        <li title="6: ORF, #4e2a54"><span class="palette-index">6</span><span class="palette-chip" style="background:#4e2a54" aria-hidden="true"></span><code>#4e2a54</code></li>
-        <li title="7: Extra 1, #ab1260"><span class="palette-index">7</span><span class="palette-chip" style="background:#ab1260" aria-hidden="true"></span><code>#ab1260</code></li>
-        <li title="8: Extra 2, #c42b3c"><span class="palette-index">8</span><span class="palette-chip" style="background:#c42b3c" aria-hidden="true"></span><code>#c42b3c</code></li>
-        <li title="9: Extra 3, #732f57"><span class="palette-index">9</span><span class="palette-chip" style="background:#732f57" aria-hidden="true"></span><code>#732f57</code></li>
-        <li title="10: Extra 4, #a66a62"><span class="palette-index">10</span><span class="palette-chip" style="background:#a66a62" aria-hidden="true"></span><code>#a66a62</code></li>
-        <li title="11: Extra 5, #a8838b"><span class="palette-index">11</span><span class="palette-chip" style="background:#a8838b" aria-hidden="true"></span><code>#a8838b</code></li>
-      </ol>
-    </div>
-    <div class="theme-reference-appearance" data-mode="dark" style="background:#050002;color:#ffffff">
-      <div class="palette-label"><strong>Dark</strong><span>Background <code>#050002</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Deep Crimson dark palette">
-        <li title="0: CDS, #dc4765"><span class="palette-index">0</span><span class="palette-chip" style="background:#dc4765" aria-hidden="true"></span><code>#dc4765</code></li>
-        <li title="1: tRNA, #b85068"><span class="palette-index">1</span><span class="palette-chip" style="background:#b85068" aria-hidden="true"></span><code>#b85068</code></li>
-        <li title="2: rRNA, #ed93b5"><span class="palette-index">2</span><span class="palette-chip" style="background:#ed93b5" aria-hidden="true"></span><code>#ed93b5</code></li>
-        <li title="3: GC content, #be6b5c"><span class="palette-index">3</span><span class="palette-chip" style="background:#be6b5c" aria-hidden="true"></span><code>#be6b5c</code></li>
-        <li title="4: GC skew+, #a76e70"><span class="palette-index">4</span><span class="palette-chip" style="background:#a76e70" aria-hidden="true"></span><code>#a76e70</code></li>
-        <li title="5: GC skew-, #d0a1ba"><span class="palette-index">5</span><span class="palette-chip" style="background:#d0a1ba" aria-hidden="true"></span><code>#d0a1ba</code></li>
-        <li title="6: ORF, #956da4"><span class="palette-index">6</span><span class="palette-chip" style="background:#956da4" aria-hidden="true"></span><code>#956da4</code></li>
-        <li title="7: Extra 1, #df6496"><span class="palette-index">7</span><span class="palette-chip" style="background:#df6496" aria-hidden="true"></span><code>#df6496</code></li>
-        <li title="8: Extra 2, #f6325a"><span class="palette-index">8</span><span class="palette-chip" style="background:#f6325a" aria-hidden="true"></span><code>#f6325a</code></li>
-        <li title="9: Extra 3, #b26e91"><span class="palette-index">9</span><span class="palette-chip" style="background:#b26e91" aria-hidden="true"></span><code>#b26e91</code></li>
-        <li title="10: Extra 4, #d6a49b"><span class="palette-index">10</span><span class="palette-chip" style="background:#d6a49b" aria-hidden="true"></span><code>#d6a49b</code></li>
-        <li title="11: Extra 5, #eccad1"><span class="palette-index">11</span><span class="palette-chip" style="background:#eccad1" aria-hidden="true"></span><code>#eccad1</code></li>
-      </ol>
-    </div>
-    </div>
-  </section>
-  <section class="theme-reference-item" data-theme="deep_ocean" aria-labelledby="preset-deep_ocean">
-    <div class="theme-reference-info">
-      <h3 id="preset-deep_ocean">Deep Ocean</h3>
-      <p class="theme-reference-meta"><code>deep_ocean</code> · Default: <strong>dark</strong></p>
-      <p>Deep blue, petrol, teal, and seafoam with a subdued coral accent on deep navy.</p>
-    </div>
-    <div class="theme-reference-palettes">
-    <div class="theme-reference-appearance" data-mode="light" style="background:#ffffff;color:#172033">
-      <div class="palette-label"><strong>Light</strong><span>Background <code>#ffffff</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Deep Ocean light palette">
-        <li title="0: CDS, #0c716f"><span class="palette-index">0</span><span class="palette-chip" style="background:#0c716f" aria-hidden="true"></span><code>#0c716f</code></li>
-        <li title="1: tRNA, #b95e55"><span class="palette-index">1</span><span class="palette-chip" style="background:#b95e55" aria-hidden="true"></span><code>#b95e55</code></li>
-        <li title="2: rRNA, #2857b9"><span class="palette-index">2</span><span class="palette-chip" style="background:#2857b9" aria-hidden="true"></span><code>#2857b9</code></li>
-        <li title="3: GC content, #548b9b"><span class="palette-index">3</span><span class="palette-chip" style="background:#548b9b" aria-hidden="true"></span><code>#548b9b</code></li>
-        <li title="4: GC skew+, #2e9ca2"><span class="palette-index">4</span><span class="palette-chip" style="background:#2e9ca2" aria-hidden="true"></span><code>#2e9ca2</code></li>
-        <li title="5: GC skew-, #254e64"><span class="palette-index">5</span><span class="palette-chip" style="background:#254e64" aria-hidden="true"></span><code>#254e64</code></li>
-        <li title="6: ORF, #3e3a8d"><span class="palette-index">6</span><span class="palette-chip" style="background:#3e3a8d" aria-hidden="true"></span><code>#3e3a8d</code></li>
-        <li title="7: Extra 1, #596b7a"><span class="palette-index">7</span><span class="palette-chip" style="background:#596b7a" aria-hidden="true"></span><code>#596b7a</code></li>
-        <li title="8: Extra 2, #223c70"><span class="palette-index">8</span><span class="palette-chip" style="background:#223c70" aria-hidden="true"></span><code>#223c70</code></li>
-        <li title="9: Extra 3, #146c48"><span class="palette-index">9</span><span class="palette-chip" style="background:#146c48" aria-hidden="true"></span><code>#146c48</code></li>
-        <li title="10: Extra 4, #8192aa"><span class="palette-index">10</span><span class="palette-chip" style="background:#8192aa" aria-hidden="true"></span><code>#8192aa</code></li>
-        <li title="11: Extra 5, #538f78"><span class="palette-index">11</span><span class="palette-chip" style="background:#538f78" aria-hidden="true"></span><code>#538f78</code></li>
-      </ol>
-    </div>
-    <div class="theme-reference-appearance" data-mode="dark" style="background:#020c14;color:#ffffff">
-      <div class="palette-label"><strong>Dark</strong><span>Background <code>#020c14</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Deep Ocean dark palette">
-        <li title="0: CDS, #3ab5ad"><span class="palette-index">0</span><span class="palette-chip" style="background:#3ab5ad" aria-hidden="true"></span><code>#3ab5ad</code></li>
-        <li title="1: tRNA, #f3a28f"><span class="palette-index">1</span><span class="palette-chip" style="background:#f3a28f" aria-hidden="true"></span><code>#f3a28f</code></li>
-        <li title="2: rRNA, #759bfa"><span class="palette-index">2</span><span class="palette-chip" style="background:#759bfa" aria-hidden="true"></span><code>#759bfa</code></li>
-        <li title="3: GC content, #b4e5ed"><span class="palette-index">3</span><span class="palette-chip" style="background:#b4e5ed" aria-hidden="true"></span><code>#b4e5ed</code></li>
-        <li title="4: GC skew+, #33d3e3"><span class="palette-index">4</span><span class="palette-chip" style="background:#33d3e3" aria-hidden="true"></span><code>#33d3e3</code></li>
-        <li title="5: GC skew-, #5d9db2"><span class="palette-index">5</span><span class="palette-chip" style="background:#5d9db2" aria-hidden="true"></span><code>#5d9db2</code></li>
-        <li title="6: ORF, #9381d4"><span class="palette-index">6</span><span class="palette-chip" style="background:#9381d4" aria-hidden="true"></span><code>#9381d4</code></li>
-        <li title="7: Extra 1, #a4b9c6"><span class="palette-index">7</span><span class="palette-chip" style="background:#a4b9c6" aria-hidden="true"></span><code>#a4b9c6</code></li>
-        <li title="8: Extra 2, #5e86c4"><span class="palette-index">8</span><span class="palette-chip" style="background:#5e86c4" aria-hidden="true"></span><code>#5e86c4</code></li>
-        <li title="9: Extra 3, #51b97e"><span class="palette-index">9</span><span class="palette-chip" style="background:#51b97e" aria-hidden="true"></span><code>#51b97e</code></li>
-        <li title="10: Extra 4, #78859b"><span class="palette-index">10</span><span class="palette-chip" style="background:#78859b" aria-hidden="true"></span><code>#78859b</code></li>
-        <li title="11: Extra 5, #88d9bd"><span class="palette-index">11</span><span class="palette-chip" style="background:#88d9bd" aria-hidden="true"></span><code>#88d9bd</code></li>
-      </ol>
-    </div>
-    </div>
-  </section>
-  <section class="theme-reference-item" data-theme="forest" aria-labelledby="preset-forest">
-    <div class="theme-reference-info">
-      <h3 id="preset-forest">Forest</h3>
-      <p class="theme-reference-meta"><code>forest</code> · Default: <strong>dark</strong></p>
-      <p>Pine, fern, moss, bark, and lichen with a muted berry accent on nearly black green.</p>
-    </div>
-    <div class="theme-reference-palettes">
-    <div class="theme-reference-appearance" data-mode="light" style="background:#ffffff;color:#172033">
-      <div class="palette-label"><strong>Light</strong><span>Background <code>#ffffff</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Forest light palette">
-        <li title="0: CDS, #146c48"><span class="palette-index">0</span><span class="palette-chip" style="background:#146c48" aria-hidden="true"></span><code>#146c48</code></li>
-        <li title="1: tRNA, #70395e"><span class="palette-index">1</span><span class="palette-chip" style="background:#70395e" aria-hidden="true"></span><code>#70395e</code></li>
-        <li title="2: rRNA, #58632b"><span class="palette-index">2</span><span class="palette-chip" style="background:#58632b" aria-hidden="true"></span><code>#58632b</code></li>
-        <li title="3: GC content, #238b4f"><span class="palette-index">3</span><span class="palette-chip" style="background:#238b4f" aria-hidden="true"></span><code>#238b4f</code></li>
-        <li title="4: GC skew+, #4b7f32"><span class="palette-index">4</span><span class="palette-chip" style="background:#4b7f32" aria-hidden="true"></span><code>#4b7f32</code></li>
-        <li title="5: GC skew-, #2a4f25"><span class="palette-index">5</span><span class="palette-chip" style="background:#2a4f25" aria-hidden="true"></span><code>#2a4f25</code></li>
-        <li title="6: ORF, #506e63"><span class="palette-index">6</span><span class="palette-chip" style="background:#506e63" aria-hidden="true"></span><code>#506e63</code></li>
-        <li title="7: Extra 1, #824b3c"><span class="palette-index">7</span><span class="palette-chip" style="background:#824b3c" aria-hidden="true"></span><code>#824b3c</code></li>
-        <li title="8: Extra 2, #877c38"><span class="palette-index">8</span><span class="palette-chip" style="background:#877c38" aria-hidden="true"></span><code>#877c38</code></li>
-        <li title="9: Extra 3, #749477"><span class="palette-index">9</span><span class="palette-chip" style="background:#749477" aria-hidden="true"></span><code>#749477</code></li>
-        <li title="10: Extra 4, #58402d"><span class="palette-index">10</span><span class="palette-chip" style="background:#58402d" aria-hidden="true"></span><code>#58402d</code></li>
-        <li title="11: Extra 5, #388c7b"><span class="palette-index">11</span><span class="palette-chip" style="background:#388c7b" aria-hidden="true"></span><code>#388c7b</code></li>
-      </ol>
-    </div>
-    <div class="theme-reference-appearance" data-mode="dark" style="background:#040a04;color:#ffffff">
-      <div class="palette-label"><strong>Dark</strong><span>Background <code>#040a04</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Forest dark palette">
-        <li title="0: CDS, #51b97e"><span class="palette-index">0</span><span class="palette-chip" style="background:#51b97e" aria-hidden="true"></span><code>#51b97e</code></li>
-        <li title="1: tRNA, #b57c9f"><span class="palette-index">1</span><span class="palette-chip" style="background:#b57c9f" aria-hidden="true"></span><code>#b57c9f</code></li>
-        <li title="2: rRNA, #929d4e"><span class="palette-index">2</span><span class="palette-chip" style="background:#929d4e" aria-hidden="true"></span><code>#929d4e</code></li>
-        <li title="3: GC content, #43db86"><span class="palette-index">3</span><span class="palette-chip" style="background:#43db86" aria-hidden="true"></span><code>#43db86</code></li>
-        <li title="4: GC skew+, #8cc65c"><span class="palette-index">4</span><span class="palette-chip" style="background:#8cc65c" aria-hidden="true"></span><code>#8cc65c</code></li>
-        <li title="5: GC skew-, #6b9860"><span class="palette-index">5</span><span class="palette-chip" style="background:#6b9860" aria-hidden="true"></span><code>#6b9860</code></li>
-        <li title="6: ORF, #8eb7a3"><span class="palette-index">6</span><span class="palette-chip" style="background:#8eb7a3" aria-hidden="true"></span><code>#8eb7a3</code></li>
-        <li title="7: Extra 1, #be8972"><span class="palette-index">7</span><span class="palette-chip" style="background:#be8972" aria-hidden="true"></span><code>#be8972</code></li>
-        <li title="8: Extra 2, #cac073"><span class="palette-index">8</span><span class="palette-chip" style="background:#cac073" aria-hidden="true"></span><code>#cac073</code></li>
-        <li title="9: Extra 3, #c5d9b4"><span class="palette-index">9</span><span class="palette-chip" style="background:#c5d9b4" aria-hidden="true"></span><code>#c5d9b4</code></li>
-        <li title="10: Extra 4, #8a7256"><span class="palette-index">10</span><span class="palette-chip" style="background:#8a7256" aria-hidden="true"></span><code>#8a7256</code></li>
-        <li title="11: Extra 5, #8edfc2"><span class="palette-index">11</span><span class="palette-chip" style="background:#8edfc2" aria-hidden="true"></span><code>#8edfc2</code></li>
-      </ol>
-    </div>
-    </div>
-  </section>
-  <section class="theme-reference-item" data-theme="glacier" aria-labelledby="preset-glacier">
-    <div class="theme-reference-info">
-      <h3 id="preset-glacier">Glacier</h3>
-      <p class="theme-reference-meta"><code>glacier</code> · Default: <strong>light</strong></p>
-      <p>Muted ice blue, blue gray, teal crevasses, and slate on pale blue gray.</p>
-    </div>
-    <div class="theme-reference-palettes">
-    <div class="theme-reference-appearance" data-mode="light" style="background:#edf3f6;color:#111111">
-      <div class="palette-label"><strong>Light</strong><span>Background <code>#edf3f6</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Glacier light palette">
-        <li title="0: CDS, #254e64"><span class="palette-index">0</span><span class="palette-chip" style="background:#254e64" aria-hidden="true"></span><code>#254e64</code></li>
-        <li title="1: tRNA, #627b8b"><span class="palette-index">1</span><span class="palette-chip" style="background:#627b8b" aria-hidden="true"></span><code>#627b8b</code></li>
-        <li title="2: rRNA, #494398"><span class="palette-index">2</span><span class="palette-chip" style="background:#494398" aria-hidden="true"></span><code>#494398</code></li>
-        <li title="3: GC content, #003338"><span class="palette-index">3</span><span class="palette-chip" style="background:#003338" aria-hidden="true"></span><code>#003338</code></li>
-        <li title="4: GC skew+, #296d7c"><span class="palette-index">4</span><span class="palette-chip" style="background:#296d7c" aria-hidden="true"></span><code>#296d7c</code></li>
-        <li title="5: GC skew-, #4d8ba2"><span class="palette-index">5</span><span class="palette-chip" style="background:#4d8ba2" aria-hidden="true"></span><code>#4d8ba2</code></li>
-        <li title="6: ORF, #716592"><span class="palette-index">6</span><span class="palette-chip" style="background:#716592" aria-hidden="true"></span><code>#716592</code></li>
-        <li title="7: Extra 1, #506e63"><span class="palette-index">7</span><span class="palette-chip" style="background:#506e63" aria-hidden="true"></span><code>#506e63</code></li>
-        <li title="8: Extra 2, #4d6683"><span class="palette-index">8</span><span class="palette-chip" style="background:#4d6683" aria-hidden="true"></span><code>#4d6683</code></li>
-        <li title="9: Extra 3, #128c92"><span class="palette-index">9</span><span class="palette-chip" style="background:#128c92" aria-hidden="true"></span><code>#128c92</code></li>
-        <li title="10: Extra 4, #4e515b"><span class="palette-index">10</span><span class="palette-chip" style="background:#4e515b" aria-hidden="true"></span><code>#4e515b</code></li>
-        <li title="11: Extra 5, #2d2f48"><span class="palette-index">11</span><span class="palette-chip" style="background:#2d2f48" aria-hidden="true"></span><code>#2d2f48</code></li>
+      <ol class="theme-reference-swatches" start="0" aria-label="Paired light palette">
+        <li title="0: CDS, #1f78b4"><span class="palette-index">0</span><span class="palette-chip" style="background:#1f78b4" aria-hidden="true"></span><code>#1f78b4</code></li>
+        <li title="1: tRNA, #6a3d9a"><span class="palette-index">1</span><span class="palette-chip" style="background:#6a3d9a" aria-hidden="true"></span><code>#6a3d9a</code></li>
+        <li title="2: rRNA, #33a02c"><span class="palette-index">2</span><span class="palette-chip" style="background:#33a02c" aria-hidden="true"></span><code>#33a02c</code></li>
+        <li title="3: GC content, #b15928"><span class="palette-index">3</span><span class="palette-chip" style="background:#b15928" aria-hidden="true"></span><code>#b15928</code></li>
+        <li title="4: GC skew+, #a6cee3"><span class="palette-index">4</span><span class="palette-chip" style="background:#a6cee3" aria-hidden="true"></span><code>#a6cee3</code></li>
+        <li title="5: GC skew-, #ff7f00"><span class="palette-index">5</span><span class="palette-chip" style="background:#ff7f00" aria-hidden="true"></span><code>#ff7f00</code></li>
+        <li title="6: ORF, #b2df8a"><span class="palette-index">6</span><span class="palette-chip" style="background:#b2df8a" aria-hidden="true"></span><code>#b2df8a</code></li>
+        <li title="7: Extra 1, #fb9a99"><span class="palette-index">7</span><span class="palette-chip" style="background:#fb9a99" aria-hidden="true"></span><code>#fb9a99</code></li>
+        <li title="8: Extra 2, #e31a1c"><span class="palette-index">8</span><span class="palette-chip" style="background:#e31a1c" aria-hidden="true"></span><code>#e31a1c</code></li>
+        <li title="9: Extra 3, #fdbf6f"><span class="palette-index">9</span><span class="palette-chip" style="background:#fdbf6f" aria-hidden="true"></span><code>#fdbf6f</code></li>
+        <li title="10: Extra 4, #cab2d6"><span class="palette-index">10</span><span class="palette-chip" style="background:#cab2d6" aria-hidden="true"></span><code>#cab2d6</code></li>
+        <li title="11: Extra 5, #ffff99"><span class="palette-index">11</span><span class="palette-chip" style="background:#ffff99" aria-hidden="true"></span><code>#ffff99</code></li>
       </ol>
     </div>
     <div class="theme-reference-appearance" data-mode="dark" style="background:#111827;color:#f3f4f6">
       <div class="palette-label"><strong>Dark</strong><span>Background <code>#111827</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Glacier dark palette">
-        <li title="0: CDS, #5d9db2"><span class="palette-index">0</span><span class="palette-chip" style="background:#5d9db2" aria-hidden="true"></span><code>#5d9db2</code></li>
-        <li title="1: tRNA, #aac5d3"><span class="palette-index">1</span><span class="palette-chip" style="background:#aac5d3" aria-hidden="true"></span><code>#aac5d3</code></li>
-        <li title="2: rRNA, #8884d7"><span class="palette-index">2</span><span class="palette-chip" style="background:#8884d7" aria-hidden="true"></span><code>#8884d7</code></li>
-        <li title="3: GC content, #557a82"><span class="palette-index">3</span><span class="palette-chip" style="background:#557a82" aria-hidden="true"></span><code>#557a82</code></li>
-        <li title="4: GC skew+, #a3e1ee"><span class="palette-index">4</span><span class="palette-chip" style="background:#a3e1ee" aria-hidden="true"></span><code>#a3e1ee</code></li>
-        <li title="5: GC skew-, #d0fbff"><span class="palette-index">5</span><span class="palette-chip" style="background:#d0fbff" aria-hidden="true"></span><code>#d0fbff</code></li>
-        <li title="6: ORF, #bbb0df"><span class="palette-index">6</span><span class="palette-chip" style="background:#bbb0df" aria-hidden="true"></span><code>#bbb0df</code></li>
-        <li title="7: Extra 1, #8eb7a3"><span class="palette-index">7</span><span class="palette-chip" style="background:#8eb7a3" aria-hidden="true"></span><code>#8eb7a3</code></li>
-        <li title="8: Extra 2, #8c9ab0"><span class="palette-index">8</span><span class="palette-chip" style="background:#8c9ab0" aria-hidden="true"></span><code>#8c9ab0</code></li>
-        <li title="9: Extra 3, #28cddd"><span class="palette-index">9</span><span class="palette-chip" style="background:#28cddd" aria-hidden="true"></span><code>#28cddd</code></li>
-        <li title="10: Extra 4, #dde0e9"><span class="palette-index">10</span><span class="palette-chip" style="background:#dde0e9" aria-hidden="true"></span><code>#dde0e9</code></li>
-        <li title="11: Extra 5, #757292"><span class="palette-index">11</span><span class="palette-chip" style="background:#757292" aria-hidden="true"></span><code>#757292</code></li>
+      <ol class="theme-reference-swatches" start="0" aria-label="Paired dark palette">
+        <li title="0: CDS, #5ba5e5"><span class="palette-index">0</span><span class="palette-chip" style="background:#5ba5e5" aria-hidden="true"></span><code>#5ba5e5</code></li>
+        <li title="1: tRNA, #a06ed1"><span class="palette-index">1</span><span class="palette-chip" style="background:#a06ed1" aria-hidden="true"></span><code>#a06ed1</code></li>
+        <li title="2: rRNA, #52bb46"><span class="palette-index">2</span><span class="palette-chip" style="background:#52bb46" aria-hidden="true"></span><code>#52bb46</code></li>
+        <li title="3: GC content, #ce723f"><span class="palette-index">3</span><span class="palette-chip" style="background:#ce723f" aria-hidden="true"></span><code>#ce723f</code></li>
+        <li title="4: GC skew+, #a6cee3"><span class="palette-index">4</span><span class="palette-chip" style="background:#a6cee3" aria-hidden="true"></span><code>#a6cee3</code></li>
+        <li title="5: GC skew-, #ff933f"><span class="palette-index">5</span><span class="palette-chip" style="background:#ff933f" aria-hidden="true"></span><code>#ff933f</code></li>
+        <li title="6: ORF, #b2df8a"><span class="palette-index">6</span><span class="palette-chip" style="background:#b2df8a" aria-hidden="true"></span><code>#b2df8a</code></li>
+        <li title="7: Extra 1, #fb9a99"><span class="palette-index">7</span><span class="palette-chip" style="background:#fb9a99" aria-hidden="true"></span><code>#fb9a99</code></li>
+        <li title="8: Extra 2, #ff5c46"><span class="palette-index">8</span><span class="palette-chip" style="background:#ff5c46" aria-hidden="true"></span><code>#ff5c46</code></li>
+        <li title="9: Extra 3, #fdbf6f"><span class="palette-index">9</span><span class="palette-chip" style="background:#fdbf6f" aria-hidden="true"></span><code>#fdbf6f</code></li>
+        <li title="10: Extra 4, #cab2d6"><span class="palette-index">10</span><span class="palette-chip" style="background:#cab2d6" aria-hidden="true"></span><code>#cab2d6</code></li>
+        <li title="11: Extra 5, #ffff99"><span class="palette-index">11</span><span class="palette-chip" style="background:#ffff99" aria-hidden="true"></span><code>#ffff99</code></li>
       </ol>
     </div>
     </div>
   </section>
-  <section class="theme-reference-item" data-theme="heatwave" aria-labelledby="preset-heatwave">
+  <section class="theme-reference-item" data-theme="soft" aria-labelledby="preset-soft">
     <div class="theme-reference-info">
-      <h3 id="preset-heatwave">Heatwave</h3>
-      <p class="theme-reference-meta"><code>heatwave</code> · Default: <strong>dark</strong></p>
-      <p>Hot amber, orange, coral, brick red, and sun-bleached sand on nearly black red.</p>
+      <h3 id="preset-soft">Soft</h3>
+      <p class="theme-reference-meta"><code>soft</code></p>
+      <p>Pastel blues, greens, pinks, and warm accents, adapted from ColorBrewer Set3.</p>
     </div>
     <div class="theme-reference-palettes">
     <div class="theme-reference-appearance" data-mode="light" style="background:#ffffff;color:#172033">
       <div class="palette-label"><strong>Light</strong><span>Background <code>#ffffff</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Heatwave light palette">
-        <li title="0: CDS, #a16d18"><span class="palette-index">0</span><span class="palette-chip" style="background:#a16d18" aria-hidden="true"></span><code>#a16d18</code></li>
-        <li title="1: tRNA, #b95e55"><span class="palette-index">1</span><span class="palette-chip" style="background:#b95e55" aria-hidden="true"></span><code>#b95e55</code></li>
-        <li title="2: rRNA, #948059"><span class="palette-index">2</span><span class="palette-chip" style="background:#948059" aria-hidden="true"></span><code>#948059</code></li>
-        <li title="3: GC content, #cf591a"><span class="palette-index">3</span><span class="palette-chip" style="background:#cf591a" aria-hidden="true"></span><code>#cf591a</code></li>
-        <li title="4: GC skew+, #b43721"><span class="palette-index">4</span><span class="palette-chip" style="background:#b43721" aria-hidden="true"></span><code>#b43721</code></li>
-        <li title="5: GC skew-, #752039"><span class="palette-index">5</span><span class="palette-chip" style="background:#752039" aria-hidden="true"></span><code>#752039</code></li>
-        <li title="6: ORF, #a72e64"><span class="palette-index">6</span><span class="palette-chip" style="background:#a72e64" aria-hidden="true"></span><code>#a72e64</code></li>
-        <li title="7: Extra 1, #84722a"><span class="palette-index">7</span><span class="palette-chip" style="background:#84722a" aria-hidden="true"></span><code>#84722a</code></li>
-        <li title="8: Extra 2, #d07a2d"><span class="palette-index">8</span><span class="palette-chip" style="background:#d07a2d" aria-hidden="true"></span><code>#d07a2d</code></li>
-        <li title="9: Extra 3, #84342c"><span class="palette-index">9</span><span class="palette-chip" style="background:#84342c" aria-hidden="true"></span><code>#84342c</code></li>
-        <li title="10: Extra 4, #a06d66"><span class="palette-index">10</span><span class="palette-chip" style="background:#a06d66" aria-hidden="true"></span><code>#a06d66</code></li>
-        <li title="11: Extra 5, #383335"><span class="palette-index">11</span><span class="palette-chip" style="background:#383335" aria-hidden="true"></span><code>#383335</code></li>
-      </ol>
-    </div>
-    <div class="theme-reference-appearance" data-mode="dark" style="background:#050000;color:#ffffff">
-      <div class="palette-label"><strong>Dark</strong><span>Background <code>#050000</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Heatwave dark palette">
-        <li title="0: CDS, #e7b648"><span class="palette-index">0</span><span class="palette-chip" style="background:#e7b648" aria-hidden="true"></span><code>#e7b648</code></li>
-        <li title="1: tRNA, #f3a28f"><span class="palette-index">1</span><span class="palette-chip" style="background:#f3a28f" aria-hidden="true"></span><code>#f3a28f</code></li>
-        <li title="2: rRNA, #d6c69e"><span class="palette-index">2</span><span class="palette-chip" style="background:#d6c69e" aria-hidden="true"></span><code>#d6c69e</code></li>
-        <li title="3: GC content, #ff873e"><span class="palette-index">3</span><span class="palette-chip" style="background:#ff873e" aria-hidden="true"></span><code>#ff873e</code></li>
-        <li title="4: GC skew+, #eb593b"><span class="palette-index">4</span><span class="palette-chip" style="background:#eb593b" aria-hidden="true"></span><code>#eb593b</code></li>
-        <li title="5: GC skew-, #b85068"><span class="palette-index">5</span><span class="palette-chip" style="background:#b85068" aria-hidden="true"></span><code>#b85068</code></li>
-        <li title="6: ORF, #df6496"><span class="palette-index">6</span><span class="palette-chip" style="background:#df6496" aria-hidden="true"></span><code>#df6496</code></li>
-        <li title="7: Extra 1, #b8a457"><span class="palette-index">7</span><span class="palette-chip" style="background:#b8a457" aria-hidden="true"></span><code>#b8a457</code></li>
-        <li title="8: Extra 2, #f0a124"><span class="palette-index">8</span><span class="palette-chip" style="background:#f0a124" aria-hidden="true"></span><code>#f0a124</code></li>
-        <li title="9: Extra 3, #be6b5c"><span class="palette-index">9</span><span class="palette-chip" style="background:#be6b5c" aria-hidden="true"></span><code>#be6b5c</code></li>
-        <li title="10: Extra 4, #d1a69e"><span class="palette-index">10</span><span class="palette-chip" style="background:#d1a69e" aria-hidden="true"></span><code>#d1a69e</code></li>
-        <li title="11: Extra 5, #858083"><span class="palette-index">11</span><span class="palette-chip" style="background:#858083" aria-hidden="true"></span><code>#858083</code></li>
-      </ol>
-    </div>
-    </div>
-  </section>
-  <section class="theme-reference-item" data-theme="infrared" aria-labelledby="preset-infrared">
-    <div class="theme-reference-info">
-      <h3 id="preset-infrared">Infrared</h3>
-      <p class="theme-reference-meta"><code>infrared</code> · Default: <strong>dark</strong></p>
-      <p>Violet, crimson, magenta, pink, and plum with warm coral on nearly black purple.</p>
-    </div>
-    <div class="theme-reference-palettes">
-    <div class="theme-reference-appearance" data-mode="light" style="background:#ffffff;color:#172033">
-      <div class="palette-label"><strong>Light</strong><span>Background <code>#ffffff</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Infrared light palette">
-        <li title="0: CDS, #b0249a"><span class="palette-index">0</span><span class="palette-chip" style="background:#b0249a" aria-hidden="true"></span><code>#b0249a</code></li>
-        <li title="1: tRNA, #a21f42"><span class="palette-index">1</span><span class="palette-chip" style="background:#a21f42" aria-hidden="true"></span><code>#a21f42</code></li>
-        <li title="2: rRNA, #6138ca"><span class="palette-index">2</span><span class="palette-chip" style="background:#6138ca" aria-hidden="true"></span><code>#6138ca</code></li>
-        <li title="3: GC content, #70395e"><span class="palette-index">3</span><span class="palette-chip" style="background:#70395e" aria-hidden="true"></span><code>#70395e</code></li>
-        <li title="4: GC skew+, #c42b3c"><span class="palette-index">4</span><span class="palette-chip" style="background:#c42b3c" aria-hidden="true"></span><code>#c42b3c</code></li>
-        <li title="5: GC skew-, #452753"><span class="palette-index">5</span><span class="palette-chip" style="background:#452753" aria-hidden="true"></span><code>#452753</code></li>
-        <li title="6: ORF, #b64e7c"><span class="palette-index">6</span><span class="palette-chip" style="background:#b64e7c" aria-hidden="true"></span><code>#b64e7c</code></li>
-        <li title="7: Extra 1, #901251"><span class="palette-index">7</span><span class="palette-chip" style="background:#901251" aria-hidden="true"></span><code>#901251</code></li>
-        <li title="8: Extra 2, #752039"><span class="palette-index">8</span><span class="palette-chip" style="background:#752039" aria-hidden="true"></span><code>#752039</code></li>
-        <li title="9: Extra 3, #8b699e"><span class="palette-index">9</span><span class="palette-chip" style="background:#8b699e" aria-hidden="true"></span><code>#8b699e</code></li>
-        <li title="10: Extra 4, #b95e55"><span class="palette-index">10</span><span class="palette-chip" style="background:#b95e55" aria-hidden="true"></span><code>#b95e55</code></li>
-        <li title="11: Extra 5, #52536b"><span class="palette-index">11</span><span class="palette-chip" style="background:#52536b" aria-hidden="true"></span><code>#52536b</code></li>
-      </ol>
-    </div>
-    <div class="theme-reference-appearance" data-mode="dark" style="background:#08000c;color:#ffffff">
-      <div class="palette-label"><strong>Dark</strong><span>Background <code>#08000c</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Infrared dark palette">
-        <li title="0: CDS, #df58c6"><span class="palette-index">0</span><span class="palette-chip" style="background:#df58c6" aria-hidden="true"></span><code>#df58c6</code></li>
-        <li title="1: tRNA, #dc4765"><span class="palette-index">1</span><span class="palette-chip" style="background:#dc4765" aria-hidden="true"></span><code>#dc4765</code></li>
-        <li title="2: rRNA, #a47bff"><span class="palette-index">2</span><span class="palette-chip" style="background:#a47bff" aria-hidden="true"></span><code>#a47bff</code></li>
-        <li title="3: GC content, #b57c9f"><span class="palette-index">3</span><span class="palette-chip" style="background:#b57c9f" aria-hidden="true"></span><code>#b57c9f</code></li>
-        <li title="4: GC skew+, #f6325a"><span class="palette-index">4</span><span class="palette-chip" style="background:#f6325a" aria-hidden="true"></span><code>#f6325a</code></li>
-        <li title="5: GC skew-, #90689f"><span class="palette-index">5</span><span class="palette-chip" style="background:#90689f" aria-hidden="true"></span><code>#90689f</code></li>
-        <li title="6: ORF, #ed93b5"><span class="palette-index">6</span><span class="palette-chip" style="background:#ed93b5" aria-hidden="true"></span><code>#ed93b5</code></li>
-        <li title="7: Extra 1, #df6496"><span class="palette-index">7</span><span class="palette-chip" style="background:#df6496" aria-hidden="true"></span><code>#df6496</code></li>
-        <li title="8: Extra 2, #b85068"><span class="palette-index">8</span><span class="palette-chip" style="background:#b85068" aria-hidden="true"></span><code>#b85068</code></li>
-        <li title="9: Extra 3, #d4b5e6"><span class="palette-index">9</span><span class="palette-chip" style="background:#d4b5e6" aria-hidden="true"></span><code>#d4b5e6</code></li>
-        <li title="10: Extra 4, #f3a28f"><span class="palette-index">10</span><span class="palette-chip" style="background:#f3a28f" aria-hidden="true"></span><code>#f3a28f</code></li>
-        <li title="11: Extra 5, #9192af"><span class="palette-index">11</span><span class="palette-chip" style="background:#9192af" aria-hidden="true"></span><code>#9192af</code></li>
-      </ol>
-    </div>
-    </div>
-  </section>
-  <section class="theme-reference-item" data-theme="ink" aria-labelledby="preset-ink">
-    <div class="theme-reference-info">
-      <h3 id="preset-ink">Ink</h3>
-      <p class="theme-reference-meta"><code>ink</code> · Default: <strong>light</strong></p>
-      <p>Indigo, blue-black, violet ink, and graphite with subdued plum, teal, and sepia accents.</p>
-    </div>
-    <div class="theme-reference-palettes">
-    <div class="theme-reference-appearance" data-mode="light" style="background:#ffffff;color:#111111">
-      <div class="palette-label"><strong>Light</strong><span>Background <code>#ffffff</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Ink light palette">
-        <li title="0: CDS, #494398"><span class="palette-index">0</span><span class="palette-chip" style="background:#494398" aria-hidden="true"></span><code>#494398</code></li>
-        <li title="1: tRNA, #65472b"><span class="palette-index">1</span><span class="palette-chip" style="background:#65472b" aria-hidden="true"></span><code>#65472b</code></li>
-        <li title="2: rRNA, #3761c4"><span class="palette-index">2</span><span class="palette-chip" style="background:#3761c4" aria-hidden="true"></span><code>#3761c4</code></li>
-        <li title="3: GC content, #363d48"><span class="palette-index">3</span><span class="palette-chip" style="background:#363d48" aria-hidden="true"></span><code>#363d48</code></li>
-        <li title="4: GC skew+, #753aaf"><span class="palette-index">4</span><span class="palette-chip" style="background:#753aaf" aria-hidden="true"></span><code>#753aaf</code></li>
-        <li title="5: GC skew-, #1d545e"><span class="palette-index">5</span><span class="palette-chip" style="background:#1d545e" aria-hidden="true"></span><code>#1d545e</code></li>
-        <li title="6: ORF, #70395e"><span class="palette-index">6</span><span class="palette-chip" style="background:#70395e" aria-hidden="true"></span><code>#70395e</code></li>
-        <li title="7: Extra 1, #5b5c78"><span class="palette-index">7</span><span class="palette-chip" style="background:#5b5c78" aria-hidden="true"></span><code>#5b5c78</code></li>
-        <li title="8: Extra 2, #223c70"><span class="palette-index">8</span><span class="palette-chip" style="background:#223c70" aria-hidden="true"></span><code>#223c70</code></li>
-        <li title="9: Extra 3, #825963"><span class="palette-index">9</span><span class="palette-chip" style="background:#825963" aria-hidden="true"></span><code>#825963</code></li>
-        <li title="10: Extra 4, #7a7980"><span class="palette-index">10</span><span class="palette-chip" style="background:#7a7980" aria-hidden="true"></span><code>#7a7980</code></li>
-        <li title="11: Extra 5, #5e819b"><span class="palette-index">11</span><span class="palette-chip" style="background:#5e819b" aria-hidden="true"></span><code>#5e819b</code></li>
+      <ol class="theme-reference-swatches" start="0" aria-label="Soft light palette">
+        <li title="0: CDS, #80b1d3"><span class="palette-index">0</span><span class="palette-chip" style="background:#80b1d3" aria-hidden="true"></span><code>#80b1d3</code></li>
+        <li title="1: tRNA, #bc80bd"><span class="palette-index">1</span><span class="palette-chip" style="background:#bc80bd" aria-hidden="true"></span><code>#bc80bd</code></li>
+        <li title="2: rRNA, #8dd3c7"><span class="palette-index">2</span><span class="palette-chip" style="background:#8dd3c7" aria-hidden="true"></span><code>#8dd3c7</code></li>
+        <li title="3: GC content, #d9d9d9"><span class="palette-index">3</span><span class="palette-chip" style="background:#d9d9d9" aria-hidden="true"></span><code>#d9d9d9</code></li>
+        <li title="4: GC skew+, #b3de69"><span class="palette-index">4</span><span class="palette-chip" style="background:#b3de69" aria-hidden="true"></span><code>#b3de69</code></li>
+        <li title="5: GC skew-, #fb8072"><span class="palette-index">5</span><span class="palette-chip" style="background:#fb8072" aria-hidden="true"></span><code>#fb8072</code></li>
+        <li title="6: ORF, #fdb462"><span class="palette-index">6</span><span class="palette-chip" style="background:#fdb462" aria-hidden="true"></span><code>#fdb462</code></li>
+        <li title="7: Extra 1, #bebada"><span class="palette-index">7</span><span class="palette-chip" style="background:#bebada" aria-hidden="true"></span><code>#bebada</code></li>
+        <li title="8: Extra 2, #fccde5"><span class="palette-index">8</span><span class="palette-chip" style="background:#fccde5" aria-hidden="true"></span><code>#fccde5</code></li>
+        <li title="9: Extra 3, #ccebc5"><span class="palette-index">9</span><span class="palette-chip" style="background:#ccebc5" aria-hidden="true"></span><code>#ccebc5</code></li>
+        <li title="10: Extra 4, #ffffb3"><span class="palette-index">10</span><span class="palette-chip" style="background:#ffffb3" aria-hidden="true"></span><code>#ffffb3</code></li>
+        <li title="11: Extra 5, #ffed6f"><span class="palette-index">11</span><span class="palette-chip" style="background:#ffed6f" aria-hidden="true"></span><code>#ffed6f</code></li>
       </ol>
     </div>
     <div class="theme-reference-appearance" data-mode="dark" style="background:#111827;color:#f3f4f6">
       <div class="palette-label"><strong>Dark</strong><span>Background <code>#111827</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Ink dark palette">
-        <li title="0: CDS, #8884d7"><span class="palette-index">0</span><span class="palette-chip" style="background:#8884d7" aria-hidden="true"></span><code>#8884d7</code></li>
-        <li title="1: tRNA, #ab855a"><span class="palette-index">1</span><span class="palette-chip" style="background:#ab855a" aria-hidden="true"></span><code>#ab855a</code></li>
-        <li title="2: rRNA, #649efb"><span class="palette-index">2</span><span class="palette-chip" style="background:#649efb" aria-hidden="true"></span><code>#649efb</code></li>
-        <li title="3: GC content, #8b929e"><span class="palette-index">3</span><span class="palette-chip" style="background:#8b929e" aria-hidden="true"></span><code>#8b929e</code></li>
-        <li title="4: GC skew+, #b983e0"><span class="palette-index">4</span><span class="palette-chip" style="background:#b983e0" aria-hidden="true"></span><code>#b983e0</code></li>
-        <li title="5: GC skew-, #568b97"><span class="palette-index">5</span><span class="palette-chip" style="background:#568b97" aria-hidden="true"></span><code>#568b97</code></li>
-        <li title="6: ORF, #b57c9f"><span class="palette-index">6</span><span class="palette-chip" style="background:#b57c9f" aria-hidden="true"></span><code>#b57c9f</code></li>
-        <li title="7: Extra 1, #b0b2d4"><span class="palette-index">7</span><span class="palette-chip" style="background:#b0b2d4" aria-hidden="true"></span><code>#b0b2d4</code></li>
-        <li title="8: Extra 2, #5e86c4"><span class="palette-index">8</span><span class="palette-chip" style="background:#5e86c4" aria-hidden="true"></span><code>#5e86c4</code></li>
-        <li title="9: Extra 3, #bd98a2"><span class="palette-index">9</span><span class="palette-chip" style="background:#bd98a2" aria-hidden="true"></span><code>#bd98a2</code></li>
-        <li title="10: Extra 4, #d8d1dc"><span class="palette-index">10</span><span class="palette-chip" style="background:#d8d1dc" aria-hidden="true"></span><code>#d8d1dc</code></li>
-        <li title="11: Extra 5, #c1defb"><span class="palette-index">11</span><span class="palette-chip" style="background:#c1defb" aria-hidden="true"></span><code>#c1defb</code></li>
+      <ol class="theme-reference-swatches" start="0" aria-label="Soft dark palette">
+        <li title="0: CDS, #91c2e5"><span class="palette-index">0</span><span class="palette-chip" style="background:#91c2e5" aria-hidden="true"></span><code>#91c2e5</code></li>
+        <li title="1: tRNA, #c689c7"><span class="palette-index">1</span><span class="palette-chip" style="background:#c689c7" aria-hidden="true"></span><code>#c689c7</code></li>
+        <li title="2: rRNA, #88cec2"><span class="palette-index">2</span><span class="palette-chip" style="background:#88cec2" aria-hidden="true"></span><code>#88cec2</code></li>
+        <li title="3: GC content, #a6a6a6"><span class="palette-index">3</span><span class="palette-chip" style="background:#a6a6a6" aria-hidden="true"></span><code>#a6a6a6</code></li>
+        <li title="4: GC skew+, #afda65"><span class="palette-index">4</span><span class="palette-chip" style="background:#afda65" aria-hidden="true"></span><code>#afda65</code></li>
+        <li title="5: GC skew-, #ff8778"><span class="palette-index">5</span><span class="palette-chip" style="background:#ff8778" aria-hidden="true"></span><code>#ff8778</code></li>
+        <li title="6: ORF, #f3ab5a"><span class="palette-index">6</span><span class="palette-chip" style="background:#f3ab5a" aria-hidden="true"></span><code>#f3ab5a</code></li>
+        <li title="7: Extra 1, #b1adcd"><span class="palette-index">7</span><span class="palette-chip" style="background:#b1adcd" aria-hidden="true"></span><code>#b1adcd</code></li>
+        <li title="8: Extra 2, #f9cae2"><span class="palette-index">8</span><span class="palette-chip" style="background:#f9cae2" aria-hidden="true"></span><code>#f9cae2</code></li>
+        <li title="9: Extra 3, #ccebc5"><span class="palette-index">9</span><span class="palette-chip" style="background:#ccebc5" aria-hidden="true"></span><code>#ccebc5</code></li>
+        <li title="10: Extra 4, #f1f1a6"><span class="palette-index">10</span><span class="palette-chip" style="background:#f1f1a6" aria-hidden="true"></span><code>#f1f1a6</code></li>
+        <li title="11: Extra 5, #d7c74a"><span class="palette-index">11</span><span class="palette-chip" style="background:#d7c74a" aria-hidden="true"></span><code>#d7c74a</code></li>
       </ol>
     </div>
     </div>
   </section>
-  <section class="theme-reference-item" data-theme="iron_oxide" aria-labelledby="preset-iron_oxide">
+  <section class="theme-reference-item" data-theme="rich" aria-labelledby="preset-rich">
     <div class="theme-reference-info">
-      <h3 id="preset-iron_oxide">Iron Oxide</h3>
-      <p class="theme-reference-meta"><code>iron_oxide</code> · Default: <strong>dark</strong></p>
-      <p>Earthy rust, brick, burnt orange, ochre, and dark iron on nearly black brown.</p>
+      <h3 id="preset-rich">Rich</h3>
+      <p class="theme-reference-meta"><code>rich</code></p>
+      <p>Deep colors based on Paul Tol&#39;s Dark palette, extended with an ochre/gold accent.</p>
     </div>
     <div class="theme-reference-palettes">
     <div class="theme-reference-appearance" data-mode="light" style="background:#ffffff;color:#172033">
       <div class="palette-label"><strong>Light</strong><span>Background <code>#ffffff</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Iron Oxide light palette">
-        <li title="0: CDS, #995024"><span class="palette-index">0</span><span class="palette-chip" style="background:#995024" aria-hidden="true"></span><code>#995024</code></li>
-        <li title="1: tRNA, #8f3e35"><span class="palette-index">1</span><span class="palette-chip" style="background:#8f3e35" aria-hidden="true"></span><code>#8f3e35</code></li>
-        <li title="2: rRNA, #80602e"><span class="palette-index">2</span><span class="palette-chip" style="background:#80602e" aria-hidden="true"></span><code>#80602e</code></li>
-        <li title="3: GC content, #78685b"><span class="palette-index">3</span><span class="palette-chip" style="background:#78685b" aria-hidden="true"></span><code>#78685b</code></li>
-        <li title="4: GC skew+, #ba3d25"><span class="palette-index">4</span><span class="palette-chip" style="background:#ba3d25" aria-hidden="true"></span><code>#ba3d25</code></li>
-        <li title="5: GC skew-, #977927"><span class="palette-index">5</span><span class="palette-chip" style="background:#977927" aria-hidden="true"></span><code>#977927</code></li>
-        <li title="6: ORF, #363d48"><span class="palette-index">6</span><span class="palette-chip" style="background:#363d48" aria-hidden="true"></span><code>#363d48</code></li>
-        <li title="7: Extra 1, #6e3c3a"><span class="palette-index">7</span><span class="palette-chip" style="background:#6e3c3a" aria-hidden="true"></span><code>#6e3c3a</code></li>
-        <li title="8: Extra 2, #b66c20"><span class="palette-index">8</span><span class="palette-chip" style="background:#b66c20" aria-hidden="true"></span><code>#b66c20</code></li>
-        <li title="9: Extra 3, #99855e"><span class="palette-index">9</span><span class="palette-chip" style="background:#99855e" aria-hidden="true"></span><code>#99855e</code></li>
-        <li title="10: Extra 4, #9b654f"><span class="palette-index">10</span><span class="palette-chip" style="background:#9b654f" aria-hidden="true"></span><code>#9b654f</code></li>
-        <li title="11: Extra 5, #43322c"><span class="palette-index">11</span><span class="palette-chip" style="background:#43322c" aria-hidden="true"></span><code>#43322c</code></li>
-      </ol>
-    </div>
-    <div class="theme-reference-appearance" data-mode="dark" style="background:#0e0800;color:#ffffff">
-      <div class="palette-label"><strong>Dark</strong><span>Background <code>#0e0800</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Iron Oxide dark palette">
-        <li title="0: CDS, #ce783c"><span class="palette-index">0</span><span class="palette-chip" style="background:#ce783c" aria-hidden="true"></span><code>#ce783c</code></li>
-        <li title="1: tRNA, #be6b5c"><span class="palette-index">1</span><span class="palette-chip" style="background:#be6b5c" aria-hidden="true"></span><code>#be6b5c</code></li>
-        <li title="2: rRNA, #b2a06b"><span class="palette-index">2</span><span class="palette-chip" style="background:#b2a06b" aria-hidden="true"></span><code>#b2a06b</code></li>
-        <li title="3: GC content, #b6a797"><span class="palette-index">3</span><span class="palette-chip" style="background:#b6a797" aria-hidden="true"></span><code>#b6a797</code></li>
-        <li title="4: GC skew+, #eb593b"><span class="palette-index">4</span><span class="palette-chip" style="background:#eb593b" aria-hidden="true"></span><code>#eb593b</code></li>
-        <li title="5: GC skew-, #baa44a"><span class="palette-index">5</span><span class="palette-chip" style="background:#baa44a" aria-hidden="true"></span><code>#baa44a</code></li>
-        <li title="6: ORF, #8b929e"><span class="palette-index">6</span><span class="palette-chip" style="background:#8b929e" aria-hidden="true"></span><code>#8b929e</code></li>
-        <li title="7: Extra 1, #a76e70"><span class="palette-index">7</span><span class="palette-chip" style="background:#a76e70" aria-hidden="true"></span><code>#a76e70</code></li>
-        <li title="8: Extra 2, #de9d68"><span class="palette-index">8</span><span class="palette-chip" style="background:#de9d68" aria-hidden="true"></span><code>#de9d68</code></li>
-        <li title="9: Extra 3, #dccca3"><span class="palette-index">9</span><span class="palette-chip" style="background:#dccca3" aria-hidden="true"></span><code>#dccca3</code></li>
-        <li title="10: Extra 4, #bb8b6f"><span class="palette-index">10</span><span class="palette-chip" style="background:#bb8b6f" aria-hidden="true"></span><code>#bb8b6f</code></li>
-        <li title="11: Extra 5, #887670"><span class="palette-index">11</span><span class="palette-chip" style="background:#887670" aria-hidden="true"></span><code>#887670</code></li>
-      </ol>
-    </div>
-    </div>
-  </section>
-  <section class="theme-reference-item" data-theme="lava_flow" aria-labelledby="preset-lava_flow">
-    <div class="theme-reference-info">
-      <h3 id="preset-lava_flow">Lava Flow</h3>
-      <p class="theme-reference-meta"><code>lava_flow</code> · Default: <strong>dark</strong></p>
-      <p>Molten orange, scarlet, and ember colors with ash and basalt on nearly black red.</p>
-    </div>
-    <div class="theme-reference-palettes">
-    <div class="theme-reference-appearance" data-mode="light" style="background:#ffffff;color:#172033">
-      <div class="palette-label"><strong>Light</strong><span>Background <code>#ffffff</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Lava Flow light palette">
-        <li title="0: CDS, #cf591a"><span class="palette-index">0</span><span class="palette-chip" style="background:#cf591a" aria-hidden="true"></span><code>#cf591a</code></li>
-        <li title="1: tRNA, #545259"><span class="palette-index">1</span><span class="palette-chip" style="background:#545259" aria-hidden="true"></span><code>#545259</code></li>
-        <li title="2: rRNA, #c42b3c"><span class="palette-index">2</span><span class="palette-chip" style="background:#c42b3c" aria-hidden="true"></span><code>#c42b3c</code></li>
-        <li title="3: GC content, #bc7419"><span class="palette-index">3</span><span class="palette-chip" style="background:#bc7419" aria-hidden="true"></span><code>#bc7419</code></li>
-        <li title="4: GC skew+, #8e6702"><span class="palette-index">4</span><span class="palette-chip" style="background:#8e6702" aria-hidden="true"></span><code>#8e6702</code></li>
-        <li title="5: GC skew-, #995024"><span class="palette-index">5</span><span class="palette-chip" style="background:#995024" aria-hidden="true"></span><code>#995024</code></li>
-        <li title="6: ORF, #752039"><span class="palette-index">6</span><span class="palette-chip" style="background:#752039" aria-hidden="true"></span><code>#752039</code></li>
-        <li title="7: Extra 1, #8f3e35"><span class="palette-index">7</span><span class="palette-chip" style="background:#8f3e35" aria-hidden="true"></span><code>#8f3e35</code></li>
-        <li title="8: Extra 2, #bd2811"><span class="palette-index">8</span><span class="palette-chip" style="background:#bd2811" aria-hidden="true"></span><code>#bd2811</code></li>
-        <li title="9: Extra 3, #c5685f"><span class="palette-index">9</span><span class="palette-chip" style="background:#c5685f" aria-hidden="true"></span><code>#c5685f</code></li>
-        <li title="10: Extra 4, #2f2b2d"><span class="palette-index">10</span><span class="palette-chip" style="background:#2f2b2d" aria-hidden="true"></span><code>#2f2b2d</code></li>
-        <li title="11: Extra 5, #674733"><span class="palette-index">11</span><span class="palette-chip" style="background:#674733" aria-hidden="true"></span><code>#674733</code></li>
-      </ol>
-    </div>
-    <div class="theme-reference-appearance" data-mode="dark" style="background:#080000;color:#ffffff">
-      <div class="palette-label"><strong>Dark</strong><span>Background <code>#080000</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Lava Flow dark palette">
-        <li title="0: CDS, #ff873e"><span class="palette-index">0</span><span class="palette-chip" style="background:#ff873e" aria-hidden="true"></span><code>#ff873e</code></li>
-        <li title="1: tRNA, #a6a0ad"><span class="palette-index">1</span><span class="palette-chip" style="background:#a6a0ad" aria-hidden="true"></span><code>#a6a0ad</code></li>
-        <li title="2: rRNA, #f04d64"><span class="palette-index">2</span><span class="palette-chip" style="background:#f04d64" aria-hidden="true"></span><code>#f04d64</code></li>
-        <li title="3: GC content, #f6a62b"><span class="palette-index">3</span><span class="palette-chip" style="background:#f6a62b" aria-hidden="true"></span><code>#f6a62b</code></li>
-        <li title="4: GC skew+, #f3c153"><span class="palette-index">4</span><span class="palette-chip" style="background:#f3c153" aria-hidden="true"></span><code>#f3c153</code></li>
-        <li title="5: GC skew-, #ce783c"><span class="palette-index">5</span><span class="palette-chip" style="background:#ce783c" aria-hidden="true"></span><code>#ce783c</code></li>
-        <li title="6: ORF, #b85068"><span class="palette-index">6</span><span class="palette-chip" style="background:#b85068" aria-hidden="true"></span><code>#b85068</code></li>
-        <li title="7: Extra 1, #be6b5c"><span class="palette-index">7</span><span class="palette-chip" style="background:#be6b5c" aria-hidden="true"></span><code>#be6b5c</code></li>
-        <li title="8: Extra 2, #dd540e"><span class="palette-index">8</span><span class="palette-chip" style="background:#dd540e" aria-hidden="true"></span><code>#dd540e</code></li>
-        <li title="9: Extra 3, #f3a28f"><span class="palette-index">9</span><span class="palette-chip" style="background:#f3a28f" aria-hidden="true"></span><code>#f3a28f</code></li>
-        <li title="10: Extra 4, #7c7679"><span class="palette-index">10</span><span class="palette-chip" style="background:#7c7679" aria-hidden="true"></span><code>#7c7679</code></li>
-        <li title="11: Extra 5, #9b7a5c"><span class="palette-index">11</span><span class="palette-chip" style="background:#9b7a5c" aria-hidden="true"></span><code>#9b7a5c</code></li>
-      </ol>
-    </div>
-    </div>
-  </section>
-  <section class="theme-reference-item" data-theme="magma_ocean" aria-labelledby="preset-magma_ocean">
-    <div class="theme-reference-info">
-      <h3 id="preset-magma_ocean">Magma Ocean</h3>
-      <p class="theme-reference-meta"><code>magma_ocean</code> · Default: <strong>dark</strong></p>
-      <p>Molten copper, gold, and red with volcanic plum and violet shadows on charcoal.</p>
-    </div>
-    <div class="theme-reference-palettes">
-    <div class="theme-reference-appearance" data-mode="light" style="background:#ffffff;color:#172033">
-      <div class="palette-label"><strong>Light</strong><span>Background <code>#ffffff</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Magma Ocean light palette">
-        <li title="0: CDS, #ab612c"><span class="palette-index">0</span><span class="palette-chip" style="background:#ab612c" aria-hidden="true"></span><code>#ab612c</code></li>
-        <li title="1: tRNA, #753aaf"><span class="palette-index">1</span><span class="palette-chip" style="background:#753aaf" aria-hidden="true"></span><code>#753aaf</code></li>
-        <li title="2: rRNA, #9a7112"><span class="palette-index">2</span><span class="palette-chip" style="background:#9a7112" aria-hidden="true"></span><code>#9a7112</code></li>
-        <li title="3: GC content, #c87e25"><span class="palette-index">3</span><span class="palette-chip" style="background:#c87e25" aria-hidden="true"></span><code>#c87e25</code></li>
-        <li title="4: GC skew+, #ba3d25"><span class="palette-index">4</span><span class="palette-chip" style="background:#ba3d25" aria-hidden="true"></span><code>#ba3d25</code></li>
-        <li title="5: GC skew-, #4e2a54"><span class="palette-index">5</span><span class="palette-chip" style="background:#4e2a54" aria-hidden="true"></span><code>#4e2a54</code></li>
-        <li title="6: ORF, #783d5e"><span class="palette-index">6</span><span class="palette-chip" style="background:#783d5e" aria-hidden="true"></span><code>#783d5e</code></li>
-        <li title="7: Extra 1, #78685b"><span class="palette-index">7</span><span class="palette-chip" style="background:#78685b" aria-hidden="true"></span><code>#78685b</code></li>
-        <li title="8: Extra 2, #d55e1f"><span class="palette-index">8</span><span class="palette-chip" style="background:#d55e1f" aria-hidden="true"></span><code>#d55e1f</code></li>
-        <li title="9: Extra 3, #752039"><span class="palette-index">9</span><span class="palette-chip" style="background:#752039" aria-hidden="true"></span><code>#752039</code></li>
-        <li title="10: Extra 4, #b95e55"><span class="palette-index">10</span><span class="palette-chip" style="background:#b95e55" aria-hidden="true"></span><code>#b95e55</code></li>
-        <li title="11: Extra 5, #383335"><span class="palette-index">11</span><span class="palette-chip" style="background:#383335" aria-hidden="true"></span><code>#383335</code></li>
-      </ol>
-    </div>
-    <div class="theme-reference-appearance" data-mode="dark" style="background:#0b0b0f;color:#ffffff">
-      <div class="palette-label"><strong>Dark</strong><span>Background <code>#0b0b0f</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Magma Ocean dark palette">
-        <li title="0: CDS, #d89863"><span class="palette-index">0</span><span class="palette-chip" style="background:#d89863" aria-hidden="true"></span><code>#d89863</code></li>
-        <li title="1: tRNA, #b983e0"><span class="palette-index">1</span><span class="palette-chip" style="background:#b983e0" aria-hidden="true"></span><code>#b983e0</code></li>
-        <li title="2: rRNA, #e7b648"><span class="palette-index">2</span><span class="palette-chip" style="background:#e7b648" aria-hidden="true"></span><code>#e7b648</code></li>
-        <li title="3: GC content, #f0a124"><span class="palette-index">3</span><span class="palette-chip" style="background:#f0a124" aria-hidden="true"></span><code>#f0a124</code></li>
-        <li title="4: GC skew+, #eb593b"><span class="palette-index">4</span><span class="palette-chip" style="background:#eb593b" aria-hidden="true"></span><code>#eb593b</code></li>
-        <li title="5: GC skew-, #956da4"><span class="palette-index">5</span><span class="palette-chip" style="background:#956da4" aria-hidden="true"></span><code>#956da4</code></li>
-        <li title="6: ORF, #bb81a4"><span class="palette-index">6</span><span class="palette-chip" style="background:#bb81a4" aria-hidden="true"></span><code>#bb81a4</code></li>
-        <li title="7: Extra 1, #b6a797"><span class="palette-index">7</span><span class="palette-chip" style="background:#b6a797" aria-hidden="true"></span><code>#b6a797</code></li>
-        <li title="8: Extra 2, #ff873e"><span class="palette-index">8</span><span class="palette-chip" style="background:#ff873e" aria-hidden="true"></span><code>#ff873e</code></li>
-        <li title="9: Extra 3, #b85068"><span class="palette-index">9</span><span class="palette-chip" style="background:#b85068" aria-hidden="true"></span><code>#b85068</code></li>
-        <li title="10: Extra 4, #f3a28f"><span class="palette-index">10</span><span class="palette-chip" style="background:#f3a28f" aria-hidden="true"></span><code>#f3a28f</code></li>
-        <li title="11: Extra 5, #858083"><span class="palette-index">11</span><span class="palette-chip" style="background:#858083" aria-hidden="true"></span><code>#858083</code></li>
-      </ol>
-    </div>
-    </div>
-  </section>
-  <section class="theme-reference-item" data-theme="neon_cyber" aria-labelledby="preset-neon_cyber">
-    <div class="theme-reference-info">
-      <h3 id="preset-neon_cyber">Neon Cyber</h3>
-      <p class="theme-reference-meta"><code>neon_cyber</code> · Default: <strong>dark</strong></p>
-      <p>Acid green, cyan, magenta, electric violet, and fluorescent accents on nearly black.</p>
-    </div>
-    <div class="theme-reference-palettes">
-    <div class="theme-reference-appearance" data-mode="light" style="background:#ffffff;color:#172033">
-      <div class="palette-label"><strong>Light</strong><span>Background <code>#ffffff</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Neon Cyber light palette">
-        <li title="0: CDS, #6b8c0b"><span class="palette-index">0</span><span class="palette-chip" style="background:#6b8c0b" aria-hidden="true"></span><code>#6b8c0b</code></li>
-        <li title="1: tRNA, #008692"><span class="palette-index">1</span><span class="palette-chip" style="background:#008692" aria-hidden="true"></span><code>#008692</code></li>
-        <li title="2: rRNA, #6138ca"><span class="palette-index">2</span><span class="palette-chip" style="background:#6138ca" aria-hidden="true"></span><code>#6138ca</code></li>
-        <li title="3: GC content, #223c70"><span class="palette-index">3</span><span class="palette-chip" style="background:#223c70" aria-hidden="true"></span><code>#223c70</code></li>
-        <li title="4: GC skew+, #cf591a"><span class="palette-index">4</span><span class="palette-chip" style="background:#cf591a" aria-hidden="true"></span><code>#cf591a</code></li>
-        <li title="5: GC skew-, #bd3d92"><span class="palette-index">5</span><span class="palette-chip" style="background:#bd3d92" aria-hidden="true"></span><code>#bd3d92</code></li>
-        <li title="6: ORF, #a17e13"><span class="palette-index">6</span><span class="palette-chip" style="background:#a17e13" aria-hidden="true"></span><code>#a17e13</code></li>
-        <li title="7: Extra 1, #2857b9"><span class="palette-index">7</span><span class="palette-chip" style="background:#2857b9" aria-hidden="true"></span><code>#2857b9</code></li>
-        <li title="8: Extra 2, #9f048a"><span class="palette-index">8</span><span class="palette-chip" style="background:#9f048a" aria-hidden="true"></span><code>#9f048a</code></li>
-        <li title="9: Extra 3, #128045"><span class="palette-index">9</span><span class="palette-chip" style="background:#128045" aria-hidden="true"></span><code>#128045</code></li>
-        <li title="10: Extra 4, #5f899a"><span class="palette-index">10</span><span class="palette-chip" style="background:#5f899a" aria-hidden="true"></span><code>#5f899a</code></li>
-        <li title="11: Extra 5, #0e8b70"><span class="palette-index">11</span><span class="palette-chip" style="background:#0e8b70" aria-hidden="true"></span><code>#0e8b70</code></li>
-      </ol>
-    </div>
-    <div class="theme-reference-appearance" data-mode="dark" style="background:#020304;color:#ffffff">
-      <div class="palette-label"><strong>Dark</strong><span>Background <code>#020304</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Neon Cyber dark palette">
-        <li title="0: CDS, #b4e33c"><span class="palette-index">0</span><span class="palette-chip" style="background:#b4e33c" aria-hidden="true"></span><code>#b4e33c</code></li>
-        <li title="1: tRNA, #28cddd"><span class="palette-index">1</span><span class="palette-chip" style="background:#28cddd" aria-hidden="true"></span><code>#28cddd</code></li>
-        <li title="2: rRNA, #a47bff"><span class="palette-index">2</span><span class="palette-chip" style="background:#a47bff" aria-hidden="true"></span><code>#a47bff</code></li>
-        <li title="3: GC content, #5e86c4"><span class="palette-index">3</span><span class="palette-chip" style="background:#5e86c4" aria-hidden="true"></span><code>#5e86c4</code></li>
-        <li title="4: GC skew+, #ff873e"><span class="palette-index">4</span><span class="palette-chip" style="background:#ff873e" aria-hidden="true"></span><code>#ff873e</code></li>
-        <li title="5: GC skew-, #f183c9"><span class="palette-index">5</span><span class="palette-chip" style="background:#f183c9" aria-hidden="true"></span><code>#f183c9</code></li>
-        <li title="6: ORF, #e0c74a"><span class="palette-index">6</span><span class="palette-chip" style="background:#e0c74a" aria-hidden="true"></span><code>#e0c74a</code></li>
-        <li title="7: Extra 1, #759bfa"><span class="palette-index">7</span><span class="palette-chip" style="background:#759bfa" aria-hidden="true"></span><code>#759bfa</code></li>
-        <li title="8: Extra 2, #df58c6"><span class="palette-index">8</span><span class="palette-chip" style="background:#df58c6" aria-hidden="true"></span><code>#df58c6</code></li>
-        <li title="9: Extra 3, #43db86"><span class="palette-index">9</span><span class="palette-chip" style="background:#43db86" aria-hidden="true"></span><code>#43db86</code></li>
-        <li title="10: Extra 4, #b4e5ed"><span class="palette-index">10</span><span class="palette-chip" style="background:#b4e5ed" aria-hidden="true"></span><code>#b4e5ed</code></li>
-        <li title="11: Extra 5, #1bddae"><span class="palette-index">11</span><span class="palette-chip" style="background:#1bddae" aria-hidden="true"></span><code>#1bddae</code></li>
-      </ol>
-    </div>
-    </div>
-  </section>
-  <section class="theme-reference-item" data-theme="obsidian" aria-labelledby="preset-obsidian">
-    <div class="theme-reference-info">
-      <h3 id="preset-obsidian">Obsidian</h3>
-      <p class="theme-reference-meta"><code>obsidian</code> · Default: <strong>dark</strong></p>
-      <p>Graphite, smoky violet, steel, and subdued mineral glints on dark charcoal.</p>
-    </div>
-    <div class="theme-reference-palettes">
-    <div class="theme-reference-appearance" data-mode="light" style="background:#ffffff;color:#172033">
-      <div class="palette-label"><strong>Light</strong><span>Background <code>#ffffff</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Obsidian light palette">
-        <li title="0: CDS, #52536b"><span class="palette-index">0</span><span class="palette-chip" style="background:#52536b" aria-hidden="true"></span><code>#52536b</code></li>
-        <li title="1: tRNA, #776d49"><span class="palette-index">1</span><span class="palette-chip" style="background:#776d49" aria-hidden="true"></span><code>#776d49</code></li>
-        <li title="2: rRNA, #876b85"><span class="palette-index">2</span><span class="palette-chip" style="background:#876b85" aria-hidden="true"></span><code>#876b85</code></li>
-        <li title="3: GC content, #2e343d"><span class="palette-index">3</span><span class="palette-chip" style="background:#2e343d" aria-hidden="true"></span><code>#2e343d</code></li>
-        <li title="4: GC skew+, #506e63"><span class="palette-index">4</span><span class="palette-chip" style="background:#506e63" aria-hidden="true"></span><code>#506e63</code></li>
-        <li title="5: GC skew-, #81525a"><span class="palette-index">5</span><span class="palette-chip" style="background:#81525a" aria-hidden="true"></span><code>#81525a</code></li>
-        <li title="6: ORF, #63554b"><span class="palette-index">6</span><span class="palette-chip" style="background:#63554b" aria-hidden="true"></span><code>#63554b</code></li>
-        <li title="7: Extra 1, #5e7b92"><span class="palette-index">7</span><span class="palette-chip" style="background:#5e7b92" aria-hidden="true"></span><code>#5e7b92</code></li>
-        <li title="8: Extra 2, #4e2a54"><span class="palette-index">8</span><span class="palette-chip" style="background:#4e2a54" aria-hidden="true"></span><code>#4e2a54</code></li>
-        <li title="9: Extra 3, #85848a"><span class="palette-index">9</span><span class="palette-chip" style="background:#85848a" aria-hidden="true"></span><code>#85848a</code></li>
-        <li title="10: Extra 4, #174f59"><span class="palette-index">10</span><span class="palette-chip" style="background:#174f59" aria-hidden="true"></span><code>#174f59</code></li>
-        <li title="11: Extra 5, #646a76"><span class="palette-index">11</span><span class="palette-chip" style="background:#646a76" aria-hidden="true"></span><code>#646a76</code></li>
-      </ol>
-    </div>
-    <div class="theme-reference-appearance" data-mode="dark" style="background:#08080a;color:#ffffff">
-      <div class="palette-label"><strong>Dark</strong><span>Background <code>#08080a</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Obsidian dark palette">
-        <li title="0: CDS, #9192af"><span class="palette-index">0</span><span class="palette-chip" style="background:#9192af" aria-hidden="true"></span><code>#9192af</code></li>
-        <li title="1: tRNA, #afa473"><span class="palette-index">1</span><span class="palette-chip" style="background:#afa473" aria-hidden="true"></span><code>#afa473</code></li>
-        <li title="2: rRNA, #c8a7c7"><span class="palette-index">2</span><span class="palette-chip" style="background:#c8a7c7" aria-hidden="true"></span><code>#c8a7c7</code></li>
-        <li title="3: GC content, #6c747d"><span class="palette-index">3</span><span class="palette-chip" style="background:#6c747d" aria-hidden="true"></span><code>#6c747d</code></li>
-        <li title="4: GC skew+, #8eb7a3"><span class="palette-index">4</span><span class="palette-chip" style="background:#8eb7a3" aria-hidden="true"></span><code>#8eb7a3</code></li>
-        <li title="5: GC skew-, #b68c94"><span class="palette-index">5</span><span class="palette-chip" style="background:#b68c94" aria-hidden="true"></span><code>#b68c94</code></li>
-        <li title="6: ORF, #b6a797"><span class="palette-index">6</span><span class="palette-chip" style="background:#b6a797" aria-hidden="true"></span><code>#b6a797</code></li>
-        <li title="7: Extra 1, #a0bdd8"><span class="palette-index">7</span><span class="palette-chip" style="background:#a0bdd8" aria-hidden="true"></span><code>#a0bdd8</code></li>
-        <li title="8: Extra 2, #956da4"><span class="palette-index">8</span><span class="palette-chip" style="background:#956da4" aria-hidden="true"></span><code>#956da4</code></li>
-        <li title="9: Extra 3, #d3cbd8"><span class="palette-index">9</span><span class="palette-chip" style="background:#d3cbd8" aria-hidden="true"></span><code>#d3cbd8</code></li>
-        <li title="10: Extra 4, #5d909f"><span class="palette-index">10</span><span class="palette-chip" style="background:#5d909f" aria-hidden="true"></span><code>#5d909f</code></li>
-        <li title="11: Extra 5, #eaf2fd"><span class="palette-index">11</span><span class="palette-chip" style="background:#eaf2fd" aria-hidden="true"></span><code>#eaf2fd</code></li>
-      </ol>
-    </div>
-    </div>
-  </section>
-  <section class="theme-reference-item" data-theme="quantum" aria-labelledby="preset-quantum">
-    <div class="theme-reference-info">
-      <h3 id="preset-quantum">Quantum</h3>
-      <p class="theme-reference-meta"><code>quantum</code> · Default: <strong>dark</strong></p>
-      <p>Electric blue, violet, cyan, and spectral pink and green accents on nearly black navy.</p>
-    </div>
-    <div class="theme-reference-palettes">
-    <div class="theme-reference-appearance" data-mode="light" style="background:#ffffff;color:#172033">
-      <div class="palette-label"><strong>Light</strong><span>Background <code>#ffffff</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Quantum light palette">
-        <li title="0: CDS, #1b77b7"><span class="palette-index">0</span><span class="palette-chip" style="background:#1b77b7" aria-hidden="true"></span><code>#1b77b7</code></li>
-        <li title="1: tRNA, #6138ca"><span class="palette-index">1</span><span class="palette-chip" style="background:#6138ca" aria-hidden="true"></span><code>#6138ca</code></li>
-        <li title="2: rRNA, #494398"><span class="palette-index">2</span><span class="palette-chip" style="background:#494398" aria-hidden="true"></span><code>#494398</code></li>
-        <li title="3: GC content, #526b83"><span class="palette-index">3</span><span class="palette-chip" style="background:#526b83" aria-hidden="true"></span><code>#526b83</code></li>
-        <li title="4: GC skew+, #008692"><span class="palette-index">4</span><span class="palette-chip" style="background:#008692" aria-hidden="true"></span><code>#008692</code></li>
-        <li title="5: GC skew-, #b0249a"><span class="palette-index">5</span><span class="palette-chip" style="background:#b0249a" aria-hidden="true"></span><code>#b0249a</code></li>
-        <li title="6: ORF, #cf4ea2"><span class="palette-index">6</span><span class="palette-chip" style="background:#cf4ea2" aria-hidden="true"></span><code>#cf4ea2</code></li>
-        <li title="7: Extra 1, #6794a2"><span class="palette-index">7</span><span class="palette-chip" style="background:#6794a2" aria-hidden="true"></span><code>#6794a2</code></li>
-        <li title="8: Extra 2, #6b8c0b"><span class="palette-index">8</span><span class="palette-chip" style="background:#6b8c0b" aria-hidden="true"></span><code>#6b8c0b</code></li>
-        <li title="9: Extra 3, #3761c4"><span class="palette-index">9</span><span class="palette-chip" style="background:#3761c4" aria-hidden="true"></span><code>#3761c4</code></li>
-        <li title="10: Extra 4, #32816c"><span class="palette-index">10</span><span class="palette-chip" style="background:#32816c" aria-hidden="true"></span><code>#32816c</code></li>
-        <li title="11: Extra 5, #6669a6"><span class="palette-index">11</span><span class="palette-chip" style="background:#6669a6" aria-hidden="true"></span><code>#6669a6</code></li>
-      </ol>
-    </div>
-    <div class="theme-reference-appearance" data-mode="dark" style="background:#000510;color:#ffffff">
-      <div class="palette-label"><strong>Dark</strong><span>Background <code>#000510</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Quantum dark palette">
-        <li title="0: CDS, #5bb8ef"><span class="palette-index">0</span><span class="palette-chip" style="background:#5bb8ef" aria-hidden="true"></span><code>#5bb8ef</code></li>
-        <li title="1: tRNA, #a47bff"><span class="palette-index">1</span><span class="palette-chip" style="background:#a47bff" aria-hidden="true"></span><code>#a47bff</code></li>
-        <li title="2: rRNA, #8884d7"><span class="palette-index">2</span><span class="palette-chip" style="background:#8884d7" aria-hidden="true"></span><code>#8884d7</code></li>
-        <li title="3: GC content, #91a6bf"><span class="palette-index">3</span><span class="palette-chip" style="background:#91a6bf" aria-hidden="true"></span><code>#91a6bf</code></li>
-        <li title="4: GC skew+, #28cddd"><span class="palette-index">4</span><span class="palette-chip" style="background:#28cddd" aria-hidden="true"></span><code>#28cddd</code></li>
-        <li title="5: GC skew-, #df58c6"><span class="palette-index">5</span><span class="palette-chip" style="background:#df58c6" aria-hidden="true"></span><code>#df58c6</code></li>
-        <li title="6: ORF, #f183c9"><span class="palette-index">6</span><span class="palette-chip" style="background:#f183c9" aria-hidden="true"></span><code>#f183c9</code></li>
-        <li title="7: Extra 1, #b4e5ed"><span class="palette-index">7</span><span class="palette-chip" style="background:#b4e5ed" aria-hidden="true"></span><code>#b4e5ed</code></li>
-        <li title="8: Extra 2, #b4e33c"><span class="palette-index">8</span><span class="palette-chip" style="background:#b4e33c" aria-hidden="true"></span><code>#b4e33c</code></li>
-        <li title="9: Extra 3, #649efb"><span class="palette-index">9</span><span class="palette-chip" style="background:#649efb" aria-hidden="true"></span><code>#649efb</code></li>
-        <li title="10: Extra 4, #88d9bd"><span class="palette-index">10</span><span class="palette-chip" style="background:#88d9bd" aria-hidden="true"></span><code>#88d9bd</code></li>
-        <li title="11: Extra 5, #b0b9ef"><span class="palette-index">11</span><span class="palette-chip" style="background:#b0b9ef" aria-hidden="true"></span><code>#b0b9ef</code></li>
-      </ol>
-    </div>
-    </div>
-  </section>
-  <section class="theme-reference-item" data-theme="radiant_ocean" aria-labelledby="preset-radiant_ocean">
-    <div class="theme-reference-info">
-      <h3 id="preset-radiant_ocean">Radiant Ocean</h3>
-      <p class="theme-reference-meta"><code>radiant_ocean</code> · Default: <strong>dark</strong></p>
-      <p>Luminous blue, turquoise, and seafoam with sunlit coral and gold on midnight blue.</p>
-    </div>
-    <div class="theme-reference-palettes">
-    <div class="theme-reference-appearance" data-mode="light" style="background:#ffffff;color:#172033">
-      <div class="palette-label"><strong>Light</strong><span>Background <code>#ffffff</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Radiant Ocean light palette">
-        <li title="0: CDS, #2857b9"><span class="palette-index">0</span><span class="palette-chip" style="background:#2857b9" aria-hidden="true"></span><code>#2857b9</code></li>
-        <li title="1: tRNA, #b95e55"><span class="palette-index">1</span><span class="palette-chip" style="background:#b95e55" aria-hidden="true"></span><code>#b95e55</code></li>
-        <li title="2: rRNA, #548b9b"><span class="palette-index">2</span><span class="palette-chip" style="background:#548b9b" aria-hidden="true"></span><code>#548b9b</code></li>
-        <li title="3: GC content, #546675"><span class="palette-index">3</span><span class="palette-chip" style="background:#546675" aria-hidden="true"></span><code>#546675</code></li>
-        <li title="4: GC skew+, #016b70"><span class="palette-index">4</span><span class="palette-chip" style="background:#016b70" aria-hidden="true"></span><code>#016b70</code></li>
-        <li title="5: GC skew-, #146c48"><span class="palette-index">5</span><span class="palette-chip" style="background:#146c48" aria-hidden="true"></span><code>#146c48</code></li>
-        <li title="6: ORF, #a16d18"><span class="palette-index">6</span><span class="palette-chip" style="background:#a16d18" aria-hidden="true"></span><code>#a16d18</code></li>
-        <li title="7: Extra 1, #3e3a8d"><span class="palette-index">7</span><span class="palette-chip" style="background:#3e3a8d" aria-hidden="true"></span><code>#3e3a8d</code></li>
-        <li title="8: Extra 2, #067696"><span class="palette-index">8</span><span class="palette-chip" style="background:#067696" aria-hidden="true"></span><code>#067696</code></li>
-        <li title="9: Extra 3, #388c7b"><span class="palette-index">9</span><span class="palette-chip" style="background:#388c7b" aria-hidden="true"></span><code>#388c7b</code></li>
-        <li title="10: Extra 4, #2e9c9f"><span class="palette-index">10</span><span class="palette-chip" style="background:#2e9c9f" aria-hidden="true"></span><code>#2e9c9f</code></li>
-        <li title="11: Extra 5, #6669a6"><span class="palette-index">11</span><span class="palette-chip" style="background:#6669a6" aria-hidden="true"></span><code>#6669a6</code></li>
-      </ol>
-    </div>
-    <div class="theme-reference-appearance" data-mode="dark" style="background:#03030f;color:#ffffff">
-      <div class="palette-label"><strong>Dark</strong><span>Background <code>#03030f</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Radiant Ocean dark palette">
-        <li title="0: CDS, #759bfa"><span class="palette-index">0</span><span class="palette-chip" style="background:#759bfa" aria-hidden="true"></span><code>#759bfa</code></li>
-        <li title="1: tRNA, #f3a28f"><span class="palette-index">1</span><span class="palette-chip" style="background:#f3a28f" aria-hidden="true"></span><code>#f3a28f</code></li>
-        <li title="2: rRNA, #b4e5ed"><span class="palette-index">2</span><span class="palette-chip" style="background:#b4e5ed" aria-hidden="true"></span><code>#b4e5ed</code></li>
-        <li title="3: GC content, #a4b9c6"><span class="palette-index">3</span><span class="palette-chip" style="background:#a4b9c6" aria-hidden="true"></span><code>#a4b9c6</code></li>
-        <li title="4: GC skew+, #28cddd"><span class="palette-index">4</span><span class="palette-chip" style="background:#28cddd" aria-hidden="true"></span><code>#28cddd</code></li>
-        <li title="5: GC skew-, #51b97e"><span class="palette-index">5</span><span class="palette-chip" style="background:#51b97e" aria-hidden="true"></span><code>#51b97e</code></li>
-        <li title="6: ORF, #e7b648"><span class="palette-index">6</span><span class="palette-chip" style="background:#e7b648" aria-hidden="true"></span><code>#e7b648</code></li>
-        <li title="7: Extra 1, #9381d4"><span class="palette-index">7</span><span class="palette-chip" style="background:#9381d4" aria-hidden="true"></span><code>#9381d4</code></li>
-        <li title="8: Extra 2, #6fb8c3"><span class="palette-index">8</span><span class="palette-chip" style="background:#6fb8c3" aria-hidden="true"></span><code>#6fb8c3</code></li>
-        <li title="9: Extra 3, #88d9bd"><span class="palette-index">9</span><span class="palette-chip" style="background:#88d9bd" aria-hidden="true"></span><code>#88d9bd</code></li>
-        <li title="10: Extra 4, #33b0a8"><span class="palette-index">10</span><span class="palette-chip" style="background:#33b0a8" aria-hidden="true"></span><code>#33b0a8</code></li>
-        <li title="11: Extra 5, #b0b9ef"><span class="palette-index">11</span><span class="palette-chip" style="background:#b0b9ef" aria-hidden="true"></span><code>#b0b9ef</code></li>
-      </ol>
-    </div>
-    </div>
-  </section>
-  <section class="theme-reference-item" data-theme="sepia" aria-labelledby="preset-sepia">
-    <div class="theme-reference-info">
-      <h3 id="preset-sepia">Sepia</h3>
-      <p class="theme-reference-meta"><code>sepia</code> · Default: <strong>light</strong></p>
-      <p>Coffee, umber, ochre, parchment, and warm gray on an aged-paper background.</p>
-    </div>
-    <div class="theme-reference-palettes">
-    <div class="theme-reference-appearance" data-mode="light" style="background:#f3eadb;color:#111111">
-      <div class="palette-label"><strong>Light</strong><span>Background <code>#f3eadb</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Sepia light palette">
-        <li title="0: CDS, #65472b"><span class="palette-index">0</span><span class="palette-chip" style="background:#65472b" aria-hidden="true"></span><code>#65472b</code></li>
-        <li title="1: tRNA, #473733"><span class="palette-index">1</span><span class="palette-chip" style="background:#473733" aria-hidden="true"></span><code>#473733</code></li>
-        <li title="2: rRNA, #8b6a37"><span class="palette-index">2</span><span class="palette-chip" style="background:#8b6a37" aria-hidden="true"></span><code>#8b6a37</code></li>
-        <li title="3: GC content, #78685b"><span class="palette-index">3</span><span class="palette-chip" style="background:#78685b" aria-hidden="true"></span><code>#78685b</code></li>
-        <li title="4: GC skew+, #907c26"><span class="palette-index">4</span><span class="palette-chip" style="background:#907c26" aria-hidden="true"></span><code>#907c26</code></li>
-        <li title="5: GC skew-, #995024"><span class="palette-index">5</span><span class="palette-chip" style="background:#995024" aria-hidden="true"></span><code>#995024</code></li>
-        <li title="6: ORF, #733937"><span class="palette-index">6</span><span class="palette-chip" style="background:#733937" aria-hidden="true"></span><code>#733937</code></li>
-        <li title="7: Extra 1, #2e200c"><span class="palette-index">7</span><span class="palette-chip" style="background:#2e200c" aria-hidden="true"></span><code>#2e200c</code></li>
-        <li title="8: Extra 2, #a26a4f"><span class="palette-index">8</span><span class="palette-chip" style="background:#a26a4f" aria-hidden="true"></span><code>#a26a4f</code></li>
-        <li title="9: Extra 3, #4f1c06"><span class="palette-index">9</span><span class="palette-chip" style="background:#4f1c06" aria-hidden="true"></span><code>#4f1c06</code></li>
-        <li title="10: Extra 4, #8b7c54"><span class="palette-index">10</span><span class="palette-chip" style="background:#8b7c54" aria-hidden="true"></span><code>#8b7c54</code></li>
-        <li title="11: Extra 5, #1a1618"><span class="palette-index">11</span><span class="palette-chip" style="background:#1a1618" aria-hidden="true"></span><code>#1a1618</code></li>
+      <ol class="theme-reference-swatches" start="0" aria-label="Rich light palette">
+        <li title="0: CDS, #4477bb"><span class="palette-index">0</span><span class="palette-chip" style="background:#4477bb" aria-hidden="true"></span><code>#4477bb</code></li>
+        <li title="1: tRNA, #882288"><span class="palette-index">1</span><span class="palette-chip" style="background:#882288" aria-hidden="true"></span><code>#882288</code></li>
+        <li title="2: rRNA, #228833"><span class="palette-index">2</span><span class="palette-chip" style="background:#228833" aria-hidden="true"></span><code>#228833</code></li>
+        <li title="3: GC content, #444444"><span class="palette-index">3</span><span class="palette-chip" style="background:#444444" aria-hidden="true"></span><code>#444444</code></li>
+        <li title="4: GC skew+, #117788"><span class="palette-index">4</span><span class="palette-chip" style="background:#117788" aria-hidden="true"></span><code>#117788</code></li>
+        <li title="5: GC skew-, #cc4466"><span class="palette-index">5</span><span class="palette-chip" style="background:#cc4466" aria-hidden="true"></span><code>#cc4466</code></li>
+        <li title="6: ORF, #b69007"><span class="palette-index">6</span><span class="palette-chip" style="background:#b69007" aria-hidden="true"></span><code>#b69007</code></li>
+        <li title="7: Extra 1, #2255aa"><span class="palette-index">7</span><span class="palette-chip" style="background:#2255aa" aria-hidden="true"></span><code>#2255aa</code></li>
+        <li title="8: Extra 2, #993366"><span class="palette-index">8</span><span class="palette-chip" style="background:#993366" aria-hidden="true"></span><code>#993366</code></li>
+        <li title="9: Extra 3, #006644"><span class="palette-index">9</span><span class="palette-chip" style="background:#006644" aria-hidden="true"></span><code>#006644</code></li>
+        <li title="10: Extra 4, #bb4488"><span class="palette-index">10</span><span class="palette-chip" style="background:#bb4488" aria-hidden="true"></span><code>#bb4488</code></li>
+        <li title="11: Extra 5, #775500"><span class="palette-index">11</span><span class="palette-chip" style="background:#775500" aria-hidden="true"></span><code>#775500</code></li>
       </ol>
     </div>
     <div class="theme-reference-appearance" data-mode="dark" style="background:#111827;color:#f3f4f6">
       <div class="palette-label"><strong>Dark</strong><span>Background <code>#111827</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Sepia dark palette">
-        <li title="0: CDS, #ab855a"><span class="palette-index">0</span><span class="palette-chip" style="background:#ab855a" aria-hidden="true"></span><code>#ab855a</code></li>
-        <li title="1: tRNA, #8d7b75"><span class="palette-index">1</span><span class="palette-chip" style="background:#8d7b75" aria-hidden="true"></span><code>#8d7b75</code></li>
-        <li title="2: rRNA, #b8ad75"><span class="palette-index">2</span><span class="palette-chip" style="background:#b8ad75" aria-hidden="true"></span><code>#b8ad75</code></li>
-        <li title="3: GC content, #b6a797"><span class="palette-index">3</span><span class="palette-chip" style="background:#b6a797" aria-hidden="true"></span><code>#b6a797</code></li>
-        <li title="4: GC skew+, #baa44a"><span class="palette-index">4</span><span class="palette-chip" style="background:#baa44a" aria-hidden="true"></span><code>#baa44a</code></li>
-        <li title="5: GC skew-, #ce783c"><span class="palette-index">5</span><span class="palette-chip" style="background:#ce783c" aria-hidden="true"></span><code>#ce783c</code></li>
-        <li title="6: ORF, #ad6b69"><span class="palette-index">6</span><span class="palette-chip" style="background:#ad6b69" aria-hidden="true"></span><code>#ad6b69</code></li>
-        <li title="7: Extra 1, #daccac"><span class="palette-index">7</span><span class="palette-chip" style="background:#daccac" aria-hidden="true"></span><code>#daccac</code></li>
-        <li title="8: Extra 2, #e1af85"><span class="palette-index">8</span><span class="palette-chip" style="background:#e1af85" aria-hidden="true"></span><code>#e1af85</code></li>
-        <li title="9: Extra 3, #c69485"><span class="palette-index">9</span><span class="palette-chip" style="background:#c69485" aria-hidden="true"></span><code>#c69485</code></li>
-        <li title="10: Extra 4, #fbefbd"><span class="palette-index">10</span><span class="palette-chip" style="background:#fbefbd" aria-hidden="true"></span><code>#fbefbd</code></li>
-        <li title="11: Extra 5, #9f9a9e"><span class="palette-index">11</span><span class="palette-chip" style="background:#9f9a9e" aria-hidden="true"></span><code>#9f9a9e</code></li>
-      </ol>
-    </div>
-    </div>
-  </section>
-  <section class="theme-reference-item" data-theme="solar_flare" aria-labelledby="preset-solar_flare">
-    <div class="theme-reference-info">
-      <h3 id="preset-solar_flare">Solar Flare</h3>
-      <p class="theme-reference-meta"><code>solar_flare</code> · Default: <strong>dark</strong></p>
-      <p>Solar gold, amber, orange, scarlet, and pale heat highlights on nearly black brown.</p>
-    </div>
-    <div class="theme-reference-palettes">
-    <div class="theme-reference-appearance" data-mode="light" style="background:#ffffff;color:#172033">
-      <div class="palette-label"><strong>Light</strong><span>Background <code>#ffffff</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Solar Flare light palette">
-        <li title="0: CDS, #a16d18"><span class="palette-index">0</span><span class="palette-chip" style="background:#a16d18" aria-hidden="true"></span><code>#a16d18</code></li>
-        <li title="1: tRNA, #c9440e"><span class="palette-index">1</span><span class="palette-chip" style="background:#c9440e" aria-hidden="true"></span><code>#c9440e</code></li>
-        <li title="2: rRNA, #948059"><span class="palette-index">2</span><span class="palette-chip" style="background:#948059" aria-hidden="true"></span><code>#948059</code></li>
-        <li title="3: GC content, #545259"><span class="palette-index">3</span><span class="palette-chip" style="background:#545259" aria-hidden="true"></span><code>#545259</code></li>
-        <li title="4: GC skew+, #b05d33"><span class="palette-index">4</span><span class="palette-chip" style="background:#b05d33" aria-hidden="true"></span><code>#b05d33</code></li>
-        <li title="5: GC skew-, #c42b3c"><span class="palette-index">5</span><span class="palette-chip" style="background:#c42b3c" aria-hidden="true"></span><code>#c42b3c</code></li>
-        <li title="6: ORF, #b95e55"><span class="palette-index">6</span><span class="palette-chip" style="background:#b95e55" aria-hidden="true"></span><code>#b95e55</code></li>
-        <li title="7: Extra 1, #98820f"><span class="palette-index">7</span><span class="palette-chip" style="background:#98820f" aria-hidden="true"></span><code>#98820f</code></li>
-        <li title="8: Extra 2, #d07a2d"><span class="palette-index">8</span><span class="palette-chip" style="background:#d07a2d" aria-hidden="true"></span><code>#d07a2d</code></li>
-        <li title="9: Extra 3, #84342c"><span class="palette-index">9</span><span class="palette-chip" style="background:#84342c" aria-hidden="true"></span><code>#84342c</code></li>
-        <li title="10: Extra 4, #7e531c"><span class="palette-index">10</span><span class="palette-chip" style="background:#7e531c" aria-hidden="true"></span><code>#7e531c</code></li>
-        <li title="11: Extra 5, #85818c"><span class="palette-index">11</span><span class="palette-chip" style="background:#85818c" aria-hidden="true"></span><code>#85818c</code></li>
-      </ol>
-    </div>
-    <div class="theme-reference-appearance" data-mode="dark" style="background:#060200;color:#ffffff">
-      <div class="palette-label"><strong>Dark</strong><span>Background <code>#060200</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Solar Flare dark palette">
-        <li title="0: CDS, #e7b648"><span class="palette-index">0</span><span class="palette-chip" style="background:#e7b648" aria-hidden="true"></span><code>#e7b648</code></li>
-        <li title="1: tRNA, #f66a26"><span class="palette-index">1</span><span class="palette-chip" style="background:#f66a26" aria-hidden="true"></span><code>#f66a26</code></li>
-        <li title="2: rRNA, #d6c69e"><span class="palette-index">2</span><span class="palette-chip" style="background:#d6c69e" aria-hidden="true"></span><code>#d6c69e</code></li>
-        <li title="3: GC content, #a6a0ad"><span class="palette-index">3</span><span class="palette-chip" style="background:#a6a0ad" aria-hidden="true"></span><code>#a6a0ad</code></li>
-        <li title="4: GC skew+, #d89863"><span class="palette-index">4</span><span class="palette-chip" style="background:#d89863" aria-hidden="true"></span><code>#d89863</code></li>
-        <li title="5: GC skew-, #f04d64"><span class="palette-index">5</span><span class="palette-chip" style="background:#f04d64" aria-hidden="true"></span><code>#f04d64</code></li>
-        <li title="6: ORF, #f3a28f"><span class="palette-index">6</span><span class="palette-chip" style="background:#f3a28f" aria-hidden="true"></span><code>#f3a28f</code></li>
-        <li title="7: Extra 1, #dbd050"><span class="palette-index">7</span><span class="palette-chip" style="background:#dbd050" aria-hidden="true"></span><code>#dbd050</code></li>
-        <li title="8: Extra 2, #f0a124"><span class="palette-index">8</span><span class="palette-chip" style="background:#f0a124" aria-hidden="true"></span><code>#f0a124</code></li>
-        <li title="9: Extra 3, #be6b5c"><span class="palette-index">9</span><span class="palette-chip" style="background:#be6b5c" aria-hidden="true"></span><code>#be6b5c</code></li>
-        <li title="10: Extra 4, #c18528"><span class="palette-index">10</span><span class="palette-chip" style="background:#c18528" aria-hidden="true"></span><code>#c18528</code></li>
-        <li title="11: Extra 5, #f0edf6"><span class="palette-index">11</span><span class="palette-chip" style="background:#f0edf6" aria-hidden="true"></span><code>#f0edf6</code></li>
-      </ol>
-    </div>
-    </div>
-  </section>
-  <section class="theme-reference-item" data-theme="supernova" aria-labelledby="preset-supernova">
-    <div class="theme-reference-info">
-      <h3 id="preset-supernova">Supernova</h3>
-      <p class="theme-reference-meta"><code>supernova</code> · Default: <strong>dark</strong></p>
-      <p>Scarlet, stellar blue, gold, violet, and magenta on black.</p>
-    </div>
-    <div class="theme-reference-palettes">
-    <div class="theme-reference-appearance" data-mode="light" style="background:#ffffff;color:#172033">
-      <div class="palette-label"><strong>Light</strong><span>Background <code>#ffffff</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Supernova light palette">
-        <li title="0: CDS, #c42b3c"><span class="palette-index">0</span><span class="palette-chip" style="background:#c42b3c" aria-hidden="true"></span><code>#c42b3c</code></li>
-        <li title="1: tRNA, #428fa8"><span class="palette-index">1</span><span class="palette-chip" style="background:#428fa8" aria-hidden="true"></span><code>#428fa8</code></li>
-        <li title="2: rRNA, #948059"><span class="palette-index">2</span><span class="palette-chip" style="background:#948059" aria-hidden="true"></span><code>#948059</code></li>
-        <li title="3: GC content, #bc7419"><span class="palette-index">3</span><span class="palette-chip" style="background:#bc7419" aria-hidden="true"></span><code>#bc7419</code></li>
-        <li title="4: GC skew+, #b0249a"><span class="palette-index">4</span><span class="palette-chip" style="background:#b0249a" aria-hidden="true"></span><code>#b0249a</code></li>
-        <li title="5: GC skew-, #494398"><span class="palette-index">5</span><span class="palette-chip" style="background:#494398" aria-hidden="true"></span><code>#494398</code></li>
-        <li title="6: ORF, #6138ca"><span class="palette-index">6</span><span class="palette-chip" style="background:#6138ca" aria-hidden="true"></span><code>#6138ca</code></li>
-        <li title="7: Extra 1, #0e7075"><span class="palette-index">7</span><span class="palette-chip" style="background:#0e7075" aria-hidden="true"></span><code>#0e7075</code></li>
-        <li title="8: Extra 2, #8e6702"><span class="palette-index">8</span><span class="palette-chip" style="background:#8e6702" aria-hidden="true"></span><code>#8e6702</code></li>
-        <li title="9: Extra 3, #3761c4"><span class="palette-index">9</span><span class="palette-chip" style="background:#3761c4" aria-hidden="true"></span><code>#3761c4</code></li>
-        <li title="10: Extra 4, #cf4ea2"><span class="palette-index">10</span><span class="palette-chip" style="background:#cf4ea2" aria-hidden="true"></span><code>#cf4ea2</code></li>
-        <li title="11: Extra 5, #85818c"><span class="palette-index">11</span><span class="palette-chip" style="background:#85818c" aria-hidden="true"></span><code>#85818c</code></li>
-      </ol>
-    </div>
-    <div class="theme-reference-appearance" data-mode="dark" style="background:#000000;color:#ffffff">
-      <div class="palette-label"><strong>Dark</strong><span>Background <code>#000000</code></span></div>
-      <ol class="theme-reference-swatches" start="0" aria-label="Supernova dark palette">
-        <li title="0: CDS, #f04d64"><span class="palette-index">0</span><span class="palette-chip" style="background:#f04d64" aria-hidden="true"></span><code>#f04d64</code></li>
-        <li title="1: tRNA, #7ed5e8"><span class="palette-index">1</span><span class="palette-chip" style="background:#7ed5e8" aria-hidden="true"></span><code>#7ed5e8</code></li>
-        <li title="2: rRNA, #d6c69e"><span class="palette-index">2</span><span class="palette-chip" style="background:#d6c69e" aria-hidden="true"></span><code>#d6c69e</code></li>
-        <li title="3: GC content, #f6a62b"><span class="palette-index">3</span><span class="palette-chip" style="background:#f6a62b" aria-hidden="true"></span><code>#f6a62b</code></li>
-        <li title="4: GC skew+, #df58c6"><span class="palette-index">4</span><span class="palette-chip" style="background:#df58c6" aria-hidden="true"></span><code>#df58c6</code></li>
-        <li title="5: GC skew-, #8884d7"><span class="palette-index">5</span><span class="palette-chip" style="background:#8884d7" aria-hidden="true"></span><code>#8884d7</code></li>
-        <li title="6: ORF, #a47bff"><span class="palette-index">6</span><span class="palette-chip" style="background:#a47bff" aria-hidden="true"></span><code>#a47bff</code></li>
-        <li title="7: Extra 1, #1dc8d0"><span class="palette-index">7</span><span class="palette-chip" style="background:#1dc8d0" aria-hidden="true"></span><code>#1dc8d0</code></li>
-        <li title="8: Extra 2, #f3c153"><span class="palette-index">8</span><span class="palette-chip" style="background:#f3c153" aria-hidden="true"></span><code>#f3c153</code></li>
-        <li title="9: Extra 3, #649efb"><span class="palette-index">9</span><span class="palette-chip" style="background:#649efb" aria-hidden="true"></span><code>#649efb</code></li>
-        <li title="10: Extra 4, #f183c9"><span class="palette-index">10</span><span class="palette-chip" style="background:#f183c9" aria-hidden="true"></span><code>#f183c9</code></li>
-        <li title="11: Extra 5, #f0edf6"><span class="palette-index">11</span><span class="palette-chip" style="background:#f0edf6" aria-hidden="true"></span><code>#f0edf6</code></li>
+      <ol class="theme-reference-swatches" start="0" aria-label="Rich dark palette">
+        <li title="0: CDS, #83b0f9"><span class="palette-index">0</span><span class="palette-chip" style="background:#83b0f9" aria-hidden="true"></span><code>#83b0f9</code></li>
+        <li title="1: tRNA, #c65fc3"><span class="palette-index">1</span><span class="palette-chip" style="background:#c65fc3" aria-hidden="true"></span><code>#c65fc3</code></li>
+        <li title="2: rRNA, #65c46a"><span class="palette-index">2</span><span class="palette-chip" style="background:#65c46a" aria-hidden="true"></span><code>#65c46a</code></li>
+        <li title="3: GC content, #bebebe"><span class="palette-index">3</span><span class="palette-chip" style="background:#bebebe" aria-hidden="true"></span><code>#bebebe</code></li>
+        <li title="4: GC skew+, #5cb1c3"><span class="palette-index">4</span><span class="palette-chip" style="background:#5cb1c3" aria-hidden="true"></span><code>#5cb1c3</code></li>
+        <li title="5: GC skew-, #ff8da1"><span class="palette-index">5</span><span class="palette-chip" style="background:#ff8da1" aria-hidden="true"></span><code>#ff8da1</code></li>
+        <li title="6: ORF, #face53"><span class="palette-index">6</span><span class="palette-chip" style="background:#face53" aria-hidden="true"></span><code>#face53</code></li>
+        <li title="7: Extra 1, #688be8"><span class="palette-index">7</span><span class="palette-chip" style="background:#688be8" aria-hidden="true"></span><code>#688be8</code></li>
+        <li title="8: Extra 2, #d86e9e"><span class="palette-index">8</span><span class="palette-chip" style="background:#d86e9e" aria-hidden="true"></span><code>#d86e9e</code></li>
+        <li title="9: Extra 3, #4c9f79"><span class="palette-index">9</span><span class="palette-chip" style="background:#4c9f79" aria-hidden="true"></span><code>#4c9f79</code></li>
+        <li title="10: Extra 4, #fc80c3"><span class="palette-index">10</span><span class="palette-chip" style="background:#fc80c3" aria-hidden="true"></span><code>#fc80c3</code></li>
+        <li title="11: Extra 5, #b48c3d"><span class="palette-index">11</span><span class="palette-chip" style="background:#b48c3d" aria-hidden="true"></span><code>#b48c3d</code></li>
       </ol>
     </div>
     </div>

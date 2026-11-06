@@ -21,7 +21,6 @@ describe('Applying themes with authored color sources', () => {
   test('restores overrides and assignments before resolving colors in the requested mode', () => {
     const definition = {
       id: 'test',
-      defaultMode: 'light',
       palette: {
         light: ['#227733'],
         dark: ['#2e813c']

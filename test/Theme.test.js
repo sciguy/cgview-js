@@ -1,3 +1,4 @@
+import ProkseeThemes from '../src/themes/ProkseeThemes';
 import Color from '../src/Color';
 import ThemePlugin, {
   ThemeManager,
@@ -83,11 +84,11 @@ describe('ThemePlugin', () => {
   test('serializes Classic only after explicitly applying it', () => {
     cgv.theme.apply('classic', {draw: false});
     expect(cgv.theme.matches(Themes.classic)).toBe(true);
-    expect(cgv.theme.definition.defaultMode).toBe(Themes.classic.defaultMode);
+    expect(cgv.theme.definition).not.toHaveProperty('defaultMode');
     expect(cgv.theme.currentId).toBe('classic');
-    expect(cgv.theme.currentMode).toBe('default');
+    expect(cgv.theme.currentMode).toBe('light');
     expect(cgv.io.toJSON().cgview.theme).toMatchObject({
-      schemaVersion: 1, id: 'classic', mode: 'default', defaultMode: 'light',
+      schemaVersion: 1, id: 'classic', mode: 'light',
     });
     expect(cgv.io.toJSON().cgview.theme).not.toHaveProperty('definition');
     expect(cgv.io.toJSON().cgview.theme).not.toHaveProperty('overrides');
@@ -96,7 +97,6 @@ describe('ThemePlugin', () => {
   test('does not serialize registered themes that are not active', () => {
     cgv.theme.register('unused', {
       name: 'Unused',
-      defaultMode: 'light',
       colors: {
         background: ['#ffffff', '#111827']
       }
@@ -165,13 +165,18 @@ describe('ThemePlugin', () => {
     expect(first.legend.swatchColor.rgbaString).toBe(rgba(themeForMode(Themes.classic).legendItems.colors.cds));
   });
 
-  test('includes and applies the Proksee Theme set', () => {
+  test('keeps ten built-ins and registers the optional Proksee set explicitly', () => {
     expect(Object.keys(Themes)).toEqual([
       'classic',
       'modern',
       'vibrant',
       'colorblind',
-      ...prokseeThemeNames,
+      'okabe_ito',
+      'tol_muted',
+      'tol_bright',
+      'paired',
+      'soft',
+      'rich',
     ]);
     Object.entries(Themes).forEach(([id, theme]) => {
       expect(theme.id).toBe(id);
@@ -179,12 +184,14 @@ describe('ThemePlugin', () => {
       expect(theme.name).not.toHaveLength(0);
       expect(theme.description).toEqual(expect.any(String));
       expect(theme.description).not.toHaveLength(0);
-      expect(['light', 'dark']).toContain(theme.defaultMode);
+      expect(theme).not.toHaveProperty('defaultMode');
       expect(theme).not.toHaveProperty('sequence');
       expect(theme).not.toHaveProperty('centerLine');
     });
-    expect(Themes.deep_ocean.name).toBe('Deep Ocean');
-    expect(themeForMode(Themes.magma_ocean).legendItems.palette.slice(0, 8)).toEqual([
+    expect(Object.keys(ProkseeThemes)).toEqual(prokseeThemeNames);
+    Object.entries(ProkseeThemes).forEach(([id, theme]) => cgv.theme.register(id, theme));
+    expect(ProkseeThemes.deep_ocean.name).toBe('Deep Ocean');
+    expect(themeForMode(ProkseeThemes.magma_ocean, 'dark').legendItems.palette.slice(0, 8)).toEqual([
       '#d89863',
       '#b983e0',
       '#e7b648',
@@ -197,7 +204,7 @@ describe('ThemePlugin', () => {
 
     const cds = cgv.legend.addItems({name: 'CDS'})[0];
     prokseeThemeNames.forEach((id) => {
-      const theme = themeForMode(Themes[id]);
+      const theme = themeForMode(ProkseeThemes[id]);
       cgv.theme.apply(id, {draw: false});
 
       expect(cgv.settings.backgroundColor.rgbaString).toBe(rgba(theme.settings.backgroundColor));
@@ -207,11 +214,11 @@ describe('ThemePlugin', () => {
     });
   });
 
-  test('adapts the Proksee Theme set to opposite light and dark modes', () => {
+  test('resolves the Proksee Theme set in both light and dark modes', () => {
     const modes = ['light', 'dark'];
 
     prokseeThemeNames.forEach((id) => {
-      const source = Themes[id];
+      const source = ProkseeThemes[id];
       modes.forEach((mode) => {
         const theme = themeForMode(source, mode);
         const backgrounds = [theme.settings.backgroundColor, theme.legend.backgroundColor];
@@ -220,14 +227,13 @@ describe('ThemePlugin', () => {
         expect(theme.name).toBe(source.name);
         expect(theme.mode).toBe(mode);
         expect(theme).not.toHaveProperty('centerLine');
-        expect(themeForMode(source, 'default').mode).toBe(source.defaultMode);
+        expect(themeForMode(source).mode).toBe('light');
         expect(theme.legendItems.colors.cds).toBe(theme.legendItems.palette[0]);
         expect(theme.legendItems.colors.cds).not.toBe(theme.backbone.color);
         expect(new Set(theme.legendItems.palette).size).toBe(theme.legendItems.palette.length);
 
-        if (mode !== source.defaultMode) {
-          expect(theme.settings.backgroundColor).toBe(mode === 'light' ? '#ffffff' : '#111827');
-          expect(theme.ruler.color).toBe(mode === 'light' ? '#172033' : '#f3f4f6');
+        if (theme.settings.backgroundColor === (mode === 'light' ? '#ffffff' : '#111827')
+          && theme.ruler.color === (mode === 'light' ? '#172033' : '#f3f4f6')) {
           [
             ...theme.legendItems.palette,
             ...Object.values(theme.legendItems.colors),
@@ -242,13 +248,13 @@ describe('ThemePlugin', () => {
     });
   });
 
-  test('tracks and reports the applied mode while default uses the preset appearance', () => {
+  test('tracks and reports the explicitly selected appearance', () => {
     const updates = [];
     cgv.on('theme-update.mode-test', (event) => updates.push(event));
 
-    const lightAurora = cgv.theme.apply('aurora', {draw: false, mode: 'light'});
+    const lightAurora = cgv.theme.apply(ProkseeThemes.aurora, {draw: false, mode: 'light'});
 
-    expect(lightAurora).not.toBe(Themes.aurora);
+    expect(lightAurora).not.toBe(ProkseeThemes.aurora);
     expect(lightAurora.mode).toBe('light');
     expect(cgv.theme.current).toEqual(lightAurora);
     expect(cgv.theme.currentId).toBe('aurora');
@@ -259,18 +265,18 @@ describe('ThemePlugin', () => {
       mode: 'light',
     }));
 
-    const defaultAurora = cgv.theme.apply('aurora', {draw: false, mode: 'default'});
-    expect(defaultAurora).toEqual(cgv.theme.current);
-    expect(cgv.theme.matches(Themes.aurora)).toBe(true);
-    expect(defaultAurora.mode).toBe('dark');
-    expect(cgv.theme.currentMode).toBe('default');
+    const darkAurora = cgv.theme.apply(ProkseeThemes.aurora, {draw: false, mode: 'dark'});
+    expect(darkAurora).toEqual(cgv.theme.current);
+    expect(cgv.theme.matches(ProkseeThemes.aurora)).toBe(true);
+    expect(darkAurora.mode).toBe('dark');
+    expect(cgv.theme.currentMode).toBe('dark');
     expect(updates.at(-1)).toEqual(expect.objectContaining({
       id: 'aurora',
-      mode: 'default',
+      mode: 'dark',
     }));
   });
 
-  test.each(['default', 'light', 'dark'])('discards legacy center-line definitions in %s mode without mutating inputs', (mode) => {
+  test.each(['light', 'dark'])('discards legacy center-line definitions in %s mode without mutating inputs', (mode) => {
     const legacy = { ...Themes.modern,
       centerLine: {
         color: '#ff0000'
@@ -315,14 +321,17 @@ describe('ThemePlugin', () => {
   });
 
   test.each([
-    ['modern', 'default', 'dark', 'light'],
-    ['aurora', 'default', 'light', 'dark'],
-    [{colors: {background: ['#fafafa', '#111827']}}, 'default', 'dark', 'light'],
-    [{defaultMode: 'dark', colors: {background: ['#ffffff', '#121212']}}, 'default', 'light', 'dark'],
-    [{}, 'default', 'dark', 'light'],
+    ['modern', undefined, 'dark', 'light'],
+    ['aurora', undefined, 'dark', 'light'],
+    [{colors: {background: ['#fafafa', '#111827']}}, undefined, 'dark', 'light'],
+    [{colors: {background: ['#ffffff', '#121212']}}, 'dark', 'light', 'dark'],
+    [{}, undefined, 'dark', 'light'],
     ['aurora', 'light', 'dark', 'light'],
     ['modern', 'dark', 'light', 'dark'],
   ])('toggles %j from %s to %s and back to %s', (theme, mode, nextMode, originalMode) => {
+    if (typeof theme === 'string' && ProkseeThemes[theme]) {
+      cgv.theme.register(theme, ProkseeThemes[theme]);
+    }
     cgv.theme.apply(theme, {draw: false, mode});
     const definition = cgv.theme.definition;
     const background = cgv.settings.backgroundColor.rgbaString;
@@ -454,7 +463,6 @@ describe('ThemePlugin', () => {
     const palette = ['#778899'];
 
     cgv.theme.apply({
-      defaultMode: 'dark',
       id: 'custom',
       name: 'Custom',
       colors: {
@@ -493,7 +501,7 @@ describe('ThemePlugin', () => {
         'cds 2': ['#234567', '#234567'],
         'repeat region': ['#654321', '#654321']
       }
-    }, {draw: false});
+    }, {draw: false, mode: 'dark'});
 
     expect(cgv.settings.backgroundColor.rgbaString).toBe(rgba('#101820'));
     expect(cgv.settings.borderColor.rgbaString).toBe(rgba('#f2aa4c'));
@@ -597,8 +605,8 @@ describe('ThemePlugin', () => {
   test('uses a palette seed for AMR in every preset without reserving absent categories', () => {
     const item = cgv.legend.addItems({name: 'AMR'})[0];
     Object.values(Themes).forEach((theme) => {
-      cgv.theme.apply(theme.id, {draw: false, mode: 'default'});
-      expect(theme.palette[theme.defaultMode].map(rgba)).toContain(item.swatchColor.rgbaString);
+      cgv.theme.apply(theme.id, {draw: false, mode: 'light'});
+      expect(theme.palette.light.map(rgba)).toContain(item.swatchColor.rgbaString);
       expect(cgv.theme.toJSON()).not.toHaveProperty('colorOrder');
     });
   });
@@ -607,16 +615,16 @@ describe('ThemePlugin', () => {
     const cds = cgv.legend.addItems({name: 'CDS'})[0];
     const amr = cgv.legend.addItems({name: 'AMR'})[0];
     const fallbackItems = cgv.legend.addItems(
-      Array.from({length: themeForMode(Themes.blueprint).legendItems.palette.length}, (_, index) => ({
+      Array.from({length: themeForMode(ProkseeThemes.blueprint).legendItems.palette.length}, (_, index) => ({
         name: `Unlisted category ${index + 1}`,
       })),
     );
 
-    cgv.theme.apply('blueprint', {draw: false});
+    cgv.theme.apply(ProkseeThemes.blueprint, {draw: false});
 
     const fallbackColors = [amr, ...fallbackItems].map((item) => item.swatchColor.rgbaString);
-    const cdsColor = rgba(themeForMode(Themes.blueprint).legendItems.colors.cds);
-    themeForMode(Themes.blueprint).legendItems.palette.slice(1).forEach((color) => {
+    const cdsColor = rgba(themeForMode(ProkseeThemes.blueprint).legendItems.colors.cds);
+    themeForMode(ProkseeThemes.blueprint).legendItems.palette.slice(1).forEach((color) => {
       expect(fallbackColors).toContain(rgba(color));
     });
     expect(fallbackColors).not.toContain(cdsColor);
@@ -627,9 +635,9 @@ describe('ThemePlugin', () => {
   test('unknown and hypothetical categories use palette colors instead of divider gray', () => {
     const names = ['Other', 'Unknown', 'Unknown function', 'Hypothetical', 'Hypothetical protein'];
     const items = cgv.legend.addItems(names.map(name => ({name})));
-    cgv.theme.apply('blueprint', {draw: false});
+    cgv.theme.apply(ProkseeThemes.blueprint, {draw: false});
 
-    const palette = themeForMode(Themes.blueprint).legendItems.palette.map(rgba);
+    const palette = themeForMode(ProkseeThemes.blueprint).legendItems.palette.map(rgba);
     items.forEach(item => expect(palette).toContain(item.swatchColor.rgbaString));
     expect(new Set(items.map(item => item.swatchColor.rgbaString)).size).toBe(items.length);
     expect(Object.keys(cgv.theme.toJSON().legendAssignments)).toEqual(names.map(name => name.toLowerCase()).sort());
@@ -640,12 +648,12 @@ describe('ThemePlugin', () => {
     const items = cgv.legend.addItems(names.map(name => ({name})));
     Object.values(Themes).forEach((theme) => {
       const palette = {light: [...theme.palette.light].reverse(), dark: [...theme.palette.dark].reverse()};
-      const expected = palette[theme.defaultMode].slice(0, 7);
+      const expected = palette.light.slice(0, 7);
       expect(names.map(name => theme.legendColors[name])).toEqual([0, 1, 2, 3, 4, 5, 6]);
       cgv.theme.apply({
         ...theme,
         palette,
-      }, {draw: false, mode: 'default'});
+      }, {draw: false, mode: 'light'});
       expect(items.map(item => item.swatchColor.rgbaString)).toEqual(expected.map(rgba));
       expect(cgv.theme.toJSON()).not.toHaveProperty('legendAssignments');
     });
@@ -705,15 +713,15 @@ describe('ThemePlugin', () => {
     ];
     const items = cgv.legend.addItems(names.map((name) => ({name})));
 
-    cgv.theme.apply('blueprint', {draw: false});
+    cgv.theme.apply(ProkseeThemes.blueprint, {draw: false});
 
     const assignedColors = items.map((item) => item.swatchColor.rgbaString);
     expect(new Set(assignedColors).size).toBe(items.length);
     expect(assignedColors.slice(0, 6))
-      .toEqual(themeForMode(Themes.blueprint).legendItems.palette.slice(0, 6).map(rgba));
-    themeForMode(Themes.blueprint).legendItems.palette.forEach(color => expect(assignedColors).toContain(rgba(color)));
+      .toEqual(themeForMode(ProkseeThemes.blueprint).legendItems.palette.slice(0, 6).map(rgba));
+    themeForMode(ProkseeThemes.blueprint).legendItems.palette.forEach(color => expect(assignedColors).toContain(rgba(color)));
     expect(items[names.indexOf('ORF')].swatchColor.rgbaString)
-      .toBe(rgba(themeForMode(Themes.blueprint).legendItems.palette[6]));
+      .toBe(rgba(themeForMode(ProkseeThemes.blueprint).legendItems.palette[6]));
     expect(Object.keys(cgv.theme.toJSON().legendAssignments)).toHaveLength(names.length - 7);
   });
 
@@ -792,8 +800,9 @@ describe('ThemePlugin', () => {
   });
 
   test.each(['classic', 'aurora'])('the first explicit legend color can match %s without customizing it', (id) => {
-    cgv.theme.apply(id, {draw: false});
-    const color = themeForMode(Themes[id]).legendItems.colors.cds;
+    const definition = Themes[id] || ProkseeThemes[id];
+    cgv.theme.apply(definition, {draw: false});
+    const color = themeForMode(definition).legendItems.colors.cds;
     const item = cgv.legend.addItems({name: 'CDS', swatchColor: color})[0];
     expect(cgv.theme.customized).toBe(false);
     expect(cgv.theme.overrides.legendItems).toBeUndefined();
@@ -971,7 +980,6 @@ describe('ThemePlugin', () => {
     cgv.theme.apply({
       id: 'partial',
       name: 'Partial',
-      defaultMode: 'light',
       legendColors: {
         cds: ['#abcdef', '#abcdef']
       }
@@ -1037,7 +1045,6 @@ describe('ThemePlugin', () => {
     cgv.theme.register('ocean', {
       id: 'ignored',
       name: 'Ocean',
-      defaultMode: 'dark',
       colors: {
         background: ['#ffffff', '#071a2b']
       },
@@ -1177,6 +1184,6 @@ describe('ThemePlugin', () => {
 
   test('rejects unknown theme modes', () => {
     expect(() => cgv.theme.apply('modern', {mode: 'paper'})).toThrow(/Invalid theme mode/);
-    expect(() => themeForMode({...Themes.modern, defaultMode: 'paper'})).toThrow(/Invalid theme defaultMode/);
+    expect(() => themeForMode({...Themes.modern, defaultMode: 'paper'})).toThrow(/Unknown theme definition field 'defaultMode'/);
   });
 });

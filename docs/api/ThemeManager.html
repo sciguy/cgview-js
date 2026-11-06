@@ -105,14 +105,10 @@
         <div class="class-description"><p>Per-viewer theme API installed as <code>cgv.theme</code> by the standard ThemePlugin.
 Applying a theme updates the map's actual color properties and redraws by
 default, so themed colors are included in JSON, SVG, and image exports.</p>
-<p>Built-in themes include <code>classic</code>, <code>modern</code>, <code>vibrant</code>, and <code>colorblind</code>, plus
-25 additional themes, all with 12 paired light/dark seed colors, from the
-Proksee Theme set:
-<code>arctic</code>, <code>aurora</code>, <code>bioluminescence</code>, <code>blueprint</code>, <code>botanical</code>, <code>copper</code>,
-<code>crystal</code>, <code>daylight</code>,
-<code>deep_crimson</code>, <code>deep_ocean</code>, <code>forest</code>, <code>glacier</code>, <code>heatwave</code>, <code>infrared</code>,
-<code>ink</code>, <code>iron_oxide</code>, <code>lava_flow</code>, <code>magma_ocean</code>, <code>neon_cyber</code>, <code>obsidian</code>,
-<code>quantum</code>, <code>radiant_ocean</code>, <code>sepia</code>, <code>solar_flare</code>, and <code>supernova</code>.
+<p>The ten built-in themes are <code>classic</code>, <code>modern</code>, <code>vibrant</code>, <code>colorblind</code>,
+<code>okabe_ito</code>, <code>tol_muted</code>, <code>tol_bright</code>, <code>paired</code>, <code>soft</code>, and <code>rich</code>, each with
+12 paired light/dark seed colors. The separate Proksee pack provides 25 additional definitions
+to register explicitly with <code>cgv.theme.register(id, definition)</code>.
 Definitions are exported as <a href="global.html#Themes"><code>Themes</code></a>, which makes them convenient
 bases for custom themes. New viewers start without a theme and omit theme
 metadata when saved. Apply a preset explicitly to enable theme colors and
@@ -126,7 +122,7 @@ Edit a definition copy and pass it to <code>apply()</code> or <code>register()</
 Resolved profiles returned by apply/mode methods and theme-update events are
 also detached; editing them does not change the manager or map.
 Definitions use the same canonical color policy as compact saved map themes:
-<code>defaultMode</code>, shared <code>colors</code>, sparse <code>componentDefaults</code>, paired <code>palette</code>,
+Shared <code>colors</code>, sparse <code>componentDefaults</code>, paired <code>palette</code>,
 optional <code>primary</code>, named <code>legendColors</code>, and optional <code>colorOrder</code>.
 Optional <code>id</code>, <code>name</code>, and <code>description</code> support theme pickers. Description
 prose stays on definitions and is omitted only from saved map JSON.
@@ -163,8 +159,8 @@ Compact schema 1 stores shared <code>colors</code>, sparse <code>componentDefaul
 <code>palette.light</code>/<code>palette.dark</code> seeds, and named <code>legendColors</code>. Defaults use
 [lightColor, darkColor] pairs or palette indices for named colors and primary.
 Nullable component defaults use scalar null, never null-containing pairs.
-<code>mode</code> preserves the selected default/light/dark mode; <code>defaultMode</code> records
-the theme's native light/dark appearance. Identity is optional and independent
+<code>mode</code> records the map's selected light or dark appearance. Themes have no
+default appearance. Identity is optional and independent
 of the preset registry. Descriptions are not saved; color policy is shared with reusable definitions.
 Map <code>overrides</code> use [sourceColor, authoredMode] tuples. Single-color ruler,
 annotation, and divider entries are direct tuples. <code>legendItems</code> contains
@@ -219,7 +215,7 @@ positions using <code>colorOrder</code>; built-ins do not include this list.</p>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line808">line 808</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line615">line 615</a>
         </div>
 
     </div>
@@ -329,17 +325,17 @@ positions using <code>colorOrder</code>; built-ins do not include this list.</p>
     <pre class="language-javascript"><code><p>// Apply a built-in theme.
 cgv.theme.apply('vibrant');</p>
 <p>// Adapt a theme to a publication-friendly light mode.
-cgv.theme.apply('aurora', {mode: 'light'});
+cgv.theme.apply('tol_muted', {mode: 'light'});
 cgv.theme.setMode('dark');</p>
 <p>// Reset custom colors by applying the preset again.
-cgv.theme.apply('aurora');</p></code></pre>
+cgv.theme.apply('tol_muted');</p></code></pre>
 
 
 
 
     <pre class="language-javascript"><code><p>// Apply a partial canonical definition.
 cgv.theme.apply({
-id: 'ocean', name: 'Ocean', defaultMode: 'light',
+id: 'ocean', name: 'Ocean',
 description: 'Teal and amber on cool backgrounds.',
 colors: {background: ['#eef8ff', '#111827']},
 palette: {light: ['#005f73', '#9b6500'], dark: ['#58b5c7', '#e6b858']},
@@ -731,7 +727,7 @@ Empty sections are omitted. Use toJSON().overrides for compact apply inputs.</p>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1026">line 1026</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line831">line 831</a>
         </div>
 
     </div>
@@ -908,9 +904,6 @@ applying its ID selects the registered preset, which may differ or be absent.</p
             <td class="type">
 
 
-<span class="param-type">'default'</span>
-|
-
 <span class="param-type">'light'</span>
 |
 
@@ -935,9 +928,8 @@ applying its ID selects the registered preset, which may differ or be absent.</p
 
 
 
-                <p>Appearance mode; defaults
-to the selected mode, or default when no theme is active. Default uses the
-theme's defaultMode.</p></td>
+                <p>Appearance mode; preserves the
+selected mode when switching themes, or uses light when no theme is active.</p></td>
         </tr>
 
 
@@ -1096,7 +1088,7 @@ by normalized legend name, as returned by toJSON(). Unmatched names are ignored.
 
 
     <pre class="language-javascript"><code><p>cgv.theme.apply({
-id: 'ocean', name: 'Ocean', defaultMode: 'light',
+id: 'ocean', name: 'Ocean',
 colors: {background: ['#eef8ff', '#111827']},
 palette: {light: ['#005f73', '#9b6500'], dark: ['#58b5c7', '#e6b858']},
 legendColors: {cds: 0, trna: 1}
@@ -1117,7 +1109,7 @@ legendColors: {cds: 0, trna: 1}
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1163">line 1163</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line967">line 967</a>
         </div>
 
     </div>
@@ -1188,7 +1180,7 @@ legendColors: {cds: 0, trna: 1}
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1066">line 1066</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line871">line 871</a>
         </div>
 
     </div>
@@ -1300,7 +1292,7 @@ Calling this on an unthemed map has no effect.</p>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line939">line 939</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line746">line 746</a>
         </div>
 
     </div>
@@ -1315,7 +1307,7 @@ Calling this on an unthemed map has no effect.</p>
 Resolves omitted colors using the same defaults as apply() and ignores
 object key order. The selected appearance mode and map-specific overrides
 do not affect the comparison. Descriptions are display-only. Palette order,
-identity, native mode, and explicit colorOrder remain significant.
+identity and explicit colorOrder remain significant.
 Does not change the viewer or registry.</p>
     </div>
 
@@ -1464,7 +1456,7 @@ const selectModernPreset = cgv.theme.matches('modern');</p></code></pre>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line969">line 969</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line775">line 775</a>
         </div>
 
     </div>
@@ -1726,7 +1718,6 @@ const selectModernPreset = cgv.theme.matches('modern');</p></code></pre>
 
     <pre class="language-javascript"><code><p>cgv.theme.register('ocean', {
 name: 'Ocean',
-defaultMode: 'light',
 colors: {background: ['#eef8ff', '#111827']}
 });
 cgv.theme.apply('ocean');</p></code></pre>
@@ -1746,7 +1737,7 @@ cgv.theme.apply('ocean');</p></code></pre>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1086">line 1086</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line891">line 891</a>
         </div>
 
     </div>
@@ -1794,9 +1785,6 @@ definition or clearing map-specific overrides.</p>
 
             <td class="type">
 
-
-<span class="param-type">'default'</span>
-|
 
 <span class="param-type">'light'</span>
 |
@@ -2029,7 +2017,7 @@ definition or clearing map-specific overrides.</p>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1136">line 1136</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line940">line 940</a>
         </div>
 
     </div>
@@ -2135,7 +2123,7 @@ unthemed map.</td>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line1124">line 1124</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line928">line 928</a>
         </div>
 
     </div>
@@ -2147,8 +2135,7 @@ unthemed map.</td>
 
     <div class="description">
         <p>Toggle the active theme between light and dark, preserving its original
-definition, custom color sources, and map opacity. From default mode,
-switches to the opposite of the theme's declared or inferred appearance.
+definition, custom color sources, and map opacity.
 Emits theme-update and redraws unless drawing is disabled.</p>
     </div>
 

@@ -1,3 +1,4 @@
+import ProkseeThemes from '../src/themes/ProkseeThemes';
 import Color from '../src/Color';
 import {Themes, themeForMode} from '../src/PluginTheme';
 import Viewer from '../src/Viewer';
@@ -7,7 +8,6 @@ const savedMap = viewer => JSON.parse(JSON.stringify(viewer.io.toJSON()));
 const ocean = {
   id: 'ocean',
   name: 'Ocean',
-  defaultMode: 'light',
   componentDefaults: {
     ruler: ['#123456', '#f3f4f6']
   }
@@ -23,7 +23,7 @@ describe('Map themes and registered presets', () => {
   let cgv;
 
   const mapWithTheme = definition => {
-    source.theme.apply(definition, {draw: false, mode: 'default'});
+    source.theme.apply(definition, {draw: false, mode: 'light'});
     return savedMap(source);
   };
 
@@ -158,9 +158,8 @@ describe('Map themes and registered presets', () => {
     expect(cgv.theme.matches({ ...ocean,
       name: 'Different Ocean'
     })).toBe(false);
-    expect(cgv.theme.matches({ ...ocean,
-      defaultMode: 'dark'
-    })).toBe(false);
+    cgv.theme.setMode('dark', {draw: false});
+    expect(cgv.theme.matches(ocean)).toBe(true);
     expect(cgv.theme.matches({ ...ocean,
       componentDefaults: { ...ocean.componentDefaults,
         ruler: ['#654321', '#f3f4f6']
@@ -229,7 +228,7 @@ describe('Map themes and registered presets', () => {
   });
 
   test('definitions retain descriptions while saved maps share only the canonical color policy', () => {
-    const definition = {...Themes.blueprint, description: 'Display this in the theme picker.'};
+    const definition = {...ProkseeThemes.blueprint, description: 'Display this in the theme picker.'};
     const original = JSON.stringify(definition);
     cgv.theme.register('blueprint-copy', definition);
     cgv.theme.apply('blueprint-copy', {draw: false, mode: 'dark'});

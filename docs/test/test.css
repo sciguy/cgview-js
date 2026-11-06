@@ -160,7 +160,7 @@ hr.map-select-separator {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 5px;
-  max-height: 250px;
+  max-height: 300px;
   overflow-y: auto;
   padding-right: 3px;
 }
@@ -193,6 +193,9 @@ hr.map-select-separator {
 }
 .theme-buttons .btn[hidden] {
   display: none;
+}
+.theme-buttons .btn.active {
+  box-shadow: inset 0 0 0 2px currentColor;
 }
 .theme-origin {
   font-size: 10px;

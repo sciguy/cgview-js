@@ -48,7 +48,7 @@ const banner_license = `/*!
 })();
 `;
 
-export default bundleVariants.map(variant => ({
+const viewerBundles = bundleVariants.map(variant => ({
   input: bundleInput(variant),
   external: variant.d3 ? [] : ['d3'],
   treeshake: {moduleSideEffects: dependencySideEffects},
@@ -68,3 +68,18 @@ export default bundleVariants.map(variant => ({
     sourcemap: true,
   }))
 }));
+
+// Definitions only: loading this optional pack has no viewer or D3 dependency.
+const prokseeThemePack = {
+  input: 'src/themes/ProkseeThemes.js',
+  output: bundleFormats.map(({format, minified}) => ({
+    file: `docs/dist/cgview.proksee-themes${format === 'es' ? '.esm' : ''}${minified ? '.min' : ''}.js`,
+    format,
+    name: 'CGViewProkseeThemes',
+    plugins: minified ? [terser({numWorkers: 1})] : [],
+    banner: `${banner_license}\n/* Proksee themes adapted from Genome Artistry (MIT), by Paul Stothard.\n * https://github.com/paulstothard/genome-artistry\n */`,
+    sourcemap: true,
+  })),
+};
+
+export default [...viewerBundles, prokseeThemePack];

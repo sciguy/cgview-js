@@ -6,7 +6,7 @@ const copy = value => JSON.parse(JSON.stringify(value));
 const savedMap = viewer => copy(viewer.io.toJSON());
 const rgba = value => new Color(value).rgbaString;
 const definition = () => ({
-  id: 'editable', name: 'Editable', description: 'A reusable theme definition.', defaultMode: 'light',
+  id: 'editable', name: 'Editable', description: 'A reusable theme definition.',
   colors: {foreground: ['#123456', '#abcdef']},
   componentDefaults: {
     annotation: null,

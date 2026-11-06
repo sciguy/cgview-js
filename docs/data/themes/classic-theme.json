@@ -2,7 +2,6 @@
   "id": "classic",
   "name": "Classic",
   "description": "Traditional feature colors with deep blue tRNA and lime green ORF.",
-  "defaultMode": "light",
   "colors": {
     "background": ["#ffffff","#111827"],
     "panel": ["#ffffff","#1f2937"],

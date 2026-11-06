@@ -3,7 +3,6 @@
   "id": "aurora-custom",
   "name": "Aurora variant",
   "mode": "dark",
-  "defaultMode": "dark",
   "colors": {
     "background": ["#ffffff", "#020810"],
     "panel": ["#f8fafc", "#010608"],

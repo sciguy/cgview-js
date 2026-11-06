@@ -41,7 +41,7 @@ ${swatches}
 const reference = Object.values(Themes).map(theme => `  <section class="theme-reference-item" data-theme="${escapeHTML(theme.id)}" aria-labelledby="preset-${escapeHTML(theme.id)}">
     <div class="theme-reference-info">
       <h3 id="preset-${escapeHTML(theme.id)}">${escapeHTML(theme.name)}</h3>
-      <p class="theme-reference-meta"><code>${escapeHTML(theme.id)}</code> · Default: <strong>${theme.defaultMode}</strong></p>
+      <p class="theme-reference-meta"><code>${escapeHTML(theme.id)}</code></p>
       <p>${escapeHTML(theme.description)}</p>
     </div>
     <div class="theme-reference-palettes">

@@ -1,3 +1,4 @@
+import ProkseeThemes from '../src/themes/ProkseeThemes';
 import Color from '../src/Color';
 import {Themes, themeForMode} from '../src/PluginTheme';
 import Viewer from '../src/Viewer';
@@ -15,7 +16,7 @@ describe('Preset backbone colors with automatic borders', () => {
     ['aurora', '#218b69', '#3adca3', '#114635', '#9deed1'],
     ['blueprint', '#1b77b7', '#5bb8ef', '#0e3c5c', '#addcf7'],
   ])('%s retains the reviewed primary and backbone for each appearance', (id, lightPrimary, darkPrimary, light, dark) => {
-    const source = Themes[id];
+    const source = Themes[id] || ProkseeThemes[id];
     const original = JSON.parse(JSON.stringify(source));
     expect(source.primary).toBe(0);
     expect(source.colors.backbone).toEqual([light, dark]);
@@ -34,7 +35,7 @@ describe('Preset backbone colors with automatic borders', () => {
   });
 
   test('a copied preset can replace either concrete color independently', () => {
-    const source = Themes.arctic;
+    const source = ProkseeThemes.arctic;
     const customBorder = { ...source,
       colors: { ...source.colors,
         background: ['#f0f4f8', '#111827']
@@ -104,7 +105,7 @@ describe('Primary colors through map edits and saves', () => {
   test('mode switches and JSON reloads retain the primary, backbone opacity, and automatic borders', () => {
     cgv.backbone.color.opacity = 0.4;
     cgv.settings.borderColor = 'rgba(0,0,0,0.7)';
-    cgv.theme.apply('arctic', {draw: false});
+    cgv.theme.apply(ProkseeThemes.arctic, {draw: false});
     expect(cgv.settings.borderColor).toBeUndefined();
     for (let cycle = 0; cycle < 3; cycle++) {
       cgv.theme.setMode('dark', {draw: false});
@@ -132,7 +133,6 @@ describe('Primary colors through map edits and saves', () => {
 
   test('custom primary supplies the omitted backbone color while borders remain automatic', () => {
     cgv.theme.apply({
-      defaultMode: 'light',
       primary: ['#2185c5', '#2185c5']
     }, {draw: false});
     expect(cgv.backbone.color.rgbaString).toBe(rgba('#114363'));
@@ -142,7 +142,6 @@ describe('Primary colors through map edits and saves', () => {
     expect(cgv.settings.borderColor).toBeUndefined();
 
     cgv.theme.apply({
-      defaultMode: 'light',
       colors: {
         backbone: ['#ff8800', '#ff8800']
       },
@@ -160,7 +159,7 @@ describe('Primary colors through map edits and saves', () => {
   });
 
   test('manual backbone and border edits survive switches and reloads independently', () => {
-    cgv.theme.apply('arctic', {draw: false});
+    cgv.theme.apply(ProkseeThemes.arctic, {draw: false});
     cgv.backbone.update({color: '#123456'});
     cgv.settings.update({borderColor: '#654321'});
     cgv.theme.setMode('dark', {draw: false});
@@ -173,7 +172,7 @@ describe('Primary colors through map edits and saves', () => {
   });
 
   test('older saved definitions keep their own backbone and border colors', () => {
-    const {primary, ...legacy} = Themes.arctic;
+    const {primary, ...legacy} = ProkseeThemes.arctic;
     legacy.colors = {...legacy.colors, backbone: ['#1a6fa8', '#8eafca']};
     legacy.componentDefaults = {...legacy.componentDefaults, settings: {borderColor: ['#1a6fa8', '#8eafca']}};
     cgv.theme.apply(legacy, {draw: false});

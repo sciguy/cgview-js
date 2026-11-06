@@ -1,3 +1,4 @@
+import ProkseeThemes from '../src/themes/ProkseeThemes';
 import Color from '../src/Color';
 import Viewer from '../src/Viewer';
 
@@ -43,8 +44,8 @@ describe('Theme colors for sequence-generated legend items', () => {
   test.each(['light', 'dark'])('named colors agree when applying a theme before or after extraction in %s', mode => {
     const named = categories.slice(0, 4);
     extract(other, named);
-    other.theme.apply('blueprint', {mode, draw: false});
-    cgv.theme.apply('blueprint', {mode, draw: false});
+    other.theme.apply(ProkseeThemes.blueprint, {mode, draw: false});
+    cgv.theme.apply(ProkseeThemes.blueprint, {mode, draw: false});
     extract(cgv, named);
     expect(colors(cgv)).toEqual(colors(other));
     expect(cgv.theme.customized).toBe(false);
@@ -66,7 +67,7 @@ describe('Theme colors for sequence-generated legend items', () => {
   });
 
   test('unnamed generated categories use stable paired assignments without overrides', () => {
-    cgv.theme.apply('blueprint', {mode: 'light', draw: false});
+    cgv.theme.apply(ProkseeThemes.blueprint, {mode: 'light', draw: false});
     extract(cgv, categories.slice(4));
     const assignments = cgv.theme.toJSON().legendAssignments;
     expect(Object.keys(assignments).sort()).toEqual(['start', 'stop', 'unknown']);
@@ -88,8 +89,8 @@ describe('Theme colors for sequence-generated legend items', () => {
   test.each([0, 0.35])('GC content retains background opacity %s across theme application, modes, and reload', opacity => {
     for (const viewer of [cgv, other]) viewer.settings.update({backgroundColor: `rgba(255,255,255,${opacity})`});
     extract(other, [categories[1]]);
-    other.theme.apply('blueprint', {mode: 'dark', draw: false});
-    cgv.theme.apply('blueprint', {mode: 'dark', draw: false});
+    other.theme.apply(ProkseeThemes.blueprint, {mode: 'dark', draw: false});
+    cgv.theme.apply(ProkseeThemes.blueprint, {mode: 'dark', draw: false});
     extract(cgv, [categories[1]]);
     expect(colors(cgv)).toEqual(colors(other));
     other.io.loadJSON(snapshot(cgv));
@@ -103,7 +104,7 @@ describe('Theme colors for sequence-generated legend items', () => {
   });
 
   test('existing user colors, opacity, and decorations remain untouched', () => {
-    cgv.theme.apply('blueprint', {mode: 'dark', draw: false});
+    cgv.theme.apply(ProkseeThemes.blueprint, {mode: 'dark', draw: false});
     const existing = cgv.legend.addItems(categories.map(([, , name]) => ({
       name: name.toLowerCase(), swatchColor: 'rgba(31,150,190,0.4)', decoration: 'arrow',
     })));

@@ -350,7 +350,6 @@ svgModeCheckbox.checked = showSVGTest;
 const customTestTheme = {
   id: 'custom',
   name: 'Custom',
-  defaultMode: 'light',
   colors: {
     background: ['#fff7ed', '#111827'],
     panel: ['#ffedd5', '#1f2937'],
@@ -390,7 +389,6 @@ const customThemeButton = themeButtonsContainer.querySelector('[data-theme-id="c
 const themeModeRadios = Array.from(document.querySelectorAll('[name="theme-mode"]'));
 
 function modeDisplayName(mode) {
-  if (mode === 'default') return 'Theme default';
   return `${mode.charAt(0).toUpperCase()}${mode.slice(1)}`;
 }
 
@@ -424,7 +422,7 @@ function createThemeSwatch(color, label) {
 }
 
 function selectedThemeMode() {
-  return themeModeRadios.find((radio) => radio.checked)?.value || 'default';
+  return themeModeRadios.find((radio) => radio.checked)?.value || 'light';
 }
 
 function testTheme(id) {
@@ -433,6 +431,8 @@ function testTheme(id) {
 
 function renderThemeButton(button, sourceTheme, mode = selectedThemeMode()) {
   const theme = CGView.themeForMode(sourceTheme, mode);
+  button.style.backgroundColor = themeColorValue(theme.settings.backgroundColor);
+  button.style.color = themeColorValue(theme.legend.defaultFontColor);
   const nameElement = document.createElement('span');
   nameElement.className = 'theme-name';
   nameElement.textContent = theme.name || theme.id || 'Custom';
