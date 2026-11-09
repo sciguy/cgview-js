@@ -303,66 +303,6 @@ export const Themes = {
     },
     palette: themePalettes.colorblind,
   }),
-  okabe_ito: createTheme({
-    id: 'okabe_ito',
-    name: 'Balanced',
-    description: 'Okabe–Ito colors extended with cornflower blue, slate teal, olive, and caramel.',
-    colors: {
-      background: ['#ffffff', '#111827'],
-      panel: ['#ffffff', '#1f2937'],
-      foreground: ['#172033', '#f3f4f6'],
-      muted: ['#6b7280', '#94a3b8'],
-    },
-    componentDefaults: {
-      backbone: {colorAlternate: ['#cbd5e1', '#94a3b8']},
-    },
-    palette: themePalettes.okabe_ito,
-  }),
-  tol_muted: createTheme({
-    id: 'tol_muted',
-    name: 'Muted',
-    description: "Paul Tol's Muted colors extended with charcoal, apricot, and soft blue.",
-    colors: {
-      background: ['#ffffff', '#111827'],
-      panel: ['#ffffff', '#1f2937'],
-      foreground: ['#172033', '#f3f4f6'],
-      muted: ['#6b7280', '#94a3b8'],
-    },
-    componentDefaults: {
-      backbone: {colorAlternate: ['#cbd5e1', '#94a3b8']},
-    },
-    palette: themePalettes.tol_muted,
-  }),
-  tol_bright: createTheme({
-    id: 'tol_bright',
-    name: 'Bright',
-    description: "Paul Tol's Bright colors extended with charcoal, apricot orange, cornflower blue, forest/mint, and dusty burgundy.",
-    colors: {
-      background: ['#ffffff', '#111827'],
-      panel: ['#ffffff', '#1f2937'],
-      foreground: ['#172033', '#f3f4f6'],
-      muted: ['#6b7280', '#94a3b8'],
-    },
-    componentDefaults: {
-      backbone: {colorAlternate: ['#cbd5e1', '#94a3b8']},
-    },
-    palette: themePalettes.tol_bright,
-  }),
-  paired: createTheme({
-    id: 'paired',
-    name: 'Paired',
-    description: 'Lighter and stronger shades of related colors within each palette, adapted from ColorBrewer Paired.',
-    colors: {
-      background: ['#ffffff', '#111827'],
-      panel: ['#ffffff', '#1f2937'],
-      foreground: ['#172033', '#f3f4f6'],
-      muted: ['#6b7280', '#94a3b8'],
-    },
-    componentDefaults: {
-      backbone: {colorAlternate: ['#cbd5e1', '#94a3b8']},
-    },
-    palette: themePalettes.paired,
-  }),
   soft: createTheme({
     id: 'soft',
     name: 'Soft',
@@ -378,20 +318,17 @@ export const Themes = {
     },
     palette: themePalettes.soft,
   }),
-  rich: createTheme({
-    id: 'rich',
-    name: 'Rich',
-    description: "Deep colors based on Paul Tol's Dark palette, extended with an ochre/gold accent.",
+  nature: createTheme({
+    id: 'nature',
+    name: 'Nature',
+    description: 'Nature Reviews-inspired blue, red, and gold accents with green, teal, purple, and neutral tones.',
     colors: {
-      background: ['#ffffff', '#111827'],
-      panel: ['#ffffff', '#1f2937'],
-      foreground: ['#172033', '#f3f4f6'],
-      muted: ['#6b7280', '#94a3b8'],
+      background: ['#ffffff', '#212c3e'],
+      panel: ['#ffffff', '#212c3e'],
+      foreground: ['#000000', '#ffffff'],
+      muted: ['#c1c7d5', '#647086'],
     },
-    componentDefaults: {
-      backbone: {colorAlternate: ['#cbd5e1', '#94a3b8']},
-    },
-    palette: themePalettes.rich,
+    palette: themePalettes.nature,
   }),
 };
 
@@ -445,7 +382,7 @@ const colorForThemeMode = (value, mode, backgrounds, targetContrast = 3) => {
  * @returns {Object} Resolved component colors, named legend colors, and palette.
  * @throws {ThemeDataError} For invalid definitions or modes.
  * @example
- * const lightMuted = themeForMode(Themes.tol_muted, 'light');
+ * const lightSoft = themeForMode(Themes.soft, 'light');
  */
 export const themeForMode = (theme, mode = 'light') => (
   resolveThemeDefinition(normalizeThemeDefinition(copyThemeValue(theme), Themes.classic), mode)
@@ -491,9 +428,9 @@ const sameThemeValue = (first, second, compareColors = false) => {
  * Applying a theme updates the map's actual color properties and redraws by
  * default, so themed colors are included in JSON, SVG, and image exports.
  *
- * The ten built-in themes are `classic`, `modern`, `vibrant`, `colorblind`,
- * `okabe_ito`, `tol_muted`, `tol_bright`, `paired`, `soft`, and `rich`, each with
- * 12 paired light/dark seed colors. The separate Proksee pack provides 25 additional definitions
+ * The six built-in themes are `classic`, `modern`, `vibrant`, `colorblind`,
+ * `soft`, and `nature`, each with 12 paired light/dark seed colors. The separate Proksee
+ * pack provides 30 additional definitions
  * to register explicitly with `cgv.theme.register(id, definition)`.
  * Definitions are exported as {@link Themes}, which makes them convenient
  * bases for custom themes. New viewers start without a theme and omit theme
@@ -591,11 +528,11 @@ const sameThemeValue = (first, second, compareColors = false) => {
  * cgv.theme.apply('vibrant');
  *
  * // Adapt a theme to a publication-friendly light mode.
- * cgv.theme.apply('tol_muted', {mode: 'light'});
+ * cgv.theme.apply('soft', {mode: 'light'});
  * cgv.theme.setMode('dark');
  *
  * // Reset custom colors by applying the preset again.
- * cgv.theme.apply('tol_muted');
+ * cgv.theme.apply('soft');
  *
  * @example
  * // Apply a partial canonical definition.

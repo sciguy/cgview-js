@@ -27,7 +27,7 @@ const contrastRatio = (first, second) => {
   return (luminances[0] + 0.05) / (luminances[1] + 0.05);
 };
 
-const prokseeThemeNames = [
+const artisticThemeNames = [
   'arctic',
   'aurora',
   'bioluminescence',
@@ -53,6 +53,14 @@ const prokseeThemeNames = [
   'sepia',
   'solar_flare',
   'supernova',
+];
+const prokseeThemeNames = [
+  ...artisticThemeNames,
+  'okabe_ito',
+  'tol_muted',
+  'tol_bright',
+  'paired',
+  'rich',
 ];
 
 describe('ThemePlugin', () => {
@@ -165,18 +173,14 @@ describe('ThemePlugin', () => {
     expect(first.legend.swatchColor.rgbaString).toBe(rgba(themeForMode(Themes.classic).legendItems.colors.cds));
   });
 
-  test('keeps ten built-ins and registers the optional Proksee set explicitly', () => {
+  test('keeps six built-ins and registers the optional Proksee set explicitly', () => {
     expect(Object.keys(Themes)).toEqual([
       'classic',
       'modern',
       'vibrant',
       'colorblind',
-      'okabe_ito',
-      'tol_muted',
-      'tol_bright',
-      'paired',
       'soft',
-      'rich',
+      'nature',
     ]);
     Object.entries(Themes).forEach(([id, theme]) => {
       expect(theme.id).toBe(id);
@@ -232,7 +236,9 @@ describe('ThemePlugin', () => {
         expect(theme.legendItems.colors.cds).not.toBe(theme.backbone.color);
         expect(new Set(theme.legendItems.palette).size).toBe(theme.legendItems.palette.length);
 
-        if (theme.settings.backgroundColor === (mode === 'light' ? '#ffffff' : '#111827')
+        // This contrast floor belongs to the original contrast-adjusted artwork themes.
+        if (artisticThemeNames.includes(id)
+          && theme.settings.backgroundColor === (mode === 'light' ? '#ffffff' : '#111827')
           && theme.ruler.color === (mode === 'light' ? '#172033' : '#f3f4f6')) {
           [
             ...theme.legendItems.palette,

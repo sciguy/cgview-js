@@ -53,13 +53,19 @@ try {
   const modernButton = page.locator('[data-theme-id="modern"]');
 
   assert.deepEqual(await page.locator('[name="theme-mode"]').evaluateAll(inputs => inputs.map(input => input.value)), ['light', 'dark']);
-  await page.locator('[data-theme-id="okabe_ito"]').click();
+  await page.locator('[data-theme-id="soft"]').click();
   assert.equal(await page.evaluate(() => cgv.theme.currentMode), 'light');
   const presetIds = await page.evaluate(() => Object.keys(CGView.Themes));
-  assert.deepEqual(presetIds, ['classic', 'modern', 'vibrant', 'colorblind', 'okabe_ito', 'tol_muted', 'tol_bright', 'paired', 'soft', 'rich']);
+  assert.deepEqual(presetIds, ['classic', 'modern', 'vibrant', 'colorblind', 'soft', 'nature']);
   assert.deepEqual(await page.evaluate(ids => ids.map(id =>
     document.querySelector(`[data-theme-id="${id}"] .theme-name`).textContent), presetIds),
-  ['Classic', 'Modern', 'Vibrant', 'Colorblind', 'Balanced', 'Muted', 'Bright', 'Paired', 'Soft', 'Rich']);
+  ['Classic', 'Modern', 'Vibrant', 'Colorblind', 'Soft', 'Nature']);
+  assert.deepEqual(await page.evaluate(() => cgv.theme.ids), presetIds);
+  const nature = await page.evaluate(() => CGView.Themes.nature);
+  assert.equal(nature.name, 'Nature');
+  assert.equal(nature.legendColors['gc skew+'], 4);
+  assert.deepEqual(nature.palette.light.slice(4, 8), ['#3d892e', '#c23637', '#e8c047', '#018f99']);
+  assert.deepEqual(nature.palette.dark.slice(4, 8), ['#57aa3e', '#d95d5b', '#e8c047', '#42b4b5']);
   assert.equal(await page.locator('[data-theme-id="blueprint"]').count(), 0);
   await mkdir(artifacts, {recursive: true});
   for (const mode of ['dark', 'light']) {
@@ -94,9 +100,9 @@ try {
       .filter(track => track.dataMethod === 'sequence').every(track => track.loadProgress === 100));
     await page.evaluate(() => cgv.drawFull());
     assert.equal(await page.locator('#theme-buttons').evaluate(element => element.scrollHeight <= element.clientHeight), true);
-    await page.screenshot({path: path.join(artifacts, `ten-themes-${mode}.png`)});
+    await page.screenshot({path: path.join(artifacts, `builtin-themes-${mode}.png`)});
   }
-  console.log('PASS ten built-in themes with correct names, button backgrounds, and save/reload in both modes; Proksee themes are absent from the default picker');
+  console.log('PASS six built-in themes, including Nature with green GC skew+, button backgrounds, and save/reload in both modes');
 
   const beforePack = await page.evaluate(() => ({ids: cgv.theme.ids, state: cgv.theme.toJSON()}));
   await page.addScriptTag({url: `http://127.0.0.1:${server.address().port}/dist/cgview.proksee-themes.min.js`});
@@ -137,13 +143,13 @@ try {
       ids: cgv.theme.ids, state: cgv.theme.toJSON(), loadedRegistry: loaded.theme.ids};
   });
   assert.equal(optionalPack.sameFormats, true);
-  assert.equal(optionalPack.count, 25);
+  assert.equal(optionalPack.count, 30);
   assert.equal(optionalPack.preserved, true);
   assert.deepEqual(optionalPack.warnings, []);
   assert.deepEqual(optionalPack.ids, beforePack.ids);
   assert.deepEqual(optionalPack.loadedRegistry, presetIds);
   assert.deepEqual(optionalPack.state, beforePack.state);
-  console.log('PASS optional ESM/browser packs match, contain only definitions, and preserve all 25 map themes without registering them on load');
+  console.log('PASS optional ESM/browser packs match, contain only definitions, and preserve all 30 map themes without registering them on load');
 
   await modernButton.click();
   await page.evaluate(() => cgv.ruler.update({color: '#abcdef'}));
@@ -297,7 +303,7 @@ try {
     await page.evaluate(() => backgroundSmoke.saved.cgview.theme.overrides));
   console.log(`PASS custom backgrounds: immediate derived-color refresh, sources and opacity retained, ${beforeReload.length} identical canvas layers after reload, and repeated mode cycles`);
 
-  await page.locator('[data-theme-id="tol_muted"]').click();
+  await page.locator('[data-theme-id="soft"]').click();
   const builtinLegend = await page.evaluate(() => cgv.theme.toJSON());
   assert.equal(Object.hasOwn(builtinLegend, 'colorOrder'), false);
   assert.deepEqual(Object.keys(builtinLegend.legendColors).sort(), ['cds', 'trna', 'rrna', 'gc content', 'gc skew+', 'gc skew-', 'orf'].sort());
@@ -397,7 +403,7 @@ try {
 
   await page.evaluate(() => {
     cgv.io.loadJSON({cgview: {version: '1.9.0', sequence: {seq: `ATG${'GCC'.repeat(200)}TAA${'ACGT'.repeat(300)}`}}});
-    cgv.theme.apply('tol_bright', {mode: 'dark'});
+    cgv.theme.apply('soft', {mode: 'dark'});
     cgv.addTracks(['orfs', 'gc-content', 'gc-skew', 'start-stop-codons'].map(type => ({
       name: type, dataMethod: 'sequence', dataKeys: [type],
     })));
@@ -472,6 +478,13 @@ try {
   assert.deepEqual(documentedTheme, downloadedTheme);
   assert.equal(Object.hasOwn(documentedTheme, 'colorOrder'), false);
   console.log('PASS rendered and downloadable Classic example matches the built-in definition, applies, and survives mode changes and reload');
+  assert.deepEqual(await page.locator('#markdown-out .theme-reference-item')
+    .evaluateAll(items => items.map(item => item.dataset.theme)), presetIds);
+  for (const mode of ['light', 'dark']) {
+    const swatches = page.locator(`#markdown-out [data-theme="nature"] [data-mode="${mode}"] .theme-reference-swatches code`);
+    assert.deepEqual(await swatches.allTextContents(), nature.palette[mode]);
+  }
+  console.log('PASS tutorial reference lists all six built-ins and the reviewed Nature palettes in both modes');
   assert.deepEqual(errors, []);
   console.log(`PASS detachment, unthemed and invalid-theme loads; no page errors; Chromium ${browser.version()}`);
   console.log(`Screenshot: ${path.join(artifacts, 'map-theme.png')}`);

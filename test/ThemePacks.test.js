@@ -9,7 +9,7 @@ const mapContent = viewer => {
   const {created, updated, ...content} = save(viewer).cgview;
   return content;
 };
-const builtins = ['classic', 'modern', 'vibrant', 'colorblind', 'okabe_ito', 'tol_muted', 'tol_bright', 'paired', 'soft', 'rich'];
+const builtins = ['classic', 'modern', 'vibrant', 'colorblind', 'soft', 'nature'];
 
 describe('Optional Proksee theme pack', () => {
   let source;
@@ -32,11 +32,11 @@ describe('Optional Proksee theme pack', () => {
     jest.useRealTimers();
   });
 
-  test('importing the optional definitions leaves the ten built-ins and viewer registries unchanged', () => {
+  test('importing the optional definitions leaves the six built-ins and viewer registries unchanged', () => {
     expect(Object.keys(Themes)).toEqual(builtins);
     expect(source.theme.ids).toEqual(builtins);
     expect(loaded.theme.ids).toEqual(builtins);
-    expect(Object.keys(ProkseeThemes)).toHaveLength(25);
+    expect(Object.keys(ProkseeThemes)).toHaveLength(30);
     expect(Object.keys(ProkseeThemes).some(id => builtins.includes(id))).toBe(false);
     expect(() => source.theme.apply('blueprint')).toThrow(/Unknown theme ID/);
   });

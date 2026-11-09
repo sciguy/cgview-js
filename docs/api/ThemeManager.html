@@ -105,9 +105,9 @@
         <div class="class-description"><p>Per-viewer theme API installed as <code>cgv.theme</code> by the standard ThemePlugin.
 Applying a theme updates the map's actual color properties and redraws by
 default, so themed colors are included in JSON, SVG, and image exports.</p>
-<p>The ten built-in themes are <code>classic</code>, <code>modern</code>, <code>vibrant</code>, <code>colorblind</code>,
-<code>okabe_ito</code>, <code>tol_muted</code>, <code>tol_bright</code>, <code>paired</code>, <code>soft</code>, and <code>rich</code>, each with
-12 paired light/dark seed colors. The separate Proksee pack provides 25 additional definitions
+<p>The six built-in themes are <code>classic</code>, <code>modern</code>, <code>vibrant</code>, <code>colorblind</code>,
+<code>soft</code>, and <code>nature</code>, each with 12 paired light/dark seed colors. The separate Proksee
+pack provides 30 additional definitions
 to register explicitly with <code>cgv.theme.register(id, definition)</code>.
 Definitions are exported as <a href="global.html#Themes"><code>Themes</code></a>, which makes them convenient
 bases for custom themes. New viewers start without a theme and omit theme
@@ -215,7 +215,7 @@ positions using <code>colorOrder</code>; built-ins do not include this list.</p>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line615">line 615</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line552">line 552</a>
         </div>
 
     </div>
@@ -325,10 +325,10 @@ positions using <code>colorOrder</code>; built-ins do not include this list.</p>
     <pre class="language-javascript"><code><p>// Apply a built-in theme.
 cgv.theme.apply('vibrant');</p>
 <p>// Adapt a theme to a publication-friendly light mode.
-cgv.theme.apply('tol_muted', {mode: 'light'});
+cgv.theme.apply('soft', {mode: 'light'});
 cgv.theme.setMode('dark');</p>
 <p>// Reset custom colors by applying the preset again.
-cgv.theme.apply('tol_muted');</p></code></pre>
+cgv.theme.apply('soft');</p></code></pre>
 
 
 
@@ -727,7 +727,7 @@ Empty sections are omitted. Use toJSON().overrides for compact apply inputs.</p>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line831">line 831</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line768">line 768</a>
         </div>
 
     </div>
@@ -1109,7 +1109,7 @@ legendColors: {cds: 0, trna: 1}
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line967">line 967</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line904">line 904</a>
         </div>
 
     </div>
@@ -1180,7 +1180,7 @@ legendColors: {cds: 0, trna: 1}
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line871">line 871</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line808">line 808</a>
         </div>
 
     </div>
@@ -1292,7 +1292,7 @@ Calling this on an unthemed map has no effect.</p>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line746">line 746</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line683">line 683</a>
         </div>
 
     </div>
@@ -1456,7 +1456,7 @@ const selectModernPreset = cgv.theme.matches('modern');</p></code></pre>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line775">line 775</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line712">line 712</a>
         </div>
 
     </div>
@@ -1737,7 +1737,7 @@ cgv.theme.apply('ocean');</p></code></pre>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line891">line 891</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line828">line 828</a>
         </div>
 
     </div>
@@ -2017,7 +2017,7 @@ definition or clearing map-specific overrides.</p>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line940">line 940</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line877">line 877</a>
         </div>
 
     </div>
@@ -2123,7 +2123,7 @@ unthemed map.</td>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line928">line 928</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line865">line 865</a>
         </div>
 
     </div>

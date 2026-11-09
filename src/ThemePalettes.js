@@ -3,11 +3,10 @@
 // Colorblind extends the Petroff10 base with two CGView accents:
 // https://github.com/mpetroff/accessible-color-cycles
 
-// Publication adaptations retain the original light colors and add CGView accents.
-// Okabe & Ito: https://jfly.uni-koeln.de/color/
-// Paul Tol: https://sronpersonalpages.nl/~pault/
-// ColorBrewer Paired and Set3: https://colorbrewer2.org/
-// Added colors and dark counterparts are CGView adaptations.
+// Soft adapts ColorBrewer Set3: https://colorbrewer2.org/
+// Dark counterparts are CGView adaptations.
+// Nature uses approximate samples from the Nature Reviews artwork guide.
+// https://www.nature.com/documents/natrev-artworkguide.pdf
 
 const themePalettes = {
   classic: {
@@ -50,46 +49,6 @@ const themePalettes = {
       '#e76300', '#b9ac70', '#717581', '#92dadd', '#b4b5f2', '#eea7c6',
     ],
   },
-  okabe_ito: {
-    light: [
-      '#0072b2', '#cc79a7', '#56b4e9', '#000000', '#009e73', '#d55e00',
-      '#e69f00', '#f0e442', '#5486fa', '#32595a', '#3c4c23', '#ca8d52',
-    ],
-    dark: [
-      '#0072b2', '#cc79a7', '#56b4e9', '#d1d5db', '#009e73', '#d55e00',
-      '#e69f00', '#f0e442', '#5486fa', '#4b7272', '#cee0b0', '#e1a366',
-    ],
-  },
-  tol_muted: {
-    light: [
-      '#332288', '#aa4499', '#cc6677', '#292929', '#44aa99', '#882255',
-      '#ddcc77', '#117733', '#88ccee', '#999933', '#d09970', '#7599e8',
-    ],
-    dark: [
-      '#7358c7', '#aa4499', '#cc6677', '#eeeeee', '#44aa99', '#ad4675',
-      '#ddcc77', '#167a35', '#88ccee', '#999933', '#ca946b', '#7da1f1',
-    ],
-  },
-  tol_bright: {
-    light: [
-      '#4477aa', '#aa3377', '#228833', '#292929', '#66ccee', '#ee6677',
-      '#ccbb44', '#bbbbbb', '#e39d67', '#658efa', '#0a542c', '#9a4d58',
-    ],
-    dark: [
-      '#4477aa', '#b33c7f', '#228833', '#eeeeee', '#66ccee', '#ee6677',
-      '#ccbb44', '#bbbbbb', '#e6a06a', '#658efa', '#a4eab7', '#a0525d',
-    ],
-  },
-  paired: {
-    light: [
-      '#1f78b4', '#6a3d9a', '#33a02c', '#b15928', '#a6cee3', '#ff7f00',
-      '#b2df8a', '#fb9a99', '#e31a1c', '#fdbf6f', '#cab2d6', '#ffff99',
-    ],
-    dark: [
-      '#5ba5e5', '#a06ed1', '#52bb46', '#ce723f', '#a6cee3', '#ff933f',
-      '#b2df8a', '#fb9a99', '#ff5c46', '#fdbf6f', '#cab2d6', '#ffff99',
-    ],
-  },
   soft: {
     light: [
       '#80b1d3', '#bc80bd', '#8dd3c7', '#d9d9d9', '#b3de69', '#fb8072',
@@ -100,14 +59,14 @@ const themePalettes = {
       '#f3ab5a', '#b1adcd', '#f9cae2', '#ccebc5', '#f1f1a6', '#d7c74a',
     ],
   },
-  rich: {
+  nature: {
     light: [
-      '#4477bb', '#882288', '#228833', '#444444', '#117788', '#cc4466',
-      '#b69007', '#2255aa', '#993366', '#006644', '#bb4488', '#775500',
+      '#0067a9', '#9e4589', '#e96302', '#647086', '#3d892e', '#c23637',
+      '#e8c047', '#018f99', '#92c4e9', '#885f4d', '#909a15', '#cda0cb',
     ],
     dark: [
-      '#83b0f9', '#c65fc3', '#65c46a', '#bebebe', '#5cb1c3', '#ff8da1',
-      '#face53', '#688be8', '#d86e9e', '#4c9f79', '#fc80c3', '#b48c3d',
+      '#4d8fcb', '#b271ab', '#f48f3d', '#8e99ab', '#57aa3e', '#d95d5b',
+      '#e8c047', '#42b4b5', '#c1e4fa', '#b78e72', '#c2bf02', '#e8d0e6',
     ],
   },
 };

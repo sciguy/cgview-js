@@ -1,8 +1,12 @@
 // Optional Proksee theme definitions. Import this pack separately and register
 // the desired definitions with cgv.theme.register(id, definition).
 // Importing the pack does not register themes or change any viewer.
-// Adapted from the MIT-licensed Genome Artistry schemes by Paul Stothard:
+// Artistic themes adapted from the MIT-licensed Genome Artistry schemes by Paul Stothard:
 // https://github.com/paulstothard/genome-artistry
+// Additional palettes adapt Okabe & Ito, Paul Tol, and ColorBrewer:
+// https://jfly.uni-koeln.de/color/
+// https://sronpersonalpages.nl/~pault/
+// https://colorbrewer2.org/
 // Backbones are explicit to preserve the reviewed appearances independently.
 
 export default {
@@ -644,6 +648,161 @@ export default {
     "palette": {
       "light": ["#c42b3c","#428fa8","#948059","#bc7419","#b0249a","#494398","#6138ca","#0e7075","#8e6702","#3761c4","#cf4ea2","#85818c"],
       "dark": ["#f04d64","#7ed5e8","#d6c69e","#f6a62b","#df58c6","#8884d7","#a47bff","#1dc8d0","#f3c153","#649efb","#f183c9","#f0edf6"]
+    },
+    "primary": 0,
+    "legendColors": {
+      "cds": 0,
+      "trna": 1,
+      "rrna": 2,
+      "gc content": 3,
+      "gc skew+": 4,
+      "gc skew-": 5,
+      "orf": 6
+    }
+  },
+  "okabe_ito": {
+    "id": "okabe_ito",
+    "name": "Balanced",
+    "description": "Okabe–Ito colors extended with cornflower blue, slate teal, olive, and caramel.",
+    "colors": {
+      "background": ["#ffffff","#111827"],
+      "panel": ["#ffffff","#1f2937"],
+      "foreground": ["#172033","#f3f4f6"],
+      "muted": ["#6b7280","#94a3b8"],
+      "backbone": ["#003959","#80b9d9"]
+    },
+    "componentDefaults": {
+      "backbone": {
+        "colorAlternate": ["#cbd5e1","#94a3b8"]
+      }
+    },
+    "palette": {
+      "light": ["#0072b2","#cc79a7","#56b4e9","#000000","#009e73","#d55e00","#e69f00","#f0e442","#5486fa","#32595a","#3c4c23","#ca8d52"],
+      "dark": ["#0072b2","#cc79a7","#56b4e9","#d1d5db","#009e73","#d55e00","#e69f00","#f0e442","#5486fa","#4b7272","#cee0b0","#e1a366"]
+    },
+    "primary": 0,
+    "legendColors": {
+      "cds": 0,
+      "trna": 1,
+      "rrna": 2,
+      "gc content": 3,
+      "gc skew+": 4,
+      "gc skew-": 5,
+      "orf": 6
+    }
+  },
+  "tol_muted": {
+    "id": "tol_muted",
+    "name": "Muted",
+    "description": "Paul Tol's Muted colors extended with charcoal, apricot, and soft blue.",
+    "colors": {
+      "background": ["#ffffff","#111827"],
+      "panel": ["#ffffff","#1f2937"],
+      "foreground": ["#172033","#f3f4f6"],
+      "muted": ["#6b7280","#94a3b8"],
+      "backbone": ["#1a1144","#b9ace3"]
+    },
+    "componentDefaults": {
+      "backbone": {
+        "colorAlternate": ["#cbd5e1","#94a3b8"]
+      }
+    },
+    "palette": {
+      "light": ["#332288","#aa4499","#cc6677","#292929","#44aa99","#882255","#ddcc77","#117733","#88ccee","#999933","#d09970","#7599e8"],
+      "dark": ["#7358c7","#aa4499","#cc6677","#eeeeee","#44aa99","#ad4675","#ddcc77","#167a35","#88ccee","#999933","#ca946b","#7da1f1"]
+    },
+    "primary": 0,
+    "legendColors": {
+      "cds": 0,
+      "trna": 1,
+      "rrna": 2,
+      "gc content": 3,
+      "gc skew+": 4,
+      "gc skew-": 5,
+      "orf": 6
+    }
+  },
+  "tol_bright": {
+    "id": "tol_bright",
+    "name": "Bright",
+    "description": "Paul Tol's Bright colors extended with charcoal, apricot orange, cornflower blue, forest/mint, and dusty burgundy.",
+    "colors": {
+      "background": ["#ffffff","#111827"],
+      "panel": ["#ffffff","#1f2937"],
+      "foreground": ["#172033","#f3f4f6"],
+      "muted": ["#6b7280","#94a3b8"],
+      "backbone": ["#223c55","#a2bbd5"]
+    },
+    "componentDefaults": {
+      "backbone": {
+        "colorAlternate": ["#cbd5e1","#94a3b8"]
+      }
+    },
+    "palette": {
+      "light": ["#4477aa","#aa3377","#228833","#292929","#66ccee","#ee6677","#ccbb44","#bbbbbb","#e39d67","#658efa","#0a542c","#9a4d58"],
+      "dark": ["#4477aa","#b33c7f","#228833","#eeeeee","#66ccee","#ee6677","#ccbb44","#bbbbbb","#e6a06a","#658efa","#a4eab7","#a0525d"]
+    },
+    "primary": 0,
+    "legendColors": {
+      "cds": 0,
+      "trna": 1,
+      "rrna": 2,
+      "gc content": 3,
+      "gc skew+": 4,
+      "gc skew-": 5,
+      "orf": 6
+    }
+  },
+  "paired": {
+    "id": "paired",
+    "name": "Paired",
+    "description": "Lighter and stronger shades of related colors within each palette, adapted from ColorBrewer Paired.",
+    "colors": {
+      "background": ["#ffffff","#111827"],
+      "panel": ["#ffffff","#1f2937"],
+      "foreground": ["#172033","#f3f4f6"],
+      "muted": ["#6b7280","#94a3b8"],
+      "backbone": ["#103c5a","#add2f2"]
+    },
+    "componentDefaults": {
+      "backbone": {
+        "colorAlternate": ["#cbd5e1","#94a3b8"]
+      }
+    },
+    "palette": {
+      "light": ["#1f78b4","#6a3d9a","#33a02c","#b15928","#a6cee3","#ff7f00","#b2df8a","#fb9a99","#e31a1c","#fdbf6f","#cab2d6","#ffff99"],
+      "dark": ["#5ba5e5","#a06ed1","#52bb46","#ce723f","#a6cee3","#ff933f","#b2df8a","#fb9a99","#ff5c46","#fdbf6f","#cab2d6","#ffff99"]
+    },
+    "primary": 0,
+    "legendColors": {
+      "cds": 0,
+      "trna": 1,
+      "rrna": 2,
+      "gc content": 3,
+      "gc skew+": 4,
+      "gc skew-": 5,
+      "orf": 6
+    }
+  },
+  "rich": {
+    "id": "rich",
+    "name": "Rich",
+    "description": "Deep colors based on Paul Tol's Dark palette, extended with an ochre/gold accent.",
+    "colors": {
+      "background": ["#ffffff","#111827"],
+      "panel": ["#ffffff","#1f2937"],
+      "foreground": ["#172033","#f3f4f6"],
+      "muted": ["#6b7280","#94a3b8"],
+      "backbone": ["#223c5e","#c1d8fc"]
+    },
+    "componentDefaults": {
+      "backbone": {
+        "colorAlternate": ["#cbd5e1","#94a3b8"]
+      }
+    },
+    "palette": {
+      "light": ["#4477bb","#882288","#228833","#444444","#117788","#cc4466","#b69007","#2255aa","#993366","#006644","#bb4488","#775500"],
+      "dark": ["#83b0f9","#c65fc3","#65c46a","#bebebe","#5cb1c3","#ff8da1","#face53","#688be8","#d86e9e","#4c9f79","#fc80c3","#b48c3d"]
     },
     "primary": 0,
     "legendColors": {
