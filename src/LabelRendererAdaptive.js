@@ -95,7 +95,7 @@ export default class LabelRendererAdaptive {
   _layoutOptions() {
     const gap = this.geometry.options.gap;
     return {...this.geometry.options, lineWidth: this.annotation.labelLineThickness,
-      contigSpacing: this.annotation.viewer.sequence?.contigGap > 0 ? gap * 3 : gap,
+      contigSpacing: this.annotation.viewer.sequence?.contigSettings.gap > 0 ? gap * 3 : gap,
       obstacles: this.geometry._obstacles(), viewportPadding: gap};
   }
 

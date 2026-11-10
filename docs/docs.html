@@ -99,6 +99,7 @@
         <li><a class='side-link indent' href='#s.Bookmark'>Bookmark</a></li>
         <li><a class='side-link indent' href='#s.Backbone'>Backbone</a></li>
         <li><a class='side-link indent' href='#s.Sequence'>Sequence</a></li>
+        <li><a class='side-link indent' href='#s.ContigSettings'>ContigSettings</a></li>
         <li><a class='side-link indent' href='#s.Contig'>Contig</a></li>
         <li><a class='side-link indent' href='#s.Ruler'>Ruler</a></li>
         <li><a class='side-link indent' href='#s.Divider'>Divider</a></li>
@@ -701,8 +702,6 @@ Attribute                           | Type      | Description
 [showPlotOutline](api/Settings.html#showPlotOutline) | Boolean   | Draw the contour edge on line plots during full draws [Default: true]
 [showShading](api/Settings.html#showShading)         | Boolean   | Should a shading effect be drawn on the features [Default: true]
 [showTrackLabels](api/Settings.html#showTrackLabels) | Boolean | Show compact track names when the map is zoomed in [Default: true]
-[showContigLines](api/Settings.html#showContigLines) | Boolean | Draw lines across the tracks at both edges of each visible contig, with or without gaps [Default: false]
-[showContigLabels](api/Settings.html#showContigLabels) | Boolean | Show complete contig names inside the map when they fit, with or without gaps [Default: false]
 [showBorder](api/Settings.html#showBorder)           | Boolean   | Should a border be drawn on the features [Default: false]
 [borderColor](api/Settings.html#borderColor)         | String    | Feature and backbone border color. Undefined or null blends each element's fill 50% toward black on light backgrounds or white on dark backgrounds, preserving opacity [Default: undefined]. See <a href="api/Color.html"><code>Color</code></a> for explicit colors.
 [borderThickness](api/Settings.html#borderThickness) | Number    | Border width in pixels, or maximum width when adaptiveBorderThickness is enabled [Default: 1]
@@ -814,7 +813,7 @@ Attribute                        | Type      | Description
 [labelMethod](api/Annotation.html#labelMethod) | String | Outside label method: 'adaptive', 'classic', or a registered custom renderer [Default: 'adaptive']
 [labelDensity](api/Annotation.html#labelDensity) | Number | Outside label density, from Clean (0) to Maximum (1). Shared by Classic and Adaptive [Default: 0]
 [keepLabelsInView](api/Annotation.html#keepLabelsInView) | Boolean | Keep outside labels within the viewport [Default: true]
-[labelSpacing](api/Annotation.html#labelSpacing) | Number | Minimum spacing between outside labels, also used as viewport padding, in pixels [Default: 3]. Adaptive triples the spacing between labels on different contigs when sequence.contigGap > 0.
+[labelSpacing](api/Annotation.html#labelSpacing) | Number | Minimum spacing between outside labels, also used as viewport padding, in pixels [Default: 3]. Adaptive triples the spacing between labels on different contigs when sequence.contigSettings.gap > 0.
 [labelPosition](api/Annotation.html#labelPosition) | String | Where feature labels are drawn. Choices: 'outside', 'inline', 'auto'. With 'auto', outside labels are fallbacks for labels that do not fit inline [Default: 'auto']
 [inlineLabelAllowShrinking](api/Annotation.html#inlineLabelAllowShrinking) | Boolean | Shrink inline labels down to the renderer's minimum font size [Default: true]
 [inlineLabelAllowTruncation](api/Annotation.html#inlineLabelAllowTruncation) | Boolean | Truncate inline labels with an ellipsis when the full name cannot fit [Default: false]
@@ -882,9 +881,7 @@ Attribute                        | Type      | Description
 [seq](api/Sequence.html#seq)<sup>iu</sup>         | String    | The map sequence.
 [length](api/Sequence.html#length)<sup>iu</sup>   | Number    | The length of the sequence. This is ignored if a seq is provided. [Default: 1000]
 [contigs](api/Sequence.html#contigs)<sup>iu</sup> | Array     | Array of contigs. Contigs are ignored if a seq is provided.
-[contigGap](api/Sequence.html#contigGap)         | Number    | Relative total gap size from 0 (off) to 1 (half the map), shared by circular and linear formats [Default: 0].
-[contigEdgeColor](api/Sequence.html#contigEdgeColor) | String | Contig boundary line color. Omit or set to null to follow the track divider color.
-[contigEdgeThickness](api/Sequence.html#contigEdgeThickness) | Number | Contig boundary line width in pixels. Omit or set to null to follow the track divider thickness; 0 hides the lines.
+[contigSettings](api/Sequence.html#contigSettings) | Object | Shared contig gap, boundary styles, and name visibility. See <a href="api/ContigSettings.html"><code>ContigSettings</code></a>.
 [font](api/Sequence.html#font)                    | String    | A string describing the font [Default: 'SansSerif, plain, 14']. See <a href="api/Font.html"><code>Font</code></a> for details.
 [color](api/Sequence.html#color)                  | String    | A string describing the sequence color [Default: 'black']. See <a href="api/Color.html"><code>Color</code></a> for details.
 [baseDisplayMode](api/Sequence.html#baseDisplayMode) | String | Base presentation: `coloredBoxes`, `uniformBoxes`, or `lettersOnly` [Default: `coloredBoxes`].
@@ -895,6 +892,23 @@ Attribute                        | Type      | Description
 [meta](api/CGObject.html#meta)       | Object    | [Meta data](tutorials/details-meta-data.html)
 
 <sup>iu</sup> Ignored on Sequence update
+
+</section>
+<section id='s.ContigSettings'>
+
+## [ContigSettings](api/ContigSettings.html)
+
+Action | Method | Event
+-------|--------|------
+Update | [update()](api/ContigSettings.html#update) | sequence-contig-settings-update
+
+Attribute | Type | Description
+----------|------|------------
+[gap](api/ContigSettings.html#gap) | Number | Relative total gap size from 0 (off) to 1 (half the map), shared by both formats [Default: 0].
+[showEdges](api/ContigSettings.html#showEdges) | Boolean | Draw lines across the tracks at the start and end of each visible contig [Default: false].
+[edgeColor](api/ContigSettings.html#edgeColor) | String | Boundary line color. Omit or set to null to follow the track divider color.
+[edgeThickness](api/ContigSettings.html#edgeThickness) | Number | Boundary line width in pixels. Omit or set to null to follow the track divider thickness; 0 hides the lines.
+[showNames](api/ContigSettings.html#showNames) | Boolean | Show complete contig names inside the map when they fit [Default: false].
 
 </section>
 <section id='s.Contig'>

@@ -148,8 +148,8 @@ class LayoutCircular {
     if (initialize) {
       const lengths = this.sequence.contigs().filter(contig => contig.visible && contig.length > 0)
         .map(contig => contig.length);
-      if (this.sequence.contigGap > 0 && lengths.length) {
-        this.scale.bp = new CircularMap(lengths, this.sequence.contigGap).scale();
+      if (this.sequence.contigSettings.gap > 0 && lengths.length) {
+        this.scale.bp = new CircularMap(lengths, this.sequence.contigSettings.gap).scale();
         return;
       }
       const radiansPerBp = (2 * Math.PI) / this.sequence.length;

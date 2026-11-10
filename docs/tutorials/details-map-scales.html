@@ -122,12 +122,12 @@ cgv.scale
 
 ### Segmented coordinates in both layouts
 
-`sequence.contigGap` is a shared ratio from 0 to 1. Let `L` be the biological
+`sequence.contigSettings.gap` is a shared ratio from 0 to 1. Let `L` be the biological
 sequence length, `n` the visible contig count, and `k` the number of gaps:
 `n` for circular maps or `n - 1` for linear maps. A one-contig linear map has no gaps.
 
 ```text
-f = k > 0 ? contigGap / 2 : 0
+f = k > 0 ? gap / 2 : 0
 q = k > 0 ? f / k : 0
 unitsPerBase = (1 - f) / L
 display(bp) = (bp - 0.5)*unitsPerBase + i*q
@@ -157,7 +157,7 @@ positions. Gaps have no biological coordinates. Their bp equivalent is their
 visual width measured in base-cell widths; no artificial bases are inserted.
 
 ```js
-cgv.sequence.update({contigGap: 0.1}); // 5% total display space for gaps
+cgv.sequence.contigSettings.update({gap: 0.1}); // 5% total display space for gaps
 cgv.draw();
 cgv.canvas.pointForBp(101); // works in either format
 cgv.canvas.bpForPoint(point, {gap: 'none'}); // undefined inside a gap

@@ -21,7 +21,7 @@ describe('Segmented circular maps', () => {
   function create(sequence = {}, options = {}) {
     cgv = new Viewer('#map', {
       width: 800, height: 600,
-      sequence: {contigs: [{name: 'a', length: 1000}, {name: 'b', length: 2000}], contigGap: 2 / 9, ...sequence},
+      sequence: {contigs: [{name: 'a', length: 1000}, {name: 'b', length: 2000}], contigSettings: {gap: 2 / 9}, ...sequence},
       settings: {showShading: false, showBorder: false},
       annotation: {labelMethod: 'classic'},
       ...options,
@@ -93,50 +93,75 @@ describe('Segmented circular maps', () => {
   });
 
   test('defaults and zero gaps retain the original scale and draw commands', () => {
-    create({contigGap: 0});
+    create({contigSettings: {gap: 0}});
     const ctx = cgv.canvas.context('map');
     ctx.__clearDrawCalls();
     cgv.canvas.drawElement({start: 990, stop: 1010, centerOffset: 100, width: 10});
     const original = ctx.__getDrawCalls();
     const positions = [1, 1000, 1001, 3000].map(bp => cgv.canvas.pointForBp(bp));
     expect(cgv.layout.circularMap).toBeUndefined();
-    expect(cgv.sequence.toJSON()).not.toHaveProperty('contigGap');
-    expect(cgv.sequence.toJSON({includeDefaults: true}).contigGap).toBe(0);
-    cgv.sequence.update({contigGap: 0.1});
-    cgv.sequence.update({contigGap: 0});
+    expect(cgv.sequence.toJSON()).not.toHaveProperty('contigSettings.gap');
+    expect(cgv.sequence.toJSON({includeDefaults: true}).contigSettings.gap).toBe(0);
+    cgv.sequence.contigSettings.update({gap: 0.1});
+    cgv.sequence.contigSettings.update({gap: 0});
     ctx.__clearDrawCalls();
     cgv.canvas.drawElement({start: 990, stop: 1010, centerOffset: 100, width: 10});
     expect(ctx.__getDrawCalls()).toEqual(original);
     expect([1, 1000, 1001, 3000].map(bp => cgv.canvas.pointForBp(bp))).toEqual(positions);
     cgv.io.loadJSON({cgview: {version: '1.8.0', sequence: {length: 3000}}});
-    expect(cgv.sequence.contigGap).toBe(0);
+    expect(cgv.sequence.contigSettings.gap).toBe(0);
     expect(cgv.scale.bp(1001)).toBeCloseTo(-Math.PI / 2 + 1000 * 2 * Math.PI / 3000);
   });
 
+  test('reads and writes contig display options only under sequence.contigSettings', () => {
+    create();
+    cgv.io.loadJSON({cgview: {version: '1.9.0',
+      sequence: {length: 3000, contigGap: 0.5, contigEdgeColor: 'red', contigEdgeThickness: 5},
+      settings: {showContigLines: true, showContigLabels: true}}});
+    const settings = cgv.sequence.contigSettings;
+    expect(settings.toJSON({includeDefaults: true})).toEqual({
+      gap: 0, showEdges: false, edgeColor: null, edgeThickness: null, showNames: false,
+    });
+    settings.update({gap: 0.2, showEdges: true, edgeColor: 'red', edgeThickness: 0, showNames: true});
+    settings.update({edgeColor: null});
+    const saved = cgv.io.toJSON().cgview;
+    expect(saved.sequence.contigSettings).toEqual({gap: 0.2, showEdges: true, edgeThickness: 0, showNames: true});
+    for (const key of ['contigGap', 'contigEdgeColor', 'contigEdgeThickness']) {
+      expect(saved.sequence).not.toHaveProperty(key);
+      expect(cgv.sequence).not.toHaveProperty(key);
+    }
+    for (const key of ['showContigLines', 'showContigLabels']) {
+      expect(saved.settings).not.toHaveProperty(key);
+      expect(cgv.settings).not.toHaveProperty(key);
+    }
+    cgv.io.loadJSON({cgview: saved});
+    expect(cgv.sequence.contigSettings.toJSON()).toEqual(saved.sequence.contigSettings);
+  });
+
   test('one saved ratio applies to both layouts and survives format switches', () => {
-    create({contigGap: 0.2});
+    create({contigSettings: {gap: 0.2}});
     expect(cgv.layout.circularMap.gapFraction).toBeCloseTo(0.1);
     cgv.format = 'linear';
     expect(cgv.layout.circularMap).toBeUndefined();
     expect(cgv.layout.segmentedMap.gapFraction).toBeCloseTo(0.1);
     expect(cgv.layout.segmentedMap.gapCount).toBe(1);
-    expect(cgv.sequence.contigGap).toBe(0.2);
+    expect(cgv.sequence.contigSettings.gap).toBe(0.2);
     cgv.format = 'circular';
     expect(cgv.layout.circularMap.gapCount).toBe(2);
-    expect(cgv.sequence.contigGap).toBe(0.2);
+    expect(cgv.sequence.contigSettings.gap).toBe(0.2);
   });
 
   test('serializes the requested setting and rejects invalid values', () => {
-    create({contigGap: 1});
+    create({contigSettings: {gap: 1}});
     expect(cgv.layout.circularMap.gap).toBeCloseTo(Math.PI / 2);
     const saved = cgv.io.toJSON();
-    expect(saved.cgview.sequence.contigGap).toBe(1);
+    expect(saved.cgview.sequence.contigSettings.gap).toBe(1);
     cgv.io.loadJSON(saved);
-    expect(cgv.sequence.contigGap).toBe(1);
+    expect(cgv.sequence.contigSettings.gap).toBe(1);
     expect(cgv.sequence.length).toBe(3000);
     for (const invalid of [-1, 1.001, 2, NaN, Infinity, '0.5', null]) {
-      cgv.sequence.update({contigGap: invalid});
-      expect(cgv.sequence.contigGap).toBe(1);
+      cgv.sequence.contigSettings.update({gap: invalid});
+      expect(cgv.sequence.contigSettings.gap).toBe(1);
     }
     expect(cgv.canvas.bpForPoint(gapPoint(), {gap: 'none'})).toBeUndefined();
   });
@@ -200,7 +225,7 @@ describe('Segmented circular maps', () => {
   });
 
   test.each(['line', 'bar'])('%s plots occupy the cell of a one-base contig', type => {
-    create({contigs: [{length: 1}, {length: 1}], contigGap: 2 / 9});
+    create({contigs: [{length: 1}, {length: 1}], contigSettings: {gap: 2 / 9}});
     const plot = cgv.addPlots({type, positions: [1, 2], scores: [0.8, -0.7], baseline: 0, axisMin: -1, axisMax: 1})[0];
     const ctx = cgv.canvas.context('map');
     ctx.arc.mockClear();
@@ -271,7 +296,7 @@ describe('Segmented circular maps', () => {
   });
 
   test('visible range envelopes include every on-screen base around all gaps', () => {
-    create({contigs: [{length: 3}, {length: 37}, {length: 1200}, {length: 1760}], contigGap: 2 / 3});
+    create({contigs: [{length: 3}, {length: 37}, {length: 1200}, {length: 1760}], contigSettings: {gap: 2 / 3}});
     for (const zoom of [1, 2, 5, 20]) {
       cgv.zoomFactor = zoom;
       for (const segment of cgv.layout.circularMap.segments) {

@@ -28,7 +28,7 @@
     <!-- D3 -->
     <script src="../scripts/d3.min.js"></script>
     <!-- CGView -->
-    <script src='../dist/cgview.min.js?v=contig-label-spacing-3x'></script>
+    <script src='../dist/cgview.min.js?v=contig-settings'></script>
     <link rel="stylesheet" href="../dist/cgview.css" />
     <link rel="stylesheet" href="../styles/controls.css" />
     <!-- CGParse -->
@@ -137,7 +137,7 @@ Controls</a>.
 
 ## Segmented maps
 
-Set `sequence.contigGap` to one value from 0 to 1 for both circular and linear
+Set `sequence.contigSettings.gap` to one value from 0 to 1 for both circular and linear
 maps. Zero turns gaps off; 1 reserves half the map's display span for gaps.
 For example, 0.1 reserves 5% of the display span. Circular maps put a gap after
 every visible contig, including the final or sole contig. Linear maps put gaps
@@ -147,7 +147,7 @@ remain proportional to biological lengths.
 ```js
 const cgv = new CGView.Viewer('#my-viewer', {
   sequence: {
-    contigGap: 0.1,
+    contigSettings: {gap: 0.1},
     contigs: [
       {name: 'chromosome', length: 4000000},
       {name: 'plasmid', length: 100000}
@@ -156,34 +156,32 @@ const cgv = new CGView.Viewer('#my-viewer', {
 });
 
 cgv.sequence.length; // 4100000 biological bases
-cgv.sequence.update({contigGap: 0.2});
+cgv.sequence.contigSettings.update({gap: 0.2});
 cgv.draw();
 ```
 
 To mark both edges of each contig with lines across the tracks, use
-`cgv.settings.update({showContigLines: true})`. Lines are radial on circular maps
+`cgv.sequence.contigSettings.update({showEdges: true})`. Lines are radial on circular maps
 and vertical on linear maps. They also work with gaps turned off.
 
 The lines follow the track divider color and thickness by default. Override
-either independently with `sequence.contigEdgeColor` or
-`sequence.contigEdgeThickness`, or reset it to `null` or `undefined` to follow
+either independently with `sequence.contigSettings.edgeColor` or
+`sequence.contigSettings.edgeThickness`, or reset it to `null` or `undefined` to follow
 the current track divider again. Thickness is in pixels; `0` hides the lines.
 
 ```js
-cgv.sequence.update({contigEdgeColor: 'rgba(100,50,150,0.5)', contigEdgeThickness: 2});
-cgv.draw();
+cgv.sequence.contigSettings.update({edgeColor: 'rgba(100,50,150,0.5)', edgeThickness: 2});
 // Restore both track divider defaults, including future changes:
-cgv.sequence.update({contigEdgeColor: null, contigEdgeThickness: null});
-cgv.draw();
+cgv.sequence.contigSettings.update({edgeColor: null, edgeThickness: null});
 ```
 
-Use `cgv.settings.update({showContigLabels: true})` to show complete contig names
+Use `cgv.sequence.contigSettings.update({showNames: true})` to show complete contig names
 inside the tracks and ruler. Names are centered on their contig and follow the
 inner arc of circular maps, or sit below linear maps. Names that do not fit are
 hidden; their text is not shortened or shrunk. This also works without gaps.
 
 The default is `0`, which retains continuous maps. Nonzero values are saved in
-CGView JSON as `sequence.contigGap`; changing format uses the same saved value.
+CGView JSON as `sequence.contigSettings.gap`; changing format uses the same saved value.
 Only finite numbers in the range 0 to 1 are accepted. Invalid values leave the
 current setting unchanged.
 
@@ -199,7 +197,7 @@ with or without gaps, in both circular and linear formats. Tick spacing adapts
 to the visible span as you zoom. Use `coordinateSystem: 'map'` (the default) to
 restore cumulative map coordinates. The choice is saved under `ruler` in JSON.
 
-If `f = contigGap / 2`, circular gaps each occupy `360 * f / n` degrees for `n`
+If `f = gap / 2`, circular gaps each occupy `360 * f / n` degrees for `n`
 visible contigs. For a biological length `L` and `k` gaps, each gap's bp equivalent
 is `L * f / ((1 - f) * k)`. Circular maps have `k = n`; linear maps have `k = n - 1`.
 With no boundaries in a one-contig linear map, the effective gap space is zero.
@@ -248,11 +246,11 @@ for the coordinate transformation.
       const gap = document.getElementById('contig-gap');
       const requestedGap = () => enabled.checked ? Number(gap.value) : 0;
       const applyContigGap = () => {
-        cgv.sequence.update({contigGap: requestedGap()});
+        cgv.sequence.contigSettings.update({gap: requestedGap()});
         cgv.draw();
       };
       cgv.on('cgv-json-load.segmented', data => {
-        data.sequence = {...data.sequence, contigGap: requestedGap()};
+        data.sequence = {...data.sequence, contigSettings: {...data.sequence?.contigSettings, gap: requestedGap()}};
       });
       enabled.addEventListener('change', applyContigGap);
       gap.addEventListener('change', applyContigGap);

@@ -9,17 +9,34 @@
   const countOutput = document.getElementById('segmented-map-count');
   const status = document.getElementById('segmented-map-status');
   const contigLines = document.getElementById('segmented-map-contig-lines');
+  const edgeColor = document.getElementById('segmented-map-edge-color');
+  const edgeThickness = document.getElementById('segmented-map-edge-thickness');
   const contigLabels = document.getElementById('segmented-map-contig-labels');
   const contigRuler = document.getElementById('segmented-map-contig-ruler');
   let editingNumber = false;
   let syncFrame;
   let drawFrame;
+  let syncedSettings;
+
+  // A queued map update must not overwrite text the user is still editing.
+  function syncStyleField(input, stored, newMap) {
+    const value = String(stored ?? '');
+    if (newMap || input.defaultValue !== value) {
+      input.defaultValue = input.value = value;
+      input.setCustomValidity('');
+    }
+  }
 
   function syncControls() {
     if (cgv.loading) { return; }
-    const gap = cgv.sequence.contigGap;
-    contigLines.checked = cgv.settings.showContigLines;
-    contigLabels.checked = cgv.settings.showContigLabels;
+    const settings = cgv.sequence.contigSettings;
+    const gap = settings.gap;
+    contigLines.checked = settings.showEdges;
+    contigLabels.checked = settings.showNames;
+    const overrides = settings.toJSON();
+    syncStyleField(edgeColor, overrides.edgeColor, settings !== syncedSettings);
+    syncStyleField(edgeThickness, overrides.edgeThickness, settings !== syncedSettings);
+    syncedSettings = settings;
     contigRuler.checked = cgv.ruler.coordinateSystem === 'contig';
     const mapping = cgv.layout.segmentedMap;
     const effective = (cgv.layout.circularMap?.gap || 0) * 180 / Math.PI;
@@ -55,7 +72,7 @@
   }
 
   function applyGap(gap, fast = false) {
-    cgv.sequence.update({contigGap: gap});
+    cgv.sequence.contigSettings.update({gap});
     requestDraw(fast);
   }
 
@@ -75,16 +92,30 @@
   slider.addEventListener('input', () => applyGap(slider.valueAsNumber, true));
   slider.addEventListener('change', () => requestDraw(false));
   contigLines.addEventListener('change', () => {
-    cgv.settings.update({showContigLines: contigLines.checked});
+    cgv.sequence.contigSettings.update({showEdges: contigLines.checked});
+  });
+  edgeColor.addEventListener('input', () => edgeColor.setCustomValidity(''));
+  edgeColor.addEventListener('change', () => {
+    const value = edgeColor.value.trim();
+    const color = d3.color(value);
+    edgeColor.setCustomValidity(value && !color ? 'Enter a color such as #336699 or rgba(51,102,153,0.5).' : '');
+    if (edgeColor.reportValidity()) {
+      cgv.sequence.contigSettings.update({edgeColor: color?.formatRgb() ?? null});
+    }
+  });
+  edgeThickness.addEventListener('change', () => {
+    if (edgeThickness.reportValidity()) {
+      cgv.sequence.contigSettings.update({edgeThickness: edgeThickness.value === '' ? null : edgeThickness.valueAsNumber});
+    }
   });
   contigLabels.addEventListener('change', () => {
-    cgv.settings.update({showContigLabels: contigLabels.checked});
+    cgv.sequence.contigSettings.update({showNames: contigLabels.checked});
   });
   contigRuler.addEventListener('change', () => {
     cgv.ruler.update({coordinateSystem: contigRuler.checked ? 'contig' : 'map'});
     requestDraw(false);
   });
-  for (const event of ['sequence-update', 'contigs-add', 'contigs-update', 'contigs-remove',
+  for (const event of ['sequence-contig-settings-update', 'contigs-add', 'contigs-update', 'contigs-remove',
     'contigs-moved', 'settings-update', 'ruler-update', 'viewer-update']) {
     cgv.on(`${event}.segmented-map`, requestSync);
   }

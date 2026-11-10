@@ -202,7 +202,7 @@ class ContigLabelRenderer {
    *   cache and refresh overlay box positions; preserves context styles.
    */
   plans(ctx = this.canvas.context('foreground')) {
-    if (!this.viewer.settings.showContigLabels) { return []; }
+    if (!this.viewer.sequence.contigSettings.showNames) { return []; }
     ctx.save();
     try {
       const centerOffset = this._centerOffset(ctx);

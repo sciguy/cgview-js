@@ -93,7 +93,7 @@ It uses a contig length without sequence data. To include sequence data, provide
 the complete sequence in a contig's `seq` property instead of `length`.
 
 The following two options are available for most sections of the JSON but are
-only present when they have non-default values (see the first [feature](#lines.115-128) for an example with non-default values):
+only present when they have non-default values (see the first [feature](#lines.120-133) for an example with non-default values):
 - _visible_ [Default: true]
 - _meta_ [Default: {}].  The _meta_ key is a place to store [user/app-defined meta data](tutorials/details-meta-data.html).
 
@@ -117,24 +117,24 @@ is omitted or `null`. Each fill is blended 50% toward black on light backgrounds
 or white on dark backgrounds, preserving opacity. Saved maps use `null` for this
 automatic mode; an explicit color applies the same border color to all elements.
 
-Segmented maps can set `sequence.contigGap` to a number from `0` to `1`, shared by
+Segmented maps can set `sequence.contigSettings.gap` to a number from `0` to `1`, shared by
 circular and linear formats. Zero disables gaps; 1 reserves half the display span
 for gaps. The default is omitted when saving. Circular maps have a gap after every
 visible contig; linear maps have gaps only between contigs. Biological lengths and
 coordinates remain unchanged. See the [contig example](examples/example-contigs.html#segmented-maps).
 
-Set `settings.showContigLines` to `true` to draw lines across the tracks at both
+Set `sequence.contigSettings.showEdges` to `true` to draw lines across the tracks at both
 edges of each visible contig. Lines are radial on circular maps and vertical on
-linear maps. Set `sequence.contigEdgeColor` and `sequence.contigEdgeThickness`
+linear maps. Set `sequence.contigSettings.edgeColor` and `sequence.contigSettings.edgeThickness`
 to override their color and pixel width. Omit either option or set it to `null`
 to follow the corresponding `dividers.track` value, including future changes.
 Inherited values are omitted when saving, or written as `null` with
 `includeDefaults`. A thickness of `0` hides the lines. Widths stay fixed during
 zoom, and the track divider's visibility does not affect contig lines.
-This also works when `sequence.contigGap` is zero; shared edges have one line.
+This also works when `sequence.contigSettings.gap` is zero; shared edges have one line.
 The default is `false`.
 
-Set `settings.showContigLabels` to `true` to show full contig names, centered on
+Set `sequence.contigSettings.showNames` to `true` to show full contig names, centered on
 each visible contig inside the tracks and ruler. Names follow the inner arc on
 circular maps and appear below linear maps. The fixed 12 pixel labels are hidden
 when they do not fit their contig or viewport, or overlap other names, captions
@@ -154,8 +154,6 @@ or the legend. They also work with gaps off. The default is `false`.
             "backgroundColor": "rgba(255,255,255,1)",
             "showShading": true,
             "showTrackLabels": true,
-            "showContigLines": false,
-            "showContigLabels": false,
             "showBorder": false,
             "borderColor": null,
             "borderThickness": 1,
@@ -235,6 +233,13 @@ or the legend. They also work with gaps off. The default is `false`.
             "font": "sans-serif,plain,14",
             "baseDisplayMode": "coloredBoxes",
             "baseTextOrientation": "curved",
+            "contigSettings": {
+                "gap": 0,
+                "showEdges": false,
+                "edgeColor": null,
+                "edgeThickness": null,
+                "showNames": false
+            },
             "contigs": [
                 {
                     "name": "CP021212",
@@ -316,6 +321,7 @@ or the legend. They also work with gaps off. The default is `false`.
           case '"legend"':      return `<a class="json-link" href="api/Legend.html">${content}</a>`;
           case '"items"':       return `<a class="json-link" href="api/LegendItem.html">${content}</a>`;
           case '"sequence"':    return `<a class="json-link" href="api/Sequence.html">${content}</a>`;
+          case '"contigSettings"': return `<a class="json-link" href="api/ContigSettings.html">${content}</a>`;
           case '"contigs"':     return `<a class="json-link" href="api/Contig.html">${content}</a>`;
           case '"features"':    return `<a class="json-link" href="api/Feature.html">${content}</a>`;
           case '"plots"':       return `<a class="json-link" href="api/Plot.html">${content}</a>`;

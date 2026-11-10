@@ -27,7 +27,7 @@
     <script src="../scripts/d3.min.js"></script>
     <script src="../scripts/svgcanvas.iife.js"></script>
     <!-- CGView -->
-    <script src='../dist/cgview.min.js?v=contig-label-spacing-3x'></script>
+    <script src='../dist/cgview.min.js?v=contig-settings'></script>
 
     <link rel="stylesheet" href="../dist/cgview.css" />
     <link rel="stylesheet" href="../styles/controls.css" />
@@ -165,6 +165,13 @@
             <p id='segmented-map-help'>0 turns gaps off; 1 reserves half the map for gaps. The same value works in both formats. The bp equivalent describes display width; no bases are added.</p>
             <p id='segmented-map-status' role='status' aria-live='polite'></p>
             <label title='Draw a line across the tracks at the start and end of each contig, even when the gap size is zero.'><input id='segmented-map-contig-lines' type='checkbox' /> Show contig boundary lines</label>
+            <div class='segmented-map-input'>
+              <label for='segmented-map-edge-color'>Edge color</label>
+              <input id='segmented-map-edge-color' type='text' placeholder='Track divider' aria-describedby='segmented-map-edge-help' class='form-control form-control-sm' />
+              <label for='segmented-map-edge-thickness'>Edge thickness (px)</label>
+              <input id='segmented-map-edge-thickness' type='number' min='0' step='any' placeholder='Track divider' aria-describedby='segmented-map-edge-help' class='form-control form-control-sm' />
+            </div>
+            <p id='segmented-map-edge-help'>Leave either field blank to follow the track divider.</p>
             <div><label title='Show full contig names inside the map when they fit. Names are centered on their contig and hidden when space is too limited.'><input id='segmented-map-contig-labels' type='checkbox' /> Show contig names</label></div>
             <div><label title='Restart ruler coordinates at base 1 of each contig. Uncheck to use cumulative map coordinates.'><input id='segmented-map-contig-ruler' type='checkbox' /> Use contig coordinates for ruler</label></div>
           </div>
@@ -362,7 +369,7 @@
     <script src="../scripts/bootstrap.min.js"></script>
 
     <script src='test.js?v=contig-ruler-click-event-logging'></script>
-    <script src='segmented-map.js?v=5'></script>
+    <script src='segmented-map.js?v=6'></script>
     <script src='track-sizing.js?v=3'></script>
     <script src='../scripts/controls.js'></script>
 

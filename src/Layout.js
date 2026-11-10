@@ -1055,8 +1055,9 @@ class Layout {
    * @private
    */
   _drawContigLines() {
-    if (!this.viewer.settings.showContigLines) { return; }
-    const thickness = this.sequence.contigEdgeThickness;
+    const settings = this.sequence.contigSettings;
+    if (!settings.showEdges) { return; }
+    const thickness = settings.edgeThickness;
     if (!Number.isFinite(thickness) || thickness <= 0) { return; }
     const mapping = this.segmentedMap;
     const segments = mapping?.segments || this.sequence.contigs()
@@ -1067,7 +1068,7 @@ class Layout {
     const ctx = this.canvas.context('foreground');
     const sharedEdges = new Set();
     ctx.save();
-    ctx.strokeStyle = this.sequence.contigEdgeColor.rgbaString;
+    ctx.strokeStyle = settings.edgeColor.rgbaString;
     ctx.lineWidth = thickness;
     ctx.lineCap = 'butt';
     ctx.setLineDash([]);

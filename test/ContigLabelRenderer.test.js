@@ -17,13 +17,13 @@ describe.each(['circular', 'linear'])('Contig names in %s maps', format => {
     jest.restoreAllMocks();
   });
 
-  function create({sequence = {}, settings = {}, ...options} = {}) {
+  function create({sequence = {}, settings = {}, showNames = true, ...options} = {}) {
     cgv = new Viewer('#map', {
       width: 800, height: 600,
-      sequence: {contigGap: 0.2, contigs: [
+      sequence: {contigSettings: {gap: 0.2}, contigs: [
         {name: 'Chromosome', length: 18000}, {name: 'Replicon', length: 10000}, {name: 'Plasmid', length: 6000},
       ], ...sequence},
-      settings: {format, showTrackLabels: false, ...settings, showContigLabels: false},
+      settings: {format, showTrackLabels: false, ...settings},
       annotation: {visible: false, labelMethod: 'classic'},
       legend: {visible: false}, centerLine: {visible: false},
       ...options,
@@ -34,7 +34,7 @@ describe.each(['circular', 'linear'])('Contig names in %s maps', format => {
     // Use realistic, deterministic character widths; jest-canvas-mock uses 1 px.
     jest.spyOn(cgv.canvas.context('foreground'), 'measureText').mockImplementation(text =>
       ({width: Array.from(String(text)).length * 7}));
-    if (settings.showContigLabels !== false) { cgv.settings.update({showContigLabels: true}); }
+    if (showNames) { cgv.sequence.contigSettings.update({showNames: true}); }
   }
 
   function plans() {
@@ -43,30 +43,30 @@ describe.each(['circular', 'linear'])('Contig names in %s maps', format => {
   }
 
   test('defaults off and saves the same switch through JSON and format changes', () => {
-    create({settings: {showContigLabels: false}});
+    create({showNames: false});
     expect(plans()).toEqual([]);
     const draw = jest.spyOn(cgv, 'drawFull');
     const changed = jest.fn();
-    cgv.on('settings-update.contig-names', changed);
-    cgv.settings.update({showContigLabels: true});
+    cgv.on('sequence-contig-settings-update.contig-names', changed);
+    cgv.sequence.contigSettings.update({showNames: true});
     expect(draw).toHaveBeenCalled();
-    expect(changed).toHaveBeenCalledWith(expect.objectContaining({attributes: {showContigLabels: true}}));
+    expect(changed).toHaveBeenCalledWith(expect.objectContaining({attributes: {showNames: true}}));
     expect(plans()).toHaveLength(3);
     const json = JSON.parse(JSON.stringify(cgv.io.toJSON()));
-    expect(json.cgview.settings.showContigLabels).toBe(true);
+    expect(json.cgview.sequence.contigSettings.showNames).toBe(true);
     cgv.io.loadJSON(json);
     expect(plans()).toHaveLength(3);
     cgv.settings.update({format: format === 'circular' ? 'linear' : 'circular'});
     expect(plans()).toHaveLength(3);
-    cgv.settings.update({showContigLabels: false});
+    cgv.sequence.contigSettings.update({showNames: false});
     expect(plans()).toEqual([]);
-    expect(cgv.io.toJSON().cgview.settings.showContigLabels).toBe(false);
+    expect(cgv.io.toJSON().cgview.sequence.contigSettings.showNames).toBe(false);
   });
 
-  test.each([0, 0.2, 1])('centers full names inside their contigs with gap=%s', contigGap => {
-    create({sequence: {contigGap}});
+  test.each([0, 0.2, 1])('centers full names inside their contigs with gap=%s', gap => {
+    create({sequence: {contigSettings: {gap}}});
     const names = plans();
-    expect(names.map(plan => plan.text)).toEqual(format === 'circular' && contigGap === 1 ?
+    expect(names.map(plan => plan.text)).toEqual(format === 'circular' && gap === 1 ?
       ['Chromosome'] : ['Chromosome', 'Replicon', 'Plasmid']);
     for (const plan of names) {
       expect(plan.text).toBe(plan.contig.name);

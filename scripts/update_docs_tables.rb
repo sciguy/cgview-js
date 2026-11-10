@@ -10,7 +10,7 @@ docs_path = File.join(CGVIEW_JS_DIR, 'docs', 'docs.html')
 
 # Tables and Sideav will follow this order
 klasses = ['Viewer', 'Feature', 'Plot', 'Track', 'Settings', 'Legend', 'LegendItem',
-           'Caption', 'Annotation', 'Bookmark', 'Backbone', 'Sequence', 'Contig',
+           'Caption', 'Annotation', 'Bookmark', 'Backbone', 'Sequence', 'ContigSettings', 'Contig',
            'Ruler', 'Divider']
 
 # Read tables from CGV classes

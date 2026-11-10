@@ -198,19 +198,9 @@ unless <code>includeDefaults</code> is requested.</p>
 <td>Array of contigs. Contigs are ignored if a seq is provided.</td>
 </tr>
 <tr>
-<td><a href="#contigGap">contigGap</a></td>
-<td>Number</td>
-<td>Relative total gap size from 0 (off) to 1 (half the map) [Default: 0].</td>
-</tr>
-<tr>
-<td><a href="#contigEdgeColor">contigEdgeColor</a></td>
-<td>String</td>
-<td>Contig boundary line color. Omit or set to null to follow the track divider color.</td>
-</tr>
-<tr>
-<td><a href="#contigEdgeThickness">contigEdgeThickness</a></td>
-<td>Number</td>
-<td>Contig boundary line width in pixels. Omit or set to null to follow the track divider thickness; 0 hides the lines.</td>
+<td><a href="#contigSettings">contigSettings</a></td>
+<td>Object</td>
+<td>Shared contig gap, boundary styles, and name visibility. See <a href="ContigSettings.html"><code>ContigSettings</code></a>.</td>
 </tr>
 <tr>
 <td><a href="#font">font</a></td>
@@ -274,7 +264,7 @@ unless <code>includeDefaults</code> is requested.</p>
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line132">line 132</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line131">line 131</a>
         </div>
 
     </div>
@@ -882,7 +872,7 @@ horizontal text on linear maps.</p>
 
 <dt>
     <div class="nameContainer">
-        <h4 class="name" id="contigEdgeColor">contigEdgeColor<span class="type-signature type color"><a href="Color.html">Color</a></span> </h4>
+        <h4 class="name" id="contigSettings">contigSettings<span class="type-signature type contigsettings"><a href="ContigSettings.html">ContigSettings</a></span> </h4>
     </div>
 
 
@@ -890,10 +880,7 @@ horizontal text on linear maps.</p>
 <dd>
 
     <div class="description">
-        <p>Get the resolved contig boundary line color, or set a color
-string or <a href="Color.html"><code>Color</code></a>. Undefined or null follows the current track divider
-color, including opacity. Lines require <a href="Settings.html#showContigLines"><code>Settings#showContigLines</code></a>.
-Inherited values are omitted from JSON, or saved as null with includeDefaults.</p>
+        <p>Display options shared by all contigs in both map formats.</p>
     </div>
 
 
@@ -921,133 +908,6 @@ Inherited values are omitted from JSON, or saved as null with includeDefaults.</
 
 
 </dl>
-
-
-
-        <h5>Example</h5>
-
-
-
-    <pre class="language-javascript"><code><p>cgv.sequence.update({contigEdgeColor: 'rgba(100,50,150,0.5)'});
-cgv.draw();</p></code></pre>
-
-
-
-</dd>
-
-
-
-<dt>
-    <div class="nameContainer">
-        <h4 class="name" id="contigEdgeThickness">contigEdgeThickness<span class="type-signature type number">Number</span> </h4>
-    </div>
-
-
-</dt>
-<dd>
-
-    <div class="description">
-        <p>Get the resolved contig boundary line width in pixels.
-Undefined or null follows the current track divider thickness. The width is
-independent of zoom and divider visibility; 0 hides the contig lines.
-Only finite nonnegative numbers are accepted; invalid values leave it unchanged.
-Inherited values are omitted from JSON, or saved as null with includeDefaults.</p>
-    </div>
-
-
-
-<dl class="details">
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-</dl>
-
-
-
-        <h5>Example</h5>
-
-
-
-    <pre class="language-javascript"><code><p>cgv.sequence.update({contigEdgeThickness: 2});
-cgv.draw();</p></code></pre>
-
-
-
-</dd>
-
-
-
-<dt>
-    <div class="nameContainer">
-        <h4 class="name" id="contigGap">contigGap<span class="type-signature type number">Number</span> </h4>
-    </div>
-
-
-</dt>
-<dd>
-
-    <div class="description">
-        <p>Relative total gap size in both circular and linear maps.
-A value of 0 disables gaps; 1 reserves half the display span for gaps.
-Intermediate values scale that fraction proportionally (0.1 means 5%).
-Circular maps have one gap after every visible contig, including the last.
-Linear maps have gaps only between visible contigs, so one contig has none.
-All gaps in a map are equal. They never change biological coordinates or length.
-Only finite numbers from 0 to 1 are accepted; invalid values leave it unchanged.</p>
-    </div>
-
-
-
-<dl class="details">
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-</dl>
-
-
-
-        <h5>Example</h5>
-
-
-
-    <pre class="language-javascript"><code><p>cgv.sequence.update({contigGap: 0.1});
-cgv.draw();</p></code></pre>
 
 
 
@@ -1612,7 +1472,7 @@ The Sequence.seq (or length) is the same as Sequence.mapContig.seq (or length).<
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line1184">line 1184</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line1122">line 1122</a>
         </div>
 
     </div>
@@ -1683,7 +1543,7 @@ The Sequence.seq (or length) is the same as Sequence.mapContig.seq (or length).<
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line672">line 672</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line610">line 610</a>
         </div>
 
     </div>
@@ -1974,7 +1834,7 @@ See <a href="../docs.html#s.adding-records">adding records</a> for details.</p>
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line947">line 947</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line885">line 885</a>
         </div>
 
     </div>
@@ -2113,7 +1973,7 @@ See <a href="../docs.html#s.adding-records">adding records</a> for details.</p>
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line888">line 888</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line826">line 826</a>
         </div>
 
     </div>
@@ -2342,7 +2202,7 @@ See <a href="../docs.html#s.reading-records">reading records</a> for details.</p
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line1016">line 1016</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line954">line 954</a>
         </div>
 
     </div>
@@ -2661,7 +2521,7 @@ See <a href="../docs.html#s.reading-records">reading records</a> for details.</p
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line750">line 750</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line688">line 688</a>
         </div>
 
     </div>
@@ -2950,7 +2810,7 @@ See <a href="../docs.html#s.reading-records">reading records</a> for details.</p
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line699">line 699</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line637">line 637</a>
         </div>
 
     </div>
@@ -3076,7 +2936,7 @@ Notes:</p>
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line1438">line 1438</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line1368">line 1368</a>
         </div>
 
     </div>
@@ -3147,7 +3007,7 @@ Notes:</p>
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line300">line 300</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line296">line 296</a>
         </div>
 
     </div>
@@ -3250,7 +3110,7 @@ Notes:</p>
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line1417">line 1417</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line1350">line 1350</a>
         </div>
 
     </div>
@@ -3367,7 +3227,7 @@ See <a href="../docs.html#s.updating-records">updating records</a> for details.<
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line726">line 726</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line664">line 664</a>
         </div>
 
     </div>
@@ -3654,7 +3514,7 @@ See <a href="../docs.html#s.updating-records">updating records</a> for details.<
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line214">line 214</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line210">line 210</a>
         </div>
 
     </div>
@@ -3809,7 +3669,7 @@ Unknown symbols remain unchanged instead of inheriting the preceding base.</p>
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line262">line 262</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line258">line 258</a>
         </div>
 
     </div>

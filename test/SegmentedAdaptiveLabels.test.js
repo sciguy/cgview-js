@@ -13,7 +13,7 @@ describe('adaptive label spacing on segmented maps', () => {
 
   function create(format) {
     viewer = new Viewer('#map', {width: 800, height: 600, settings: {format},
-      sequence: {contigGap: 0.01, contigs: [{name: 'a', length: 1000}, {name: 'b', length: 1000}]},
+      sequence: {contigSettings: {gap: 0.01}, contigs: [{name: 'a', length: 1000}, {name: 'b', length: 1000}]},
       annotation: {labelMethod: 'adaptive', labelPosition: 'outside'}, legend: {visible: false},
       features: [
         {name: 'A local', contig: 'a', start: 920, stop: 940},
@@ -42,11 +42,11 @@ describe('adaptive label spacing on segmented maps', () => {
     const changed = input.candidates.map((n, i) => i === 0 ? {...n, contigId: 1001} : n);
     expect(renderer.geometry._sameInput(changed, input.map, input.options, input)).toBe(false);
 
-    viewer.sequence.update({contigGap: 0});
+    viewer.sequence.contigSettings.update({gap: 0});
     viewer.drawFull(); await settleExternalLabels(viewer);
     expect(renderer.layout.options).toMatchObject({gap: 5, contigSpacing: 5, viewportPadding: 5});
     expect(renderer.layout.candidates.every(n => n.contigId === undefined)).toBe(true);
-    viewer.sequence.update({contigGap: 0.01});
+    viewer.sequence.contigSettings.update({gap: 0.01});
     viewer.annotation.update({labelSpacing: 0});
     viewer.drawFull(); await settleExternalLabels(viewer);
     renderer = viewer.annotation._externalLabels.renderer;

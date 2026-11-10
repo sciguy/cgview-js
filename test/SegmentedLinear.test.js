@@ -17,7 +17,7 @@ describe('Segmented linear maps', () => {
   function create(sequence = {}) {
     cgv = new Viewer('#map', {width: 800, height: 600,
       sequence: {contigs: [{name: 'a', length: 1000}, {name: 'b', length: 2000}, {name: 'c', length: 1000}],
-        contigGap: 0.4, ...sequence},
+        contigSettings: {gap: 0.4}, ...sequence},
       settings: {format: 'linear', showShading: false, showBorder: false},
       annotation: {labelMethod: 'classic'},
     });
@@ -68,16 +68,16 @@ describe('Segmented linear maps', () => {
   });
 
   test('one contig retains legacy geometry while preserving the saved ratio', () => {
-    create({contigs: [{length: 1000}], contigGap: 1});
+    create({contigs: [{length: 1000}], contigSettings: {gap: 1}});
     const positions = [1, 500, 1000].map(bp => cgv.canvas.pointForBp(bp));
     expect(cgv.layout.segmentedMap).toBeUndefined();
-    expect(cgv.sequence.toJSON().contigGap).toBe(1);
-    cgv.sequence.update({contigGap: 0});
+    expect(cgv.sequence.toJSON().contigSettings.gap).toBe(1);
+    cgv.sequence.contigSettings.update({gap: 0});
     expect([1, 500, 1000].map(bp => cgv.canvas.pointForBp(bp))).toEqual(positions);
   });
 
   test('zero gaps restore original draw commands and positions', () => {
-    create({contigGap: 0});
+    create({contigSettings: {gap: 0}});
     const ctx = cgv.canvas.context('map');
     const draw = () => {
       ctx.__clearDrawCalls();
@@ -86,8 +86,8 @@ describe('Segmented linear maps', () => {
     };
     const before = draw();
     const position = cgv.canvas.pointForBp(1001);
-    cgv.sequence.update({contigGap: 1});
-    cgv.sequence.update({contigGap: 0});
+    cgv.sequence.contigSettings.update({gap: 1});
+    cgv.sequence.contigSettings.update({gap: 0});
     expect(draw()).toEqual(before);
     expect(cgv.canvas.pointForBp(1001)).toEqual(position);
   });
@@ -194,7 +194,7 @@ describe('Segmented linear maps', () => {
     create();
     cgv.sequence.updateContigs([cgv.contigs('a'), cgv.contigs('c')], {visible: false});
     expect(cgv.layout.segmentedMap).toBeUndefined();
-    expect(cgv.sequence.contigGap).toBe(0.4);
+    expect(cgv.sequence.contigSettings.gap).toBe(0.4);
     cgv.sequence.addContigs({name: 'd', length: 1000});
     expect(cgv.layout.segmentedMap.gapCount).toBe(1);
     const gapBp = cgv.layout.segmentedMap.gapBp;
@@ -203,7 +203,7 @@ describe('Segmented linear maps', () => {
     expect(cgv.canvas.bpForPoint(gapPoint(), {gap: 'none'})).toBeUndefined();
     const saved = cgv.io.toJSON();
     cgv.io.loadJSON(saved);
-    expect(cgv.sequence.contigGap).toBe(0.4);
+    expect(cgv.sequence.contigSettings.gap).toBe(0.4);
     expect(cgv.layout.segmentedMap.gapBp).toBe(gapBp);
     expect(cgv.sequence.length).toBe(3000);
   });

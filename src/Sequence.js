@@ -25,6 +25,7 @@ import CGRange from './CGRange';
 import Contig from './Contig';
 import SequenceExtractor from './SequenceExtractor';
 import SequenceTranslation from './SequenceTranslation';
+import ContigSettings from './ContigSettings';
 import SequenceGlyphCache from './SequenceGlyphCache';
 import {CELL_VERTICAL_PADDING, traceChevron, traceCurvedChevron} from './SequenceCell';
 import Color from './Color';
@@ -110,9 +111,7 @@ const BASE_BOX_ARROW_FULL_PIXELS = 10;
  * [seq](#seq)<sup>iu</sup>         | String    | The map sequence.
  * [length](#length)<sup>iu</sup>   | Number    | The length of the sequence. This is ignored if a seq is provided. [Default: 1000]
  * [contigs](#contigs)<sup>iu</sup> | Array     | Array of contigs. Contigs are ignored if a seq is provided.
- * [contigGap](#contigGap)         | Number    | Relative total gap size from 0 (off) to 1 (half the map) [Default: 0].
- * [contigEdgeColor](#contigEdgeColor) | String | Contig boundary line color. Omit or set to null to follow the track divider color.
- * [contigEdgeThickness](#contigEdgeThickness) | Number | Contig boundary line width in pixels. Omit or set to null to follow the track divider thickness; 0 hides the lines.
+ * [contigSettings](#contigSettings) | Object | Shared contig gap, boundary styles, and name visibility. See {@link ContigSettings}.
  * [font](#font)                    | String    | A string describing the font [Default: 'SansSerif, plain, 14']. See {@link Font} for details.
  * [color](#color)                  | String    | A string describing the sequence color [Default: 'black']. See {@link Color} for details.
  * [baseDisplayMode](#baseDisplayMode) | String | Base presentation: `coloredBoxes`, `uniformBoxes`, or `lettersOnly` [Default: `coloredBoxes`].
@@ -163,10 +162,7 @@ class Sequence extends CGObject {
     this.font = utils.defaultFor(options.font, 'sans-serif, plain, 14');
 
     this._contigs = new CGArray();
-    this._contigGap = 0;
-    this.contigGap = utils.defaultFor(options.contigGap, 0);
-    this.contigEdgeColor = options.contigEdgeColor;
-    this.contigEdgeThickness = options.contigEdgeThickness;
+    this._contigSettings = new ContigSettings(this, options.contigSettings ?? {});
 
     this.createMapContig(options);
     this._translation = new SequenceTranslation(this, options.translation);
@@ -346,66 +342,8 @@ class Sequence extends CGObject {
     return this.mapContig.length;
   }
 
-  /**
-   * @member {Number} - Relative total gap size in both circular and linear maps.
-   * A value of 0 disables gaps; 1 reserves half the display span for gaps.
-   * Intermediate values scale that fraction proportionally (0.1 means 5%).
-   * Circular maps have one gap after every visible contig, including the last.
-   * Linear maps have gaps only between visible contigs, so one contig has none.
-   * All gaps in a map are equal. They never change biological coordinates or length.
-   * Only finite numbers from 0 to 1 are accepted; invalid values leave it unchanged.
-   * @example
-   * cgv.sequence.update({contigGap: 0.1});
-   * cgv.draw();
-   */
-  get contigGap() { return this._contigGap; }
-
-  set contigGap(value) {
-    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 1) { return; }
-    if (value === this._contigGap) { return; }
-    this._contigGap = value;
-    if (this.mapContig) { this._updateScale(); }
-  }
-
-  /**
-   * @member {Color} - Get the resolved contig boundary line color, or set a color
-   * string or {@link Color}. Undefined or null follows the current track divider
-   * color, including opacity. Lines require {@link Settings#showContigLines}.
-   * Inherited values are omitted from JSON, or saved as null with includeDefaults.
-   * @example
-   * cgv.sequence.update({contigEdgeColor: 'rgba(100,50,150,0.5)'});
-   * cgv.draw();
-   */
-  get contigEdgeColor() {
-    return this._contigEdgeColor ?? this.viewer.dividers.track.color;
-  }
-
-  set contigEdgeColor(value) {
-    this._contigEdgeColor = value == null ? undefined :
-      (value.toString() === 'Color' ? value : new Color(value));
-  }
-
-  /**
-   * @member {Number} - Get the resolved contig boundary line width in pixels.
-   * Undefined or null follows the current track divider thickness. The width is
-   * independent of zoom and divider visibility; 0 hides the contig lines.
-   * Only finite nonnegative numbers are accepted; invalid values leave it unchanged.
-   * Inherited values are omitted from JSON, or saved as null with includeDefaults.
-   * @example
-   * cgv.sequence.update({contigEdgeThickness: 2});
-   * cgv.draw();
-   */
-  get contigEdgeThickness() {
-    return this._contigEdgeThickness ?? this.viewer.dividers.track.thickness;
-  }
-
-  set contigEdgeThickness(value) {
-    if (value == null) {
-      this._contigEdgeThickness = undefined;
-    } else if (typeof value === 'number' && Number.isFinite(value) && value >= 0) {
-      this._contigEdgeThickness = value;
-    }
-  }
+  /** @member {ContigSettings} - Display options shared by all contigs in both map formats. */
+  get contigSettings() { return this._contigSettings; }
 
   // set length(value) {
   //   if (value) {
@@ -1397,13 +1335,8 @@ class Sequence extends CGObject {
   }
 
   invertColors() {
-    const attributes = {
-      color: this.color.invert().rgbaString
-    };
-    if (this._contigEdgeColor !== undefined) {
-      attributes.contigEdgeColor = this._contigEdgeColor.invert().rgbaString;
-    }
-    this.update(attributes);
+    this.update({color: this.color.invert().rgbaString});
+    this.contigSettings.invertColors();
     if (this.translation.visible || this.translation._configured) {
       this.translation.invertColors();
     }
@@ -1418,9 +1351,6 @@ class Sequence extends CGObject {
     this.viewer.updateRecords(this, attributes, {
       recordClass: 'Sequence',
       validKeys: [
-        'contigGap',
-        'contigEdgeColor',
-        'contigEdgeThickness',
         'color',
         'baseDisplayMode',
         'baseTextOrientation',
@@ -1439,18 +1369,10 @@ class Sequence extends CGObject {
     const json = {
       font: this.font.string,
       color: this.color.rgbString,
+      contigSettings: this.contigSettings.toJSON(options),
       contigs: this._contigs.map( c => c.toJSON(options) )
     };
     // Optionally add default values
-    if (this.contigGap !== 0 || options.includeDefaults) {
-      json.contigGap = this.contigGap;
-    }
-    if (this._contigEdgeColor !== undefined || options.includeDefaults) {
-      json.contigEdgeColor = this._contigEdgeColor?.rgbaString ?? null;
-    }
-    if (this._contigEdgeThickness !== undefined || options.includeDefaults) {
-      json.contigEdgeThickness = this._contigEdgeThickness ?? null;
-    }
     if (!this.visible || options.includeDefaults) {
       json.visible = this.visible;
     }

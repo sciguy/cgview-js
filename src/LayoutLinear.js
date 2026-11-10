@@ -130,11 +130,11 @@ class LayoutLinear {
 
   adjustBpScaleRange(initialize = false) {
     const rangeHalfWidth = this.canvas.width * this.viewer.zoomFactor / 2;
-    if (initialize && this.sequence.contigGap > 0) {
+    if (initialize && this.sequence.contigSettings.gap > 0) {
       const lengths = this.sequence.contigs().filter(contig => contig.visible && contig.length > 0)
         .map(contig => contig.length);
       if (lengths.length > 1) {
-        this.scale.bp = new SegmentedMap(lengths, this.sequence.contigGap).scale();
+        this.scale.bp = new SegmentedMap(lengths, this.sequence.contigSettings.gap).scale();
       }
     }
     this.scale.bp.range([-rangeHalfWidth, rangeHalfWidth]);

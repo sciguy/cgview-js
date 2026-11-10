@@ -22,7 +22,7 @@ describe.each(['circular', 'linear'])('Contig ruler on %s maps', format => {
     cgv = new Viewer('#map', {
       width: 800, height: 600,
       settings: {format},
-      sequence: {contigGap: 0.4, contigs: [
+      sequence: {contigSettings: {gap: 0.4}, contigs: [
         {name: 'a', length: 1203}, {name: 'b', length: 797}, {name: 'c', length: 2000},
       ], ...sequence},
       ruler: {coordinateSystem: 'contig', ...ruler},
@@ -63,8 +63,8 @@ describe.each(['circular', 'linear'])('Contig ruler on %s maps', format => {
     expect(cgv.ruler.toJSON({includeDefaults: true}).coordinateSystem).toBe('map');
   });
 
-  test.each([0, 0.4])('restarts major and minor ticks at each contig with gap=%s', contigGap => {
-    create({sequence: {contigGap}});
+  test.each([0, 0.4])('restarts major and minor ticks at each contig with gap=%s', gap => {
+    create({sequence: {contigSettings: {gap}}});
     const label = jest.spyOn(cgv.ruler, 'drawLabel').mockImplementation(() => {});
     const ray = jest.spyOn(cgv.canvas, 'radiantLine');
     draw();
@@ -153,7 +153,7 @@ describe.each(['circular', 'linear'])('Contig ruler on %s maps', format => {
     draw();
     expect(cgv.ruler.majorTicks).toEqual([1210]);
     expect(label).toHaveBeenCalledWith(1210, '7', expect.any(Number), 'inner', 'foreground');
-    cgv.io.loadJSON({cgview: {version: '1.9.0', settings: {format}, sequence: {length: 1, contigGap: 1},
+    cgv.io.loadJSON({cgview: {version: '1.9.0', settings: {format}, sequence: {length: 1, contigSettings: {gap: 1}},
       ruler: {coordinateSystem: 'contig'}}});
     cgv._zoomFactor = 1;
     draw();
