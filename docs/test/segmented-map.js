@@ -11,11 +11,20 @@
   const contigLines = document.getElementById('segmented-map-contig-lines');
   const edgeThickness = document.getElementById('segmented-map-edge-thickness');
   const contigLabels = document.getElementById('segmented-map-contig-labels');
+  const fontSize = document.getElementById('segmented-map-contig-font-size');
   const contigRuler = document.getElementById('segmented-map-contig-ruler');
   let editingNumber = false;
   let syncFrame;
   let drawFrame;
   let syncedSettings;
+
+  // Preserve unsubmitted edits during unrelated map updates.
+  function syncAppearanceInput(input, value, settingsChanged) {
+    const saved = String(value ?? '');
+    if (settingsChanged || input.defaultValue !== saved) {
+      input.defaultValue = input.value = saved;
+    }
+  }
 
   function syncControls() {
     if (cgv.loading) { return; }
@@ -23,11 +32,8 @@
     const gap = settings.gap;
     contigLines.checked = settings.showEdges;
     contigLabels.checked = settings.showNames;
-    // Keep an unsubmitted thickness edit during unrelated map updates.
-    const thickness = String(settings.toJSON().edgeThickness ?? '');
-    if (settings !== syncedSettings || edgeThickness.defaultValue !== thickness) {
-      edgeThickness.defaultValue = edgeThickness.value = thickness;
-    }
+    syncAppearanceInput(edgeThickness, settings.toJSON().edgeThickness, settings !== syncedSettings);
+    syncAppearanceInput(fontSize, settings.font.size, settings !== syncedSettings);
     syncedSettings = settings;
     contigRuler.checked = cgv.ruler.coordinateSystem === 'contig';
     const mapping = cgv.layout.segmentedMap;
@@ -93,6 +99,13 @@
   });
   contigLabels.addEventListener('change', () => {
     cgv.sequence.contigSettings.update({showNames: contigLabels.checked});
+  });
+  fontSize.addEventListener('change', () => {
+    if (fontSize.reportValidity()) {
+      const settings = cgv.sequence.contigSettings;
+      const {family, style} = settings.font;
+      settings.update({font: `${family},${style},${fontSize.valueAsNumber}`});
+    }
   });
   contigRuler.addEventListener('change', () => {
     cgv.ruler.update({coordinateSystem: contigRuler.checked ? 'contig' : 'map'});

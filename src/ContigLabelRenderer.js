@@ -1,5 +1,4 @@
 // Contig names. Copyright 2016-2026 Jason R. Grant. Apache-2.0.
-import Font from './Font';
 
 const PADDING = 3;
 const INNER_SPACING = 8;
@@ -19,12 +18,12 @@ class ContigLabelRenderer {
    */
   constructor(layout) {
     this.layout = layout;
-    this.font = new Font('sans-serif, bold, 12');
     this._measurements = new Map();
   }
 
   get viewer() { return this.layout.viewer; }
   get canvas() { return this.layout.canvas; }
+  get font() { return this.viewer.sequence.contigSettings.font; }
 
   _measurement(text, ctx) {
     const key = `${this.font.css}\n${text}`;

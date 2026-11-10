@@ -229,9 +229,15 @@ try {
     if (contigLines) { assert.equal(target.svg.lines, target.sampleCount, 'SVG retains every boundary line'); }
     if (contigLabels) {
       for (const label of target.svg.labels) { assert.ok(label.pixels > 10, `SVG paints ${label.text}`); }
-      const text = await page.evaluate(svg => Array.from(new DOMParser().parseFromString(svg, 'image/svg+xml')
-        .querySelectorAll('text')).map(node => node.textContent).join(''), svg);
-      for (const name of target.names) { assert.ok(text.includes(name), `SVG retains ${name} as text`); }
+      const text = await page.evaluate(svg => {
+        const {family, size, italic, bold} = cgv.sequence.contigSettings.font;
+        const nodes = new DOMParser().parseFromString(svg, 'image/svg+xml').querySelectorAll('text');
+        return Array.from(nodes).filter(node => node.getAttribute('font-family') === family &&
+          node.getAttribute('font-size') === `${size}px` &&
+          node.getAttribute('font-style') === (italic ? 'italic' : 'normal') &&
+          node.getAttribute('font-weight') === (bold ? 'bold' : 'normal')).map(node => node.textContent).join('');
+      }, svg);
+      for (const name of target.names) { assert.ok(text.includes(name), `SVG draws ${name} in the configured font`); }
     }
     const png = await page.evaluate(({contigLines, contigLabels}) => new Promise(resolve => {
       const download = cgv.io.download;
@@ -426,7 +432,8 @@ try {
     await page.evaluate(format => cgv.io.loadJSON({cgview: {version: '1.9.0', ...fixture,
       captions: [], annotation: {visible: false},
       settings: {format},
-      sequence: {contigSettings: {gap: 0.2, showEdges: true}, contigs: [...fixture.sequence.contigs, {name: 'Too small to label', length: 1}]},
+      sequence: {contigSettings: {gap: 0.2, showEdges: true, font: 'serif,italic,15'},
+        contigs: [...fixture.sequence.contigs, {name: 'Too small to label', length: 1}]},
     }}), format);
     await page.waitForFunction(() => !cgv.layout.fullDrawInProgress);
     const target = await page.evaluate(() => {
@@ -609,6 +616,7 @@ try {
   assert.equal(await panel.isVisible(), true);
   const contigLines = page.locator('#segmented-map-contig-lines');
   const contigLabels = page.locator('#segmented-map-contig-labels');
+  const fontSize = panel.getByLabel('Contig name font size (px)');
   assert.equal(await contigLines.isChecked(), false);
   assert.equal(await contigLabels.isChecked(), false);
   await page.evaluate(() => cgv.io.loadJSON({cgview: {version: '1.9.0',
@@ -621,6 +629,7 @@ try {
   assert.equal(await page.evaluate(() => cgv.io.toJSON().cgview.sequence.contigSettings.showEdges), true);
   await contigLabels.check();
   assert.equal(await page.evaluate(() => cgv.io.toJSON().cgview.sequence.contigSettings.showNames), true);
+  assert.equal(await fontSize.inputValue(), '12');
   assert.equal(await panel.getByLabel('Edge color', {exact: true}).count(), 0);
   const edgeThickness = page.locator('#segmented-map-edge-thickness');
   assert.equal(await edgeThickness.inputValue(), '');
@@ -633,17 +642,21 @@ try {
   assert.deepEqual(await page.evaluate(() => cgv.io.toJSON().cgview.sequence.contigSettings),
     {gap: 0.4, showEdges: true, edgeThickness: 0, showNames: true});
   await page.evaluate(() => {
-    cgv.sequence.contigSettings.update({edgeColor: '#abcdef', edgeThickness: 2.5});
+    cgv.sequence.contigSettings.update({edgeColor: '#abcdef', edgeThickness: 2.5, font: 'Times New Roman,italic,15'});
     cgv.io.loadJSON(cgv.io.toJSON());
   });
   await page.waitForFunction(() => document.getElementById('segmented-map-edge-thickness').value === '2.5');
+  assert.equal(await fontSize.inputValue(), '15');
+  await fontSize.fill('18.5');
+  await fontSize.press('Tab');
   await edgeThickness.fill('');
   await edgeThickness.press('Tab');
   assert.deepEqual(await page.evaluate(() => cgv.sequence.contigSettings.toJSON()),
-    {gap: 0.4, showEdges: true, edgeColor: 'rgba(171,205,239,1)', showNames: true});
+    {gap: 0.4, showEdges: true, edgeColor: 'rgba(171,205,239,1)', showNames: true, font: 'Times New Roman,italic,18.5'});
   await page.screenshot({path: path.join(artifacts, 'options-circular.png')});
   await page.evaluate(() => cgv.settings.update({format: 'linear'}));
   await page.waitForFunction(() => document.getElementById('segmented-map-angle-readout').hidden);
+  assert.equal(await fontSize.inputValue(), '18.5');
   assert.equal(await number.inputValue(), '0.4');
   assert.equal(await page.locator('#segmented-map-bp').textContent(), '4250');
   assert.equal(await contigLines.isChecked(), true);
@@ -692,6 +705,7 @@ try {
   await page.waitForFunction(() => document.getElementById('segmented-map-gap').value === '1');
   assert.equal(await contigLines.isChecked(), false, 'loading JSON without the setting resets the checkbox');
   assert.equal(await contigLabels.isChecked(), false, 'loading JSON without contig labels resets the checkbox');
+  assert.equal(await fontSize.inputValue(), '12', 'loading JSON without a contig name font restores the default');
   assert.equal(await page.locator('#segmented-map-fraction').textContent(), '0');
   assert.match(await page.locator('#segmented-map-status').textContent(), /single-contig/);
   await page.evaluate(() => cgv.settings.update({format: 'circular'}));

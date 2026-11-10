@@ -93,7 +93,7 @@ It uses a contig length without sequence data. To include sequence data, provide
 the complete sequence in a contig's `seq` property instead of `length`.
 
 The following two options are available for most sections of the JSON but are
-only present when they have non-default values (see the first [feature](#lines.120-133) for an example with non-default values):
+only present when they have non-default values (see the first [feature](#lines.121-134) for an example with non-default values):
 - _visible_ [Default: true]
 - _meta_ [Default: {}].  The _meta_ key is a place to store [user/app-defined meta data](tutorials/details-meta-data.html).
 
@@ -136,9 +136,10 @@ The default is `false`.
 
 Set `sequence.contigSettings.showNames` to `true` to show full contig names, centered on
 each visible contig inside the tracks and ruler. Names follow the inner arc on
-circular maps and appear below linear maps. The fixed 12 pixel labels are hidden
-when they do not fit their contig or viewport, or overlap other names, captions
-or the legend. They also work with gaps off. The default is `false`.
+circular maps and appear below linear maps. Set `sequence.contigSettings.font` to
+a `family,style,size` string such as `serif,italic,16`. The default font is
+`sans-serif,bold,12`. Names appear when they fit their contig and viewport and
+leave room for other names, captions and the legend. They also work with gaps off.
 
 ```json
 {
@@ -238,7 +239,8 @@ or the legend. They also work with gaps off. The default is `false`.
                 "showEdges": false,
                 "edgeColor": null,
                 "edgeThickness": null,
-                "showNames": false
+                "showNames": false,
+                "font": "sans-serif,bold,12"
             },
             "contigs": [
                 {

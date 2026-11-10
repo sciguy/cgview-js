@@ -27,7 +27,7 @@
     <script src="../scripts/d3.min.js"></script>
     <script src="../scripts/svgcanvas.iife.js"></script>
     <!-- CGView -->
-    <script src='../dist/cgview.min.js?v=contig-settings'></script>
+    <script src='../dist/cgview.min.js?v=contig-name-font'></script>
 
     <link rel="stylesheet" href="../dist/cgview.css" />
     <link rel="stylesheet" href="../styles/controls.css" />
@@ -171,6 +171,10 @@
             </div>
             <p id='segmented-map-edge-help'>Leave blank to use the track divider thickness.</p>
             <div><label title='Show full contig names inside the map when they fit. Names are centered on their contig and hidden when space is too limited.'><input id='segmented-map-contig-labels' type='checkbox' /> Show contig names</label></div>
+            <div class='segmented-map-input'>
+              <label for='segmented-map-contig-font-size'>Contig name font size (px)</label>
+              <input id='segmented-map-contig-font-size' type='number' min='1' step='any' required class='form-control form-control-sm' />
+            </div>
             <div><label title='Restart ruler coordinates at base 1 of each contig. Uncheck to use cumulative map coordinates.'><input id='segmented-map-contig-ruler' type='checkbox' /> Use contig coordinates for ruler</label></div>
           </div>
           <hr />
@@ -367,7 +371,7 @@
     <script src="../scripts/bootstrap.min.js"></script>
 
     <script src='test.js?v=contig-ruler-click-event-logging'></script>
-    <script src='segmented-map.js?v=7'></script>
+    <script src='segmented-map.js?v=8'></script>
     <script src='track-sizing.js?v=3'></script>
     <script src='../scripts/controls.js'></script>
 

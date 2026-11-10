@@ -120,7 +120,7 @@ describe('Segmented circular maps', () => {
       settings: {showContigLines: true, showContigLabels: true}}});
     const settings = cgv.sequence.contigSettings;
     expect(settings.toJSON({includeDefaults: true})).toEqual({
-      gap: 0, showEdges: false, edgeColor: null, edgeThickness: null, showNames: false,
+      gap: 0, showEdges: false, edgeColor: null, edgeThickness: null, showNames: false, font: 'sans-serif,bold,12',
     });
     settings.update({gap: 0.2, showEdges: true, edgeColor: 'red', edgeThickness: 0, showNames: true});
     settings.update({edgeColor: null});

@@ -99,6 +99,9 @@
         <article>
             <pre class="source language-javascript "><code class="language-javascript">// Shared contig display options. Copyright 2016-2026 Jason R. Grant. Apache-2.0.
 import Color from './Color';
+import Font from './Font';
+
+const DEFAULT_FONT = 'sans-serif,bold,12';
 
 /**
  * Display settings shared by all contigs in a {@link Sequence}. Changing the
@@ -119,6 +122,7 @@ import Color from './Color';
  * [edgeColor](#edgeColor) | String | Boundary line color. Omit or set to null to follow the track divider color.
  * [edgeThickness](#edgeThickness) | Number | Boundary line width in pixels. Omit or set to null to follow the track divider thickness; 0 hides the lines.
  * [showNames](#showNames) | Boolean | Show complete contig names inside the map when they fit [Default: false].
+ * [font](#font) | String | Font used to measure and draw contig names [Default: 'sans-serif,bold,12']. See {@link Font}.
  *
  * @example
  * cgv.sequence.contigSettings.update({gap: 0.1, showEdges: true, showNames: true});
@@ -134,6 +138,7 @@ class ContigSettings {
     this.gap = options.gap;
     this._showEdges = Boolean(options.showEdges);
     this._showNames = Boolean(options.showNames);
+    this.font = options.font;
     this.edgeColor = options.edgeColor;
     this.edgeThickness = options.edgeThickness;
   }
@@ -159,6 +164,13 @@ class ContigSettings {
   get showNames() { return this._showNames; }
   set showNames(value) { this._setAppearance('_showNames', Boolean(value)); }
 
+  /** @member {Font} - Contig name font. Accepts a Font or a family,style,size descriptor. */
+  get font() { return this._font; }
+  set font(value) {
+    const font = value?.toString() === 'Font' ? value : new Font(value ?? DEFAULT_FONT);
+    this._setAppearance('_font', font);
+  }
+
   /** @member {Color} - Resolved boundary color. Null or undefined restores live track divider inheritance. */
   get edgeColor() { return this._edgeColor ?? this._sequence.viewer.dividers.track.color; }
   set edgeColor(value) {
@@ -183,7 +195,7 @@ class ContigSettings {
   }
 
   /**
-   * Update any subset of the five settings and emit sequence-contig-settings-update.
+   * Update contig display settings and emit sequence-contig-settings-update.
    * Appearance changes redraw once; a gap-only change updates scales and lets
    * the caller choose a fast or full draw.
    * @param {Object} attributes - Settings to change; omitted fields are preserved.
@@ -194,7 +206,7 @@ class ContigSettings {
     this._batching = true;
     try {
       viewer.updateRecords(this, attributes, {recordClass: 'ContigSettings',
-        validKeys: ['gap', 'showEdges', 'edgeColor', 'edgeThickness', 'showNames']});
+        validKeys: ['gap', 'showEdges', 'edgeColor', 'edgeThickness', 'showNames', 'font']});
     } finally {
       this._batching = false;
       if (this._needsDraw) { this._needsDraw = false; viewer.drawFull(); }
@@ -208,11 +220,12 @@ class ContigSettings {
   }
 
   /**
-   * @param {Object} [options] - includeDefaults writes zero gap and null inherited styles.
+   * @param {Object} [options] - includeDefaults writes the default font, zero gap and null inherited styles.
    * @returns {Object} JSON settings, without resolving or changing inherited values.
    */
   toJSON(options = {}) {
     const json = {showEdges: this.showEdges, showNames: this.showNames};
+    if (this.font.string !== DEFAULT_FONT || options.includeDefaults) { json.font = this.font.string; }
     if (this.gap !== 0 || options.includeDefaults) { json.gap = this.gap; }
     if (this._edgeColor !== undefined || options.includeDefaults) { json.edgeColor = this._edgeColor?.rgbaString ?? null; }
     if (this._edgeThickness !== undefined || options.includeDefaults) { json.edgeThickness = this._edgeThickness ?? null; }

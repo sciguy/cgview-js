@@ -1,4 +1,5 @@
 import Viewer from '../src/Viewer';
+import Font from '../src/Font';
 
 describe.each(['circular', 'linear'])('Contig names in %s maps', format => {
   let cgv;
@@ -61,6 +62,43 @@ describe.each(['circular', 'linear'])('Contig names in %s maps', format => {
     cgv.sequence.contigSettings.update({showNames: false});
     expect(plans()).toEqual([]);
     expect(cgv.io.toJSON().cgview.sequence.contigSettings.showNames).toBe(false);
+  });
+
+  test('measures, fits and draws names with the configured font and restores it from JSON', () => {
+    create({showNames: false});
+    const ctx = cgv.canvas.context('foreground');
+    ctx.measureText.mockImplementation(text => {
+      const size = Number(ctx.font.match(/([\d.]+)px/)[1]);
+      return {width: Array.from(String(text)).length * 7 * size / 12};
+    });
+    const settings = cgv.sequence.contigSettings;
+    expect(settings.font.string).toBe('sans-serif,bold,12');
+    settings.update({showNames: true});
+    const initial = plans()[0];
+    const font = new Font('Times New Roman, italic, 16');
+    const draw = jest.spyOn(cgv, 'drawFull');
+    settings.update({font});
+    expect(draw).toHaveBeenCalledTimes(1);
+    const resized = plans();
+    expect(resized[0].text).toBe(initial.text);
+    expect(resized[0].totalWidth).toBeCloseTo(initial.totalWidth * 16 / 12);
+    expect(resized.map(plan => plan.text)).toContain('Replicon');
+
+    const paintedFonts = new Set();
+    jest.spyOn(ctx, 'fillText').mockImplementation(() => paintedFonts.add(ctx.font));
+    ctx.font = 'italic 16px Times New Roman';
+    const expectedCSS = ctx.font;
+    ctx.font = '10px serif';
+    cgv.layout._contigLabelRenderer.draw();
+    expect(paintedFonts).toEqual(new Set([expectedCSS]));
+
+    const json = cgv.io.toJSON();
+    expect(json.cgview.sequence.contigSettings.font).toBe('Times New Roman,italic,16');
+    settings.update({font: 'monospace,bold,72'});
+    expect(plans().map(plan => plan.text)).not.toContain('Replicon');
+    cgv.io.loadJSON(json);
+    expect(cgv.sequence.contigSettings.font.string).toBe('Times New Roman,italic,16');
+    expect(plans().map(plan => plan.text)).toEqual(resized.map(plan => plan.text));
   });
 
   test.each([0, 0.2, 1])('centers full names inside their contigs with gap=%s', gap => {

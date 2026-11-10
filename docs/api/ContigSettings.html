@@ -156,6 +156,11 @@ gap changes display coordinates only. Edges and names work with or without gaps.
 <td>Boolean</td>
 <td>Show complete contig names inside the map when they fit [Default: false].</td>
 </tr>
+<tr>
+<td><a href="#font">font</a></td>
+<td>String</td>
+<td>Font used to measure and draw contig names [Default: 'sans-serif,bold,12']. See <a href="Font.html"><code>Font</code></a>.</td>
+</tr>
 </tbody>
 </table></div>
 
@@ -176,7 +181,7 @@ gap changes display coordinates only. Edges and names work with or without gaps.
 
 
         <div class="tag-source">
-            <a href="ContigSettings.js.html">ContigSettings.js</a>, <a href="ContigSettings.js.html#line27">line 27</a>
+            <a href="ContigSettings.js.html">ContigSettings.js</a>, <a href="ContigSettings.js.html#line31">line 31</a>
         </div>
 
     </div>
@@ -430,6 +435,51 @@ gap changes display coordinates only. Edges and names work with or without gaps.
 
 <dt>
     <div class="nameContainer">
+        <h4 class="name" id="font">font<span class="type-signature type font"><a href="Font.html">Font</a></span> </h4>
+    </div>
+
+
+</dt>
+<dd>
+
+    <div class="description">
+        <p>Contig name font. Accepts a Font or a family,style,size descriptor.</p>
+    </div>
+
+
+
+<dl class="details">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</dl>
+
+
+
+</dd>
+
+
+
+<dt>
+    <div class="nameContainer">
         <h4 class="name" id="gap">gap<span class="type-signature type number">Number</span> </h4>
     </div>
 
@@ -579,7 +629,7 @@ each contig; linear maps only between contigs. Invalid values are ignored.</p>
 
 
         <div class="tag-source">
-            <a href="ContigSettings.js.html">ContigSettings.js</a>, <a href="ContigSettings.js.html#line107">line 107</a>
+            <a href="ContigSettings.js.html">ContigSettings.js</a>, <a href="ContigSettings.js.html#line119">line 119</a>
         </div>
 
     </div>
@@ -650,7 +700,7 @@ each contig; linear maps only between contigs. Invalid values are ignored.</p>
 
 
         <div class="tag-source">
-            <a href="ContigSettings.js.html">ContigSettings.js</a>, <a href="ContigSettings.js.html#line115">line 115</a>
+            <a href="ContigSettings.js.html">ContigSettings.js</a>, <a href="ContigSettings.js.html#line127">line 127</a>
         </div>
 
     </div>
@@ -711,7 +761,7 @@ each contig; linear maps only between contigs. Invalid values are ignored.</p>
 
 
 
-                <p>includeDefaults writes zero gap and null inherited styles.</p></td>
+                <p>includeDefaults writes the default font, zero gap and null inherited styles.</p></td>
         </tr>
 
 
@@ -799,7 +849,7 @@ each contig; linear maps only between contigs. Invalid values are ignored.</p>
 
 
         <div class="tag-source">
-            <a href="ContigSettings.js.html">ContigSettings.js</a>, <a href="ContigSettings.js.html#line93">line 93</a>
+            <a href="ContigSettings.js.html">ContigSettings.js</a>, <a href="ContigSettings.js.html#line105">line 105</a>
         </div>
 
     </div>
@@ -810,7 +860,7 @@ each contig; linear maps only between contigs. Invalid values are ignored.</p>
 
 
     <div class="description">
-        <p>Update any subset of the five settings and emit sequence-contig-settings-update.
+        <p>Update contig display settings and emit sequence-contig-settings-update.
 Appearance changes redraw once; a gap-only change updates scales and lets
 the caller choose a fast or full draw.</p>
     </div>
