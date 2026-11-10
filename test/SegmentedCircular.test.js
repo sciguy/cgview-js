@@ -116,16 +116,18 @@ describe('Segmented circular maps', () => {
   test('reads and writes contig display options only under sequence.contigSettings', () => {
     create();
     cgv.io.loadJSON({cgview: {version: '1.9.0',
-      sequence: {length: 3000, contigGap: 0.5, contigEdgeColor: 'red', contigEdgeThickness: 5},
+      sequence: {length: 3000, contigGap: 0.5, contigEdgeColor: 'red', contigEdgeThickness: 5,
+        contigSettings: {showNames: true, font: 'serif,italic,16', labelOrientation: 'diagonal'}},
       settings: {showContigLines: true, showContigLabels: true}}});
     const settings = cgv.sequence.contigSettings;
     expect(settings.toJSON({includeDefaults: true})).toEqual({
-      gap: 0, showEdges: false, edgeColor: null, edgeThickness: null, showNames: false, font: 'sans-serif,bold,12',
+      gap: 0, showEdges: false, edgeColor: null, edgeThickness: null, showLabels: false,
+      labelFont: 'sans-serif,bold,12', labelOrientation: 'curved',
     });
-    settings.update({gap: 0.2, showEdges: true, edgeColor: 'red', edgeThickness: 0, showNames: true});
+    settings.update({gap: 0.2, showEdges: true, edgeColor: 'red', edgeThickness: 0, showLabels: true});
     settings.update({edgeColor: null});
     const saved = cgv.io.toJSON().cgview;
-    expect(saved.sequence.contigSettings).toEqual({gap: 0.2, showEdges: true, edgeThickness: 0, showNames: true});
+    expect(saved.sequence.contigSettings).toEqual({gap: 0.2, showEdges: true, edgeThickness: 0, showLabels: true});
     for (const key of ['contigGap', 'contigEdgeColor', 'contigEdgeThickness']) {
       expect(saved.sequence).not.toHaveProperty(key);
       expect(cgv.sequence).not.toHaveProperty(key);

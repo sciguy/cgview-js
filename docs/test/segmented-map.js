@@ -12,6 +12,7 @@
   const edgeThickness = document.getElementById('segmented-map-edge-thickness');
   const contigLabels = document.getElementById('segmented-map-contig-labels');
   const fontSize = document.getElementById('segmented-map-contig-font-size');
+  const labelOrientation = document.getElementById('segmented-map-label-orientation');
   const contigRuler = document.getElementById('segmented-map-contig-ruler');
   let editingNumber = false;
   let syncFrame;
@@ -31,9 +32,10 @@
     const settings = cgv.sequence.contigSettings;
     const gap = settings.gap;
     contigLines.checked = settings.showEdges;
-    contigLabels.checked = settings.showNames;
+    contigLabels.checked = settings.showLabels;
+    labelOrientation.value = settings.labelOrientation;
     syncAppearanceInput(edgeThickness, settings.toJSON().edgeThickness, settings !== syncedSettings);
-    syncAppearanceInput(fontSize, settings.font.size, settings !== syncedSettings);
+    syncAppearanceInput(fontSize, settings.labelFont.size, settings !== syncedSettings);
     syncedSettings = settings;
     contigRuler.checked = cgv.ruler.coordinateSystem === 'contig';
     const mapping = cgv.layout.segmentedMap;
@@ -98,13 +100,16 @@
     }
   });
   contigLabels.addEventListener('change', () => {
-    cgv.sequence.contigSettings.update({showNames: contigLabels.checked});
+    cgv.sequence.contigSettings.update({showLabels: contigLabels.checked});
+  });
+  labelOrientation.addEventListener('change', () => {
+    cgv.sequence.contigSettings.update({labelOrientation: labelOrientation.value});
   });
   fontSize.addEventListener('change', () => {
     if (fontSize.reportValidity()) {
       const settings = cgv.sequence.contigSettings;
-      const {family, style} = settings.font;
-      settings.update({font: `${family},${style},${fontSize.valueAsNumber}`});
+      const {family, style} = settings.labelFont;
+      settings.update({labelFont: `${family},${style},${fontSize.valueAsNumber}`});
     }
   });
   contigRuler.addEventListener('change', () => {

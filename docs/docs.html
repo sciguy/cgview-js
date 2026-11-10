@@ -881,7 +881,7 @@ Attribute                        | Type      | Description
 [seq](api/Sequence.html#seq)<sup>iu</sup>         | String    | The map sequence.
 [length](api/Sequence.html#length)<sup>iu</sup>   | Number    | The length of the sequence. This is ignored if a seq is provided. [Default: 1000]
 [contigs](api/Sequence.html#contigs)<sup>iu</sup> | Array     | Array of contigs. Contigs are ignored if a seq is provided.
-[contigSettings](api/Sequence.html#contigSettings) | Object | Shared contig gap, boundary styles, and contig name visibility and font. See <a href="api/ContigSettings.html"><code>ContigSettings</code></a>.
+[contigSettings](api/Sequence.html#contigSettings) | Object | Shared contig gap, boundary styles, and label visibility, font and orientation. See <a href="api/ContigSettings.html"><code>ContigSettings</code></a>.
 [font](api/Sequence.html#font)                    | String    | A string describing the font [Default: 'SansSerif, plain, 14']. See <a href="api/Font.html"><code>Font</code></a> for details.
 [color](api/Sequence.html#color)                  | String    | A string describing the sequence color [Default: 'black']. See <a href="api/Color.html"><code>Color</code></a> for details.
 [baseDisplayMode](api/Sequence.html#baseDisplayMode) | String | Base presentation: `coloredBoxes`, `uniformBoxes`, or `lettersOnly` [Default: `coloredBoxes`].
@@ -908,8 +908,9 @@ Attribute | Type | Description
 [showEdges](api/ContigSettings.html#showEdges) | Boolean | Draw lines across the tracks at the start and end of each visible contig [Default: false].
 [edgeColor](api/ContigSettings.html#edgeColor) | String | Boundary line color. Omit or set to null to follow the track divider color.
 [edgeThickness](api/ContigSettings.html#edgeThickness) | Number | Boundary line width in pixels. Omit or set to null to follow the track divider thickness; 0 hides the lines.
-[showNames](api/ContigSettings.html#showNames) | Boolean | Show complete contig names inside the map when they fit [Default: false].
-[font](api/ContigSettings.html#font) | String | Font used to measure and draw contig names [Default: 'sans-serif,bold,12']. See <a href="api/Font.html"><code>Font</code></a>.
+[showLabels](api/ContigSettings.html#showLabels) | Boolean | Show complete contig names inside the map when they fit [Default: false].
+[labelFont](api/ContigSettings.html#labelFont) | String | Font used to measure and draw contig names [Default: 'sans-serif,bold,12']. See <a href="api/Font.html"><code>Font</code></a>.
+[labelOrientation](api/ContigSettings.html#labelOrientation) | String | Contig label orientation: 'curved', 'radial', or 'horizontal' [Default: 'curved'].
 
 </section>
 <section id='s.Contig'>

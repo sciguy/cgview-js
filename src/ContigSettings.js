@@ -2,7 +2,8 @@
 import Color from './Color';
 import Font from './Font';
 
-const DEFAULT_FONT = 'sans-serif,bold,12';
+const DEFAULT_LABEL_FONT = 'sans-serif,bold,12';
+const LABEL_ORIENTATIONS = ['curved', 'radial', 'horizontal'];
 
 /**
  * Display settings shared by all contigs in a {@link Sequence}. Changing the
@@ -22,11 +23,12 @@ const DEFAULT_FONT = 'sans-serif,bold,12';
  * [showEdges](#showEdges) | Boolean | Draw lines across the tracks at the start and end of each visible contig [Default: false].
  * [edgeColor](#edgeColor) | String | Boundary line color. Omit or set to null to follow the track divider color.
  * [edgeThickness](#edgeThickness) | Number | Boundary line width in pixels. Omit or set to null to follow the track divider thickness; 0 hides the lines.
- * [showNames](#showNames) | Boolean | Show complete contig names inside the map when they fit [Default: false].
- * [font](#font) | String | Font used to measure and draw contig names [Default: 'sans-serif,bold,12']. See {@link Font}.
+ * [showLabels](#showLabels) | Boolean | Show complete contig names inside the map when they fit [Default: false].
+ * [labelFont](#labelFont) | String | Font used to measure and draw contig names [Default: 'sans-serif,bold,12']. See {@link Font}.
+ * [labelOrientation](#labelOrientation) | String | Contig label orientation: 'curved', 'radial', or 'horizontal' [Default: 'curved'].
  *
  * @example
- * cgv.sequence.contigSettings.update({gap: 0.1, showEdges: true, showNames: true});
+ * cgv.sequence.contigSettings.update({gap: 0.1, showEdges: true, showLabels: true});
  */
 class ContigSettings {
   /**
@@ -38,8 +40,10 @@ class ContigSettings {
     this._gap = 0;
     this.gap = options.gap;
     this._showEdges = Boolean(options.showEdges);
-    this._showNames = Boolean(options.showNames);
-    this.font = options.font;
+    this._showLabels = Boolean(options.showLabels);
+    this.labelFont = options.labelFont;
+    this._labelOrientation = 'curved';
+    this.labelOrientation = options.labelOrientation;
     this.edgeColor = options.edgeColor;
     this.edgeThickness = options.edgeThickness;
   }
@@ -62,14 +66,24 @@ class ContigSettings {
   set showEdges(value) { this._setAppearance('_showEdges', Boolean(value)); }
 
   /** @member {Boolean} - Draw full names inside circular maps or below linear maps when space permits. */
-  get showNames() { return this._showNames; }
-  set showNames(value) { this._setAppearance('_showNames', Boolean(value)); }
+  get showLabels() { return this._showLabels; }
+  set showLabels(value) { this._setAppearance('_showLabels', Boolean(value)); }
 
   /** @member {Font} - Contig name font. Accepts a Font or a family,style,size descriptor. */
-  get font() { return this._font; }
-  set font(value) {
-    const font = value?.toString() === 'Font' ? value : new Font(value ?? DEFAULT_FONT);
-    this._setAppearance('_font', font);
+  get labelFont() { return this._labelFont; }
+  set labelFont(value) {
+    const font = value?.toString() === 'Font' ? value : new Font(value ?? DEFAULT_LABEL_FONT);
+    this._setAppearance('_labelFont', font);
+  }
+
+  /**
+   * @member {String} - Curved labels follow the backbone. Radial labels follow a
+   * circular spoke or read from top to bottom below a linear map. Horizontal
+   * labels read from left to right in both formats.
+   */
+  get labelOrientation() { return this._labelOrientation; }
+  set labelOrientation(value) {
+    if (LABEL_ORIENTATIONS.includes(value)) { this._setAppearance('_labelOrientation', value); }
   }
 
   /** @member {Color} - Resolved boundary color. Null or undefined restores live track divider inheritance. */
@@ -107,7 +121,7 @@ class ContigSettings {
     this._batching = true;
     try {
       viewer.updateRecords(this, attributes, {recordClass: 'ContigSettings',
-        validKeys: ['gap', 'showEdges', 'edgeColor', 'edgeThickness', 'showNames', 'font']});
+        validKeys: ['gap', 'showEdges', 'edgeColor', 'edgeThickness', 'showLabels', 'labelFont', 'labelOrientation']});
     } finally {
       this._batching = false;
       if (this._needsDraw) { this._needsDraw = false; viewer.drawFull(); }
@@ -121,12 +135,13 @@ class ContigSettings {
   }
 
   /**
-   * @param {Object} [options] - includeDefaults writes the default font, zero gap and null inherited styles.
+   * @param {Object} [options] - includeDefaults writes default label styles, zero gap and null inherited styles.
    * @returns {Object} JSON settings, without resolving or changing inherited values.
    */
   toJSON(options = {}) {
-    const json = {showEdges: this.showEdges, showNames: this.showNames};
-    if (this.font.string !== DEFAULT_FONT || options.includeDefaults) { json.font = this.font.string; }
+    const json = {showEdges: this.showEdges, showLabels: this.showLabels};
+    if (this.labelFont.string !== DEFAULT_LABEL_FONT || options.includeDefaults) { json.labelFont = this.labelFont.string; }
+    if (this.labelOrientation !== 'curved' || options.includeDefaults) { json.labelOrientation = this.labelOrientation; }
     if (this.gap !== 0 || options.includeDefaults) { json.gap = this.gap; }
     if (this._edgeColor !== undefined || options.includeDefaults) { json.edgeColor = this._edgeColor?.rgbaString ?? null; }
     if (this._edgeThickness !== undefined || options.includeDefaults) { json.edgeThickness = this._edgeThickness ?? null; }

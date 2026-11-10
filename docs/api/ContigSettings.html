@@ -152,14 +152,19 @@ gap changes display coordinates only. Edges and names work with or without gaps.
 <td>Boundary line width in pixels. Omit or set to null to follow the track divider thickness; 0 hides the lines.</td>
 </tr>
 <tr>
-<td><a href="#showNames">showNames</a></td>
+<td><a href="#showLabels">showLabels</a></td>
 <td>Boolean</td>
 <td>Show complete contig names inside the map when they fit [Default: false].</td>
 </tr>
 <tr>
-<td><a href="#font">font</a></td>
+<td><a href="#labelFont">labelFont</a></td>
 <td>String</td>
 <td>Font used to measure and draw contig names [Default: 'sans-serif,bold,12']. See <a href="Font.html"><code>Font</code></a>.</td>
+</tr>
+<tr>
+<td><a href="#labelOrientation">labelOrientation</a></td>
+<td>String</td>
+<td>Contig label orientation: 'curved', 'radial', or 'horizontal' [Default: 'curved'].</td>
 </tr>
 </tbody>
 </table></div>
@@ -181,7 +186,7 @@ gap changes display coordinates only. Edges and names work with or without gaps.
 
 
         <div class="tag-source">
-            <a href="ContigSettings.js.html">ContigSettings.js</a>, <a href="ContigSettings.js.html#line31">line 31</a>
+            <a href="ContigSettings.js.html">ContigSettings.js</a>, <a href="ContigSettings.js.html#line33">line 33</a>
         </div>
 
     </div>
@@ -319,7 +324,7 @@ gap changes display coordinates only. Edges and names work with or without gaps.
 
 
 
-    <pre class="language-javascript"><code><p>cgv.sequence.contigSettings.update({gap: 0.1, showEdges: true, showNames: true});</p></code></pre>
+    <pre class="language-javascript"><code><p>cgv.sequence.contigSettings.update({gap: 0.1, showEdges: true, showLabels: true});</p></code></pre>
 
 
 
@@ -435,7 +440,53 @@ gap changes display coordinates only. Edges and names work with or without gaps.
 
 <dt>
     <div class="nameContainer">
-        <h4 class="name" id="font">font<span class="type-signature type font"><a href="Font.html">Font</a></span> </h4>
+        <h4 class="name" id="gap">gap<span class="type-signature type number">Number</span> </h4>
+    </div>
+
+
+</dt>
+<dd>
+
+    <div class="description">
+        <p>Gap ratio from 0 to 1. Circular maps include a gap after
+each contig; linear maps only between contigs. Invalid values are ignored.</p>
+    </div>
+
+
+
+<dl class="details">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</dl>
+
+
+
+</dd>
+
+
+
+<dt>
+    <div class="nameContainer">
+        <h4 class="name" id="labelFont">labelFont<span class="type-signature type font"><a href="Font.html">Font</a></span> </h4>
     </div>
 
 
@@ -480,7 +531,7 @@ gap changes display coordinates only. Edges and names work with or without gaps.
 
 <dt>
     <div class="nameContainer">
-        <h4 class="name" id="gap">gap<span class="type-signature type number">Number</span> </h4>
+        <h4 class="name" id="labelOrientation">labelOrientation<span class="type-signature type string">String</span> </h4>
     </div>
 
 
@@ -488,8 +539,9 @@ gap changes display coordinates only. Edges and names work with or without gaps.
 <dd>
 
     <div class="description">
-        <p>Gap ratio from 0 to 1. Circular maps include a gap after
-each contig; linear maps only between contigs. Invalid values are ignored.</p>
+        <p>Curved labels follow the backbone. Radial labels follow a
+circular spoke or read from top to bottom below a linear map. Horizontal
+labels read from left to right in both formats.</p>
     </div>
 
 
@@ -571,7 +623,7 @@ each contig; linear maps only between contigs. Invalid values are ignored.</p>
 
 <dt>
     <div class="nameContainer">
-        <h4 class="name" id="showNames">showNames<span class="type-signature type boolean">Boolean</span> </h4>
+        <h4 class="name" id="showLabels">showLabels<span class="type-signature type boolean">Boolean</span> </h4>
     </div>
 
 
@@ -629,7 +681,7 @@ each contig; linear maps only between contigs. Invalid values are ignored.</p>
 
 
         <div class="tag-source">
-            <a href="ContigSettings.js.html">ContigSettings.js</a>, <a href="ContigSettings.js.html#line119">line 119</a>
+            <a href="ContigSettings.js.html">ContigSettings.js</a>, <a href="ContigSettings.js.html#line133">line 133</a>
         </div>
 
     </div>
@@ -700,7 +752,7 @@ each contig; linear maps only between contigs. Invalid values are ignored.</p>
 
 
         <div class="tag-source">
-            <a href="ContigSettings.js.html">ContigSettings.js</a>, <a href="ContigSettings.js.html#line127">line 127</a>
+            <a href="ContigSettings.js.html">ContigSettings.js</a>, <a href="ContigSettings.js.html#line141">line 141</a>
         </div>
 
     </div>
@@ -761,7 +813,7 @@ each contig; linear maps only between contigs. Invalid values are ignored.</p>
 
 
 
-                <p>includeDefaults writes the default font, zero gap and null inherited styles.</p></td>
+                <p>includeDefaults writes default label styles, zero gap and null inherited styles.</p></td>
         </tr>
 
 
@@ -849,7 +901,7 @@ each contig; linear maps only between contigs. Invalid values are ignored.</p>
 
 
         <div class="tag-source">
-            <a href="ContigSettings.js.html">ContigSettings.js</a>, <a href="ContigSettings.js.html#line105">line 105</a>
+            <a href="ContigSettings.js.html">ContigSettings.js</a>, <a href="ContigSettings.js.html#line119">line 119</a>
         </div>
 
     </div>

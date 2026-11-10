@@ -229,15 +229,24 @@ try {
     if (contigLines) { assert.equal(target.svg.lines, target.sampleCount, 'SVG retains every boundary line'); }
     if (contigLabels) {
       for (const label of target.svg.labels) { assert.ok(label.pixels > 10, `SVG paints ${label.text}`); }
-      const text = await page.evaluate(svg => {
-        const {family, size, italic, bold} = cgv.sequence.contigSettings.font;
+      const exported = await page.evaluate(svg => {
+        const {family, size, italic, bold} = cgv.sequence.contigSettings.labelFont;
         const nodes = new DOMParser().parseFromString(svg, 'image/svg+xml').querySelectorAll('text');
-        return Array.from(nodes).filter(node => node.getAttribute('font-family') === family &&
+        const labels = Array.from(nodes).filter(node => node.getAttribute('font-family') === family &&
           node.getAttribute('font-size') === `${size}px` &&
           node.getAttribute('font-style') === (italic ? 'italic' : 'normal') &&
-          node.getAttribute('font-weight') === (bold ? 'bold' : 'normal')).map(node => node.textContent).join('');
+          node.getAttribute('font-weight') === (bold ? 'bold' : 'normal'));
+        const rotatedCorrectly = cgv.layout._contigLabelRenderer.plans().every(({text, rotation}) => {
+          if (rotation === undefined) { return true; } // Curved text is exported glyph by glyph.
+          const node = labels.find(label => label.textContent === text);
+          const matrix = node?.transform.baseVal.consolidate()?.matrix;
+          return matrix && Math.abs(matrix.a - Math.cos(rotation)) < 1e-5 &&
+            Math.abs(matrix.b - Math.sin(rotation)) < 1e-5;
+        });
+        return {text: labels.map(node => node.textContent).join(''), rotatedCorrectly};
       }, svg);
-      for (const name of target.names) { assert.ok(text.includes(name), `SVG draws ${name} in the configured font`); }
+      for (const name of target.names) { assert.ok(exported.text.includes(name), `SVG draws ${name} in the configured font`); }
+      assert.ok(exported.rotatedCorrectly, 'SVG preserves each straight label’s rotation');
     }
     const png = await page.evaluate(({contigLines, contigLabels}) => new Promise(resolve => {
       const download = cgv.io.download;
@@ -426,43 +435,57 @@ try {
       }
       return {text, pixels};
     });
+    window.captureContigLabels = () => {
+      cgv.layout.drawExport();
+      cgv.refreshCanvasLayer();
+      const plans = cgv.layout._contigLabelRenderer.plans();
+      window.contigLabelBounds = plans.map(({text, bounds}) => ({text, bounds}));
+      return {names: plans.map(plan => plan.text), canvas: contigLabelPixels(cgv.canvas.context('foreground'))};
+    };
   });
   results.contigLabels = {};
   for (const format of ['circular', 'linear']) {
     await page.evaluate(format => cgv.io.loadJSON({cgview: {version: '1.9.0', ...fixture,
       captions: [], annotation: {visible: false},
       settings: {format},
-      sequence: {contigSettings: {gap: 0.2, showEdges: true, font: 'serif,italic,15'},
+      sequence: {contigSettings: {gap: 0.2, showEdges: true, labelFont: 'serif,italic,15'},
         contigs: [...fixture.sequence.contigs, {name: 'Too small to label', length: 1}]},
     }}), format);
     await page.waitForFunction(() => !cgv.layout.fullDrawInProgress);
     const target = await page.evaluate(() => {
       cgv.layout.drawExport();
       window.contigLabelsOffPixels = cgv.canvas.context('foreground').getImageData(0, 0, cgv.width, cgv.height).data;
-      cgv.sequence.contigSettings.update({showNames: true});
-      cgv.layout.drawExport();
-      cgv.refreshCanvasLayer();
-      const plans = cgv.layout._contigLabelRenderer.plans();
-      window.contigLabelBounds = plans.map(({text, bounds}) => ({text, bounds}));
-      return {names: plans.map(plan => plan.text), canvas: contigLabelPixels(cgv.canvas.context('foreground'))};
+      cgv.sequence.contigSettings.update({showLabels: true});
+      return captureContigLabels();
     });
     assert.deepEqual(target.names, ['Chromosome', 'Replicon', 'Plasmid']);
     for (const label of target.canvas) { assert.ok(label.pixels > 10, `Canvas paints ${label.text}`); }
     await page.locator('#map').screenshot({path: path.join(artifacts, `contig-labels-${format}.png`)});
     const disabled = await page.evaluate(() => {
-      cgv.sequence.contigSettings.update({showNames: false});
+      cgv.sequence.contigSettings.update({showLabels: false});
       cgv.layout.drawExport();
       const pixels = cgv.canvas.context('foreground').getImageData(0, 0, cgv.width, cgv.height).data;
       return pixels.reduce((count, value, index) => count + (value !== contigLabelsOffPixels[index] ? 1 : 0), 0);
     });
     await page.locator('#map').screenshot({path: path.join(artifacts, `contig-labels-${format}-off.png`)});
     assert.equal(disabled, 0, 'disabling names restores the complete foreground pixel for pixel');
-    await page.evaluate(() => cgv.sequence.contigSettings.update({showNames: true}));
+    await page.evaluate(() => cgv.sequence.contigSettings.update({showLabels: true}));
     await page.waitForFunction(() => !cgv.layout.fullDrawInProgress);
     await checkExports(`contig-labels-${format}`, target, false, true);
     await page.locator('#map').screenshot({path: path.join(artifacts, `contig-labels-${format}.png`)});
+    target.orientations = {};
+    for (const orientation of ['radial', 'horizontal']) {
+      const oriented = await page.evaluate(labelOrientation => {
+        cgv.sequence.contigSettings.update({labelOrientation});
+        return captureContigLabels();
+      }, orientation);
+      assert.deepEqual(oriented.names, target.names);
+      for (const label of oriented.canvas) { assert.ok(label.pixels > 10, `Canvas paints ${label.text}`); }
+      await checkExports(`contig-labels-${format}-${orientation}`, oriented, false, true);
+      target.orientations[orientation] = oriented;
+    }
     const noGaps = await page.evaluate(() => {
-      cgv.sequence.contigSettings.update({gap: 0});
+      cgv.sequence.contigSettings.update({gap: 0, labelOrientation: 'curved'});
       cgv.layout.drawExport();
       return cgv.layout._contigLabelRenderer.plans().map(plan => plan.text);
     });
@@ -475,7 +498,7 @@ try {
     await page.evaluate(format => cgv.io.loadJSON({cgview: {version: '1.9.0', ...fixture,
       captions: [], annotation: {visible: false}, settings: {format},
       ruler: {coordinateSystem: 'contig', labelPosition: 'both', labelOrientation: 'horizontal'},
-      sequence: {contigSettings: {gap: 0.3, showNames: true}, contigs: [
+      sequence: {contigSettings: {gap: 0.3, showLabels: true}, contigs: [
         {name: 'Chromosome', length: 18003}, {name: 'Replicon', length: 10007}, {name: 'Plasmid', length: 5990},
       ]},
     }}), format);
@@ -520,10 +543,10 @@ try {
         };
         cgv.io.downloadImage(1800, 1600);
       });
-      cgv.sequence.contigSettings.showNames = false;
+      cgv.sequence.contigSettings.showLabels = false;
       const on = await render(true), off = await render(false);
       cgv.ruler.visible = true;
-      cgv.sequence.contigSettings.showNames = true;
+      cgv.sequence.contigSettings.showLabels = true;
       return {changedPixels: on.reduce((count, value, i) => count + Number(value !== off[i]), 0)};
     });
     assert.ok(target.png.changedPixels > 100, 'PNG includes the contig ruler');
@@ -544,7 +567,7 @@ try {
       const features = contigs.flatMap(contig => Array.from({length: 22}, (_, i) => ({
         name: `${contig.name} gene ${i + 1}`, contig: contig.name, start: 100 + i * 460, stop: 200 + i * 460,
         source: 'genes', legend: 'Genes'})));
-      cgv.io.loadJSON({cgview: {version: '1.9.0', sequence: {contigs, contigSettings: {gap: 0.01, showEdges: true, showNames: true}},
+      cgv.io.loadJSON({cgview: {version: '1.9.0', sequence: {contigs, contigSettings: {gap: 0.01, showEdges: true, showLabels: true}},
         settings: {format},
         features, tracks: [{dataType: 'feature', dataMethod: 'source', dataKeys: 'genes'}],
         legend: {visible: false}, ruler: {coordinateSystem: 'contig'},
@@ -616,7 +639,8 @@ try {
   assert.equal(await panel.isVisible(), true);
   const contigLines = page.locator('#segmented-map-contig-lines');
   const contigLabels = page.locator('#segmented-map-contig-labels');
-  const fontSize = panel.getByLabel('Contig name font size (px)');
+  const fontSize = panel.getByLabel('Contig label font size (px)');
+  const labelOrientation = panel.getByLabel('Contig label orientation');
   assert.equal(await contigLines.isChecked(), false);
   assert.equal(await contigLabels.isChecked(), false);
   await page.evaluate(() => cgv.io.loadJSON({cgview: {version: '1.9.0',
@@ -628,35 +652,41 @@ try {
   await contigLines.check();
   assert.equal(await page.evaluate(() => cgv.io.toJSON().cgview.sequence.contigSettings.showEdges), true);
   await contigLabels.check();
-  assert.equal(await page.evaluate(() => cgv.io.toJSON().cgview.sequence.contigSettings.showNames), true);
+  assert.equal(await page.evaluate(() => cgv.io.toJSON().cgview.sequence.contigSettings.showLabels), true);
   assert.equal(await fontSize.inputValue(), '12');
+  assert.equal(await labelOrientation.inputValue(), 'curved');
   assert.equal(await panel.getByLabel('Edge color', {exact: true}).count(), 0);
   const edgeThickness = page.locator('#segmented-map-edge-thickness');
   assert.equal(await edgeThickness.inputValue(), '');
   await edgeThickness.fill('0');
   await page.evaluate(() => {
-    cgv.sequence.contigSettings.update({showNames: true});
+    cgv.sequence.contigSettings.update({showLabels: true});
     return new Promise(resolve => requestAnimationFrame(resolve));
   });
   await edgeThickness.press('Tab');
   assert.deepEqual(await page.evaluate(() => cgv.io.toJSON().cgview.sequence.contigSettings),
-    {gap: 0.4, showEdges: true, edgeThickness: 0, showNames: true});
+    {gap: 0.4, showEdges: true, edgeThickness: 0, showLabels: true});
   await page.evaluate(() => {
-    cgv.sequence.contigSettings.update({edgeColor: '#abcdef', edgeThickness: 2.5, font: 'Times New Roman,italic,15'});
+    cgv.sequence.contigSettings.update({edgeColor: '#abcdef', edgeThickness: 2.5, labelFont: 'Times New Roman,italic,15'});
     cgv.io.loadJSON(cgv.io.toJSON());
   });
   await page.waitForFunction(() => document.getElementById('segmented-map-edge-thickness').value === '2.5');
   assert.equal(await fontSize.inputValue(), '15');
+  await labelOrientation.selectOption('horizontal');
+  assert.equal(await page.evaluate(() => cgv.sequence.contigSettings.labelOrientation), 'horizontal');
+  await labelOrientation.selectOption('radial');
   await fontSize.fill('18.5');
   await fontSize.press('Tab');
   await edgeThickness.fill('');
   await edgeThickness.press('Tab');
   assert.deepEqual(await page.evaluate(() => cgv.sequence.contigSettings.toJSON()),
-    {gap: 0.4, showEdges: true, edgeColor: 'rgba(171,205,239,1)', showNames: true, font: 'Times New Roman,italic,18.5'});
+    {gap: 0.4, showEdges: true, edgeColor: 'rgba(171,205,239,1)', showLabels: true,
+      labelFont: 'Times New Roman,italic,18.5', labelOrientation: 'radial'});
   await page.screenshot({path: path.join(artifacts, 'options-circular.png')});
   await page.evaluate(() => cgv.settings.update({format: 'linear'}));
   await page.waitForFunction(() => document.getElementById('segmented-map-angle-readout').hidden);
   assert.equal(await fontSize.inputValue(), '18.5');
+  assert.equal(await labelOrientation.inputValue(), 'radial');
   assert.equal(await number.inputValue(), '0.4');
   assert.equal(await page.locator('#segmented-map-bp').textContent(), '4250');
   assert.equal(await contigLines.isChecked(), true);
@@ -671,7 +701,7 @@ try {
   assert.equal(await panel.isVisible(), false);
   assert.equal(await page.evaluate(() => cgv.sequence.contigSettings.gap), 0.2);
   assert.equal(await page.evaluate(() => cgv.sequence.contigSettings.showEdges), true);
-  assert.equal(await page.evaluate(() => cgv.sequence.contigSettings.showNames), true);
+  assert.equal(await page.evaluate(() => cgv.sequence.contigSettings.showLabels), true);
   await checkbox.check();
   await page.evaluate(() => cgv.io.loadJSON(cgv.io.toJSON()));
   await page.waitForFunction(() => document.getElementById('segmented-map-contig-lines').checked);
@@ -692,8 +722,8 @@ try {
   await page.waitForFunction(() => !cgv.layout.segmentedMap && document.getElementById('segmented-map-bp').value === '0');
   assert.equal(await contigLabels.isChecked(), true);
   await contigLabels.uncheck();
-  assert.equal(await page.evaluate(() => cgv.sequence.contigSettings.showNames), false);
-  await page.evaluate(() => cgv.sequence.contigSettings.update({showNames: true}));
+  assert.equal(await page.evaluate(() => cgv.sequence.contigSettings.showLabels), false);
+  await page.evaluate(() => cgv.sequence.contigSettings.update({showLabels: true}));
   await page.waitForFunction(() => document.getElementById('segmented-map-contig-labels').checked);
   assert.equal(await contigLines.isChecked(), true);
   await contigLines.uncheck();
@@ -706,6 +736,7 @@ try {
   assert.equal(await contigLines.isChecked(), false, 'loading JSON without the setting resets the checkbox');
   assert.equal(await contigLabels.isChecked(), false, 'loading JSON without contig labels resets the checkbox');
   assert.equal(await fontSize.inputValue(), '12', 'loading JSON without a contig name font restores the default');
+  assert.equal(await labelOrientation.inputValue(), 'curved');
   assert.equal(await page.locator('#segmented-map-fraction').textContent(), '0');
   assert.match(await page.locator('#segmented-map-status').textContent(), /single-contig/);
   await page.evaluate(() => cgv.settings.update({format: 'circular'}));

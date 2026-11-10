@@ -93,7 +93,7 @@ It uses a contig length without sequence data. To include sequence data, provide
 the complete sequence in a contig's `seq` property instead of `length`.
 
 The following two options are available for most sections of the JSON but are
-only present when they have non-default values (see the first [feature](#lines.121-134) for an example with non-default values):
+only present when they have non-default values (see the first [feature](#lines.122-135) for an example with non-default values):
 - _visible_ [Default: true]
 - _meta_ [Default: {}].  The _meta_ key is a place to store [user/app-defined meta data](tutorials/details-meta-data.html).
 
@@ -134,12 +134,19 @@ zoom, and the track divider's visibility does not affect contig lines.
 This also works when `sequence.contigSettings.gap` is zero; shared edges have one line.
 The default is `false`.
 
-Set `sequence.contigSettings.showNames` to `true` to show full contig names, centered on
-each visible contig inside the tracks and ruler. Names follow the inner arc on
-circular maps and appear below linear maps. Set `sequence.contigSettings.font` to
+Set `sequence.contigSettings.showLabels` to `true` to show full contig names at
+each contig's midpoint, inside the tracks and ruler. Set `sequence.contigSettings.labelFont` to
 a `family,style,size` string such as `serif,italic,16`. The default font is
 `sans-serif,bold,12`. Names appear when they fit their contig and viewport and
 leave room for other names, captions and the legend. They also work with gaps off.
+
+The same `sequence.contigSettings.labelOrientation` applies to both formats.
+
+| Value | Circular maps | Linear maps |
+| --- | --- | --- |
+| `curved` (default) | Follows the contig arc | Reads left to right |
+| `radial` | Lies along the radius, extending inward from the ruler | Reads top to bottom below the contig |
+| `horizontal` | Reads left to right | Reads left to right |
 
 ```json
 {
@@ -239,8 +246,9 @@ leave room for other names, captions and the legend. They also work with gaps of
                 "showEdges": false,
                 "edgeColor": null,
                 "edgeThickness": null,
-                "showNames": false,
-                "font": "sans-serif,bold,12"
+                "showLabels": false,
+                "labelFont": "sans-serif,bold,12",
+                "labelOrientation": "curved"
             },
             "contigs": [
                 {

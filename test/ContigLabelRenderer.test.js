@@ -18,7 +18,7 @@ describe.each(['circular', 'linear'])('Contig names in %s maps', format => {
     jest.restoreAllMocks();
   });
 
-  function create({sequence = {}, settings = {}, showNames = true, ...options} = {}) {
+  function create({sequence = {}, settings = {}, showLabels = true, ...options} = {}) {
     cgv = new Viewer('#map', {
       width: 800, height: 600,
       sequence: {contigSettings: {gap: 0.2}, contigs: [
@@ -35,7 +35,7 @@ describe.each(['circular', 'linear'])('Contig names in %s maps', format => {
     // Use realistic, deterministic character widths; jest-canvas-mock uses 1 px.
     jest.spyOn(cgv.canvas.context('foreground'), 'measureText').mockImplementation(text =>
       ({width: Array.from(String(text)).length * 7}));
-    if (showNames) { cgv.sequence.contigSettings.update({showNames: true}); }
+    if (showLabels) { cgv.sequence.contigSettings.update({showLabels: true}); }
   }
 
   function plans() {
@@ -44,40 +44,40 @@ describe.each(['circular', 'linear'])('Contig names in %s maps', format => {
   }
 
   test('defaults off and saves the same switch through JSON and format changes', () => {
-    create({showNames: false});
+    create({showLabels: false});
     expect(plans()).toEqual([]);
     const draw = jest.spyOn(cgv, 'drawFull');
     const changed = jest.fn();
     cgv.on('sequence-contig-settings-update.contig-names', changed);
-    cgv.sequence.contigSettings.update({showNames: true});
+    cgv.sequence.contigSettings.update({showLabels: true});
     expect(draw).toHaveBeenCalled();
-    expect(changed).toHaveBeenCalledWith(expect.objectContaining({attributes: {showNames: true}}));
+    expect(changed).toHaveBeenCalledWith(expect.objectContaining({attributes: {showLabels: true}}));
     expect(plans()).toHaveLength(3);
     const json = JSON.parse(JSON.stringify(cgv.io.toJSON()));
-    expect(json.cgview.sequence.contigSettings.showNames).toBe(true);
+    expect(json.cgview.sequence.contigSettings.showLabels).toBe(true);
     cgv.io.loadJSON(json);
     expect(plans()).toHaveLength(3);
     cgv.settings.update({format: format === 'circular' ? 'linear' : 'circular'});
     expect(plans()).toHaveLength(3);
-    cgv.sequence.contigSettings.update({showNames: false});
+    cgv.sequence.contigSettings.update({showLabels: false});
     expect(plans()).toEqual([]);
-    expect(cgv.io.toJSON().cgview.sequence.contigSettings.showNames).toBe(false);
+    expect(cgv.io.toJSON().cgview.sequence.contigSettings.showLabels).toBe(false);
   });
 
   test('measures, fits and draws names with the configured font and restores it from JSON', () => {
-    create({showNames: false});
+    create({showLabels: false});
     const ctx = cgv.canvas.context('foreground');
     ctx.measureText.mockImplementation(text => {
       const size = Number(ctx.font.match(/([\d.]+)px/)[1]);
       return {width: Array.from(String(text)).length * 7 * size / 12};
     });
     const settings = cgv.sequence.contigSettings;
-    expect(settings.font.string).toBe('sans-serif,bold,12');
-    settings.update({showNames: true});
+    expect(settings.labelFont.string).toBe('sans-serif,bold,12');
+    settings.update({showLabels: true});
     const initial = plans()[0];
     const font = new Font('Times New Roman, italic, 16');
     const draw = jest.spyOn(cgv, 'drawFull');
-    settings.update({font});
+    settings.update({labelFont: font});
     expect(draw).toHaveBeenCalledTimes(1);
     const resized = plans();
     expect(resized[0].text).toBe(initial.text);
@@ -93,12 +93,73 @@ describe.each(['circular', 'linear'])('Contig names in %s maps', format => {
     expect(paintedFonts).toEqual(new Set([expectedCSS]));
 
     const json = cgv.io.toJSON();
-    expect(json.cgview.sequence.contigSettings.font).toBe('Times New Roman,italic,16');
-    settings.update({font: 'monospace,bold,72'});
+    expect(json.cgview.sequence.contigSettings.labelFont).toBe('Times New Roman,italic,16');
+    settings.update({labelFont: 'monospace,bold,72'});
     expect(plans().map(plan => plan.text)).not.toContain('Replicon');
     cgv.io.loadJSON(json);
-    expect(cgv.sequence.contigSettings.font.string).toBe('Times New Roman,italic,16');
+    expect(cgv.sequence.contigSettings.labelFont.string).toBe('Times New Roman,italic,16');
     expect(plans().map(plan => plan.text)).toEqual(resized.map(plan => plan.text));
+  });
+
+  test.each(['radial', 'horizontal'])('fits %s labels inside their contigs in the selected direction', labelOrientation => {
+    create({width: 1000, height: 1000, ruler: {visible: false},
+      sequence: {contigSettings: {gap: 0.2, labelOrientation}}});
+    const labels = plans();
+    expect(labels.map(plan => plan.text)).toEqual(['Chromosome', 'Replicon', 'Plasmid']);
+    const halfHeight = cgv.sequence.contigSettings.labelFont.height / 2;
+    for (const {bp, contig, point, totalWidth, rotation} of labels) {
+      const angle = cgv.scale.bp(bp);
+      if (labelOrientation === 'horizontal') {
+        expect(rotation).toBe(0);
+      } else if (format === 'linear') {
+        expect(rotation).toBe(Math.PI / 2);
+      } else {
+        expect(Math.sin(rotation - angle)).toBeCloseTo(0);
+        expect(Math.cos(rotation)).toBeGreaterThanOrEqual(0);
+      }
+      // Verify the actual text corners against the displayed contig and the inner track.
+      for (const x of [-totalWidth / 2, totalWidth / 2]) {
+        for (const y of [-halfHeight, halfHeight]) {
+          const cornerX = point.x + x * Math.cos(rotation) - y * Math.sin(rotation);
+          const cornerY = point.y + x * Math.sin(rotation) + y * Math.cos(rotation);
+          if (format === 'linear') {
+            expect(cornerX).toBeGreaterThan(cgv.canvas.pointForBp(contig.mapStart).x);
+            expect(cornerX).toBeLessThan(cgv.canvas.pointForBp(contig.mapStop).x);
+            expect(cornerY).toBeGreaterThan(cgv.canvas.pointForBp(bp, cgv.layout.centerInsideOffset).y);
+          } else {
+            const dx = cornerX - cgv.scale.x(0), dy = cornerY - cgv.scale.y(0);
+            expect(Math.hypot(dx, dy)).toBeLessThan(cgv.layout.centerInsideOffset);
+            const delta = Math.atan2(dy, dx) - angle;
+            expect(Math.abs(Math.atan2(Math.sin(delta), Math.cos(delta)))).toBeLessThan(contig.length * cgv.canvas.pixelsPerBp(1) / 2);
+          }
+        }
+      }
+    }
+    const settings = cgv.sequence.contigSettings;
+    settings.update({labelOrientation: 'diagonal'});
+    expect(settings.labelOrientation).toBe(labelOrientation);
+    const json = cgv.io.toJSON();
+    expect(json.cgview.sequence.contigSettings.labelOrientation).toBe(labelOrientation);
+    cgv.io.loadJSON(json);
+    cgv.settings.update({format: format === 'circular' ? 'linear' : 'circular'});
+    expect(cgv.sequence.contigSettings.labelOrientation).toBe(labelOrientation);
+    expect(plans()).toHaveLength(3);
+  });
+
+  test('a short contig can fit a long radial label, and the label yields to a caption', () => {
+    create({width: 800, height: 800, ruler: {visible: false}, sequence: {contigs: [
+      {name: 'Long plasmid', length: 3000}, {name: 'Chromosome', length: 31000},
+    ]}});
+    expect(plans().map(plan => plan.text)).not.toContain('Long plasmid');
+    cgv.sequence.contigSettings.update({labelOrientation: 'radial'});
+    const label = plans().find(plan => plan.text === 'Long plasmid');
+    expect(label).toBeDefined();
+    const caption = cgv.addCaptions({name: 'Reserved', anchor: 'middle-center', position: {
+      xPercent: label.point.x / cgv.width * 100, yPercent: label.point.y / cgv.height * 100,
+    }})[0];
+    expect(plans().map(plan => plan.text)).not.toContain(label.text);
+    caption.update({visible: false});
+    expect(plans().map(plan => plan.text)).toContain(label.text);
   });
 
   test.each([0, 0.2, 1])('centers full names inside their contigs with gap=%s', gap => {
@@ -206,7 +267,7 @@ describe.each(['circular', 'linear'])('Contig names in %s maps', format => {
     expect(colors.length).toBeGreaterThan(0);
     expect(new Set(colors)).toEqual(new Set(['#ffffff']));
     const renderer = cgv.layout._contigLabelRenderer;
-    for (let i = 0; i < 300; i++) { renderer._measurement(`Contig ${i}`, ctx); }
+    for (let i = 0; i < 300; i++) { renderer._measurement(`Contig ${i}`, ctx, format === 'circular'); }
     expect(renderer._measurements.size).toBeLessThanOrEqual(256);
   });
 });
