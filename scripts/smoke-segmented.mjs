@@ -621,31 +621,26 @@ try {
   assert.equal(await page.evaluate(() => cgv.io.toJSON().cgview.sequence.contigSettings.showEdges), true);
   await contigLabels.check();
   assert.equal(await page.evaluate(() => cgv.io.toJSON().cgview.sequence.contigSettings.showNames), true);
-  const edgeColor = page.locator('#segmented-map-edge-color');
+  assert.equal(await panel.getByLabel('Edge color', {exact: true}).count(), 0);
   const edgeThickness = page.locator('#segmented-map-edge-thickness');
-  assert.equal(await edgeColor.inputValue(), '');
   assert.equal(await edgeThickness.inputValue(), '');
-  await edgeColor.fill('rgba(12,34,56,0.5)');
+  await edgeThickness.fill('0');
   await page.evaluate(() => {
     cgv.sequence.contigSettings.update({showNames: true});
     return new Promise(resolve => requestAnimationFrame(resolve));
   });
-  await edgeColor.press('Tab');
-  await edgeThickness.fill('0');
   await edgeThickness.press('Tab');
   assert.deepEqual(await page.evaluate(() => cgv.io.toJSON().cgview.sequence.contigSettings),
-    {gap: 0.4, showEdges: true, edgeColor: 'rgba(12,34,56,0.5)', edgeThickness: 0, showNames: true});
+    {gap: 0.4, showEdges: true, edgeThickness: 0, showNames: true});
   await page.evaluate(() => {
     cgv.sequence.contigSettings.update({edgeColor: '#abcdef', edgeThickness: 2.5});
     cgv.io.loadJSON(cgv.io.toJSON());
   });
-  await page.waitForFunction(() => document.getElementById('segmented-map-edge-color').value === 'rgba(171,205,239,1)' &&
-    document.getElementById('segmented-map-edge-thickness').value === '2.5');
-  await edgeColor.fill('');
-  await edgeColor.press('Tab');
+  await page.waitForFunction(() => document.getElementById('segmented-map-edge-thickness').value === '2.5');
   await edgeThickness.fill('');
   await edgeThickness.press('Tab');
-  assert.deepEqual(await page.evaluate(() => cgv.sequence.contigSettings.toJSON()), {gap: 0.4, showEdges: true, showNames: true});
+  assert.deepEqual(await page.evaluate(() => cgv.sequence.contigSettings.toJSON()),
+    {gap: 0.4, showEdges: true, edgeColor: 'rgba(171,205,239,1)', showNames: true});
   await page.screenshot({path: path.join(artifacts, 'options-circular.png')});
   await page.evaluate(() => cgv.settings.update({format: 'linear'}));
   await page.waitForFunction(() => document.getElementById('segmented-map-angle-readout').hidden);
