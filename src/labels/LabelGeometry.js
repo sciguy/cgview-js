@@ -21,6 +21,25 @@ export function segmentsIntersect(a, b, c, d) {
     (Math.abs(cdA) <= EPSILON && on(c, d, a)) || (Math.abs(cdB) <= EPSILON && on(c, d, b));
 }
 
+/**
+ * Test whether a closed segment meets a rectangle in the same coordinate system.
+ * @param {Object} a - Segment start {x, y}.
+ * @param {Object} b - Segment end {x, y}.
+ * @param {Object} rect - Rectangle with x, y, width and height.
+ * @param {Number} [padding=0] - Clearance around each edge in pixels.
+ * @returns {Boolean} Whether the segment touches or enters the padded rectangle.
+ * @private
+ */
+export function segmentIntersectsRect(a, b, rect, padding = 0) {
+  const x = rect.x - padding, y = rect.y - padding;
+  const right = rect.x + rect.width + padding, bottom = rect.y + rect.height + padding;
+  if (Math.max(a.x, b.x) < x || Math.min(a.x, b.x) > right ||
+    Math.max(a.y, b.y) < y || Math.min(a.y, b.y) > bottom) { return false; }
+  const corners = [{x, y}, {x: right, y}, {x: right, y: bottom}, {x, y: bottom}];
+  return (a.x >= x && a.x <= right && a.y >= y && a.y <= bottom) ||
+    corners.some((c, i) => segmentsIntersect(a, b, c, corners[(i + 1) % 4]));
+}
+
 function pointSegmentDistanceSquared(point, a, b) {
   const dx = b.x - a.x, dy = b.y - a.y;
   const lengthSquared = dx * dx + dy * dy;

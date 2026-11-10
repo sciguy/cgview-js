@@ -45,13 +45,13 @@ test('overlay spacing allows equality and hides closer text', () => {
   expect(frame.publish).toHaveBeenLastCalledWith([]);
 });
 
-test('export omits covered labels without publishing or changing live hit targets', () => {
+test('export reports its painted geometry and preserves live hit targets', () => {
   const {renderer, placement, frame} = setup();
   renderer.displayed.set(placement.label.feature, placement);
-  renderer._paint(frame, [placement], false);
+  renderer._paint({...frame, exporting: true}, [placement]);
   expect(frame.context.fillText).not.toHaveBeenCalled();
   expect(frame.context.stroke).not.toHaveBeenCalled();
-  expect(frame.publish).not.toHaveBeenCalled();
+  expect(frame.publish).toHaveBeenCalledWith([]);
   expect(renderer.displayed.get(placement.label.feature)).toBe(placement);
 });
 

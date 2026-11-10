@@ -162,6 +162,66 @@ describe.each(['circular', 'linear'])('Contig names in %s maps', format => {
     expect(plans().map(plan => plan.text)).toContain(label.text);
   });
 
+  test.each(['curved', 'radial', 'horizontal'])('fits %s labels independently on the selected sides', labelOrientation => {
+    create({width: 1000, height: 1000, ruler: {labelPosition: 'both'}, sequence: {
+      contigSettings: {gap: 0.2, labelOrientation, labelPosition: 'both'},
+    }});
+    const settings = cgv.sequence.contigSettings;
+    const both = plans();
+    const names = ['Chromosome', 'Replicon', 'Plasmid'];
+    for (const position of ['inside', 'outside']) {
+      const side = both.filter(plan => plan.position === position);
+      expect(side.map(plan => plan.text)).toEqual(names);
+      for (const plan of side) {
+        if (position === 'outside') {
+          expect(plan.centerOffset).toBeGreaterThan(cgv.layout.centerOutsideOffset);
+        } else {
+          expect(plan.centerOffset).toBeLessThan(cgv.layout.centerInsideOffset);
+        }
+        if (format === 'linear' && labelOrientation === 'radial') {
+          expect(plan.rotation).toBe(position === 'outside' ? -Math.PI / 2 : Math.PI / 2);
+        }
+      }
+      settings.update({labelPosition: position});
+      expect(plans()).toEqual(side);
+    }
+    settings.update({labelPosition: 'both'});
+    settings.update({labelPosition: 'above'});
+    const json = cgv.io.toJSON();
+    expect(json.cgview.sequence.contigSettings.labelPosition).toBe('both');
+    cgv.io.loadJSON(json);
+    cgv.settings.update({format: format === 'circular' ? 'linear' : 'circular'});
+    expect(plans().map(p => p.text)).toEqual([...names, ...names]);
+    cgv.sequence.contigSettings.update({gap: 0});
+    expect(plans().map(p => p.text)).toEqual([...names, ...names]);
+  });
+
+  test.each(['classic', 'adaptive'])('hides only the copy that overlaps a caption or a %s feature leader', labelMethod => {
+    create({width: 1000, height: 1000, ruler: {visible: false}, sequence: {
+      contigSettings: {gap: 0.2, labelPosition: 'both', labelOrientation: 'horizontal'},
+    }});
+    const copies = () => cgv.layout._contigLabelRenderer.plans().filter(p => p.text === 'Chromosome');
+    const [inside, outside] = copies();
+    const caption = cgv.addCaptions({name: 'Reserved', anchor: 'middle-center', position: {
+      xPercent: inside.point.x / cgv.width * 100, yPercent: inside.point.y / cgv.height * 100,
+    }})[0];
+    expect(copies().map(p => p.position)).toEqual(['outside']);
+    caption.update({visible: false});
+    cgv.features(1).update({start: Math.floor(outside.bp) - 5, stop: Math.ceil(outside.bp) + 5});
+    cgv.annotation.update({visible: true, labelPosition: 'outside', labelMethod});
+    cgv.drawFull();
+    jest.advanceTimersByTime(2000);
+    expect(cgv.annotation.externalLabelPlacements).toHaveLength(1);
+    expect(copies().map(p => p.position)).toEqual(['inside']);
+    const renderer = cgv.layout._contigLabelRenderer;
+    const planned = jest.spyOn(renderer, 'plans');
+    cgv.drawExport();
+    expect(planned.mock.results.at(-1).value.filter(p => p.text === 'Chromosome').map(p => p.position)).toEqual(['inside']);
+    cgv.annotation.update({visible: false});
+    cgv.drawFull();
+    expect(copies().map(p => p.position)).toEqual(['inside', 'outside']);
+  });
+
   test.each([0, 0.2, 1])('centers full names inside their contigs with gap=%s', gap => {
     create({sequence: {contigSettings: {gap}}});
     const names = plans();

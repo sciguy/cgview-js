@@ -1,5 +1,5 @@
 /** Production label rendering. Copyright 2016-2026 Jason R. Grant. Apache-2.0. */
-import {labelGap, segmentsIntersect, segmentsTooClose} from './LabelGeometry';
+import {labelGap, segmentIntersectsRect, segmentsTooClose} from './LabelGeometry';
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 
@@ -127,15 +127,6 @@ export class PlacementIndex {
 const strictOverlap = (a, b, gap) => a.x < b.x + b.width + gap && a.x + a.width + gap > b.x &&
   a.y < b.y + b.height + gap && a.y + a.height + gap > b.y;
 
-function hitsText(a, b, rect) {
-  const p = 1, x = rect.x - p, y = rect.y - p, right = rect.x + rect.width + p, bottom = rect.y + rect.height + p;
-  if (Math.max(a.x, b.x) < x || Math.min(a.x, b.x) > right ||
-    Math.max(a.y, b.y) < y || Math.min(a.y, b.y) > bottom) { return false; }
-  const corners = [{x, y}, {x: right, y}, {x: right, y: bottom}, {x, y: bottom}];
-  return corners.some((c, i) => segmentsIntersect(a, b, c, corners[(i + 1) % 4])) ||
-    (a.x >= x && a.x <= right && a.y >= y && a.y <= bottom);
-}
-
 // The local Clean solver also checks leaders against text. Broad-phase queries
 // retain the strict box comparison used by that solver, including cell edges.
 export class CleanIndex extends PlacementIndex {
@@ -153,8 +144,8 @@ export class CleanIndex extends PlacementIndex {
       (p, other) => strictOverlap(rect, p.rect, labelGap(node, other, this.options)));
   }
 
-  linesHit(rect) { return this.some('lines', rect, undefined, 1.0000001, p => hitsText(...p.points, rect)); }
-  hitsBoxes(points) { return this.some('boxes', {}, points, 1.0000001, p => hitsText(...points, p.rect)); }
+  linesHit(rect) { return this.some('lines', rect, undefined, 1.0000001, p => segmentIntersectsRect(...p.points, rect, 1)); }
+  hitsBoxes(points) { return this.some('boxes', {}, points, 1.0000001, p => segmentIntersectsRect(...points, p.rect, 1)); }
   linesConflict(points) {
     return this.some('lines', {}, points, this.options.lineWidth + 0.7500001, p =>
       segmentsTooClose(...points, ...p.points, Math.min(this.options.lineWidth + 0.75, distance(points[0], p.points[0]) * 0.75)));

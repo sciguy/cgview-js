@@ -98,9 +98,10 @@
     <section>
         <article>
             <pre class="source language-javascript "><code class="language-javascript">// Contig names. Copyright 2016-2026 Jason R. Grant. Apache-2.0.
+import {segmentIntersectsRect} from './labels/LabelGeometry';
 
 const PADDING = 3;
-const INNER_SPACING = 8;
+const RULER_SPACING = 8;
 const MEASUREMENT_CACHE_LIMIT = 256;
 
 function overlapsLabel(placement, box, labelHeight) {
@@ -117,25 +118,51 @@ function overlapsLabel(placement, box, labelHeight) {
     Math.abs(dy * cos - dx * sin) &lt; (height + labelHeight) / 2 + PADDING;
 }
 
-// Find the outermost label center for which all four padded corners are inside
-// the ruler, within this contig's angular span, and on this side of the center.
-function radiusForStraightLabel(rim, span, relativeAngle, halfWidth, halfHeight) {
+function crossesLeader(placement, a, b, labelHeight, halfLine) {
+  if (!segmentIntersectsRect(a, b, placement.bounds, halfLine)) { return false; }
+  if (!placement.rotation) { return true; }
+  const {point, rotation, totalWidth} = placement;
+  const cos = Math.cos(rotation), sin = Math.sin(rotation);
+  const local = ({x, y}) => ({
+    x: (x - point.x) * cos + (y - point.y) * sin,
+    y: (y - point.y) * cos - (x - point.x) * sin,
+  });
+  const rect = {x: -totalWidth / 2, y: -labelHeight / 2, width: totalWidth, height: labelHeight};
+  return segmentIntersectsRect(local(a), local(b), rect, halfLine + PADDING);
+}
+
+function overlapsFeatureLabels(placement, features, labelHeight, halfLine) {
+  for (const {rect, points = []} of features) {
+    if (overlapsLabel(placement, rect, labelHeight)) { return true; }
+    for (let i = 1; i &lt; points.length; i++) {
+      if (crossesLeader(placement, points[i - 1], points[i], labelHeight, halfLine)) { return true; }
+    }
+  }
+  return false;
+}
+
+// Keep the padded text on the selected side of the ruler and within its contig.
+function radiusForStraightLabel(rim, span, relativeAngle, halfWidth, halfHeight, outside) {
   const cos = Math.cos(relativeAngle), sin = Math.sin(relativeAngle);
   const slope = Math.tan(Math.min(span, Math.PI) / 2);
-  let inner = 0, outer = rim;
+  let minimum = 0;
+  // On the outside, put the nearest edge on the tangent to the ruler.
+  let radius = outside ? rim + halfWidth * Math.abs(cos) + halfHeight * Math.abs(sin) : rim;
   // Opposite corners have equal absolute radial and tangential projections.
   for (const y of [-halfHeight, halfHeight]) {
     const radial = Math.abs(halfWidth * cos - y * sin);
     const tangent = Math.abs(halfWidth * sin + y * cos);
-    if (tangent > rim) { return; }
-    inner = Math.max(inner, radial + tangent / slope);
-    outer = Math.min(outer, Math.sqrt((rim - tangent) * (rim + tangent)) - radial);
+    minimum = Math.max(minimum, radial + tangent / slope);
+    if (!outside) {
+      if (tangent > rim) { return; }
+      radius = Math.min(radius, Math.sqrt((rim - tangent) * (rim + tangent)) - radial);
+    }
   }
-  if (inner &lt;= outer) { return outer; }
+  if (minimum &lt;= radius) { return radius; }
 }
 
 /**
- * Fit complete contig names in a separate lane inside the map and ruler.
+ * Fit complete contig names on either side of the tracks and ruler.
  * Placement is recalculated from current geometry for every draw.
  * @private
  */
@@ -171,15 +198,15 @@ class ContigLabelRenderer {
     return measurement;
   }
 
-  _outerOffset(ctx) {
+  _edgeOffset(ctx, position) {
     const ruler = this.viewer.ruler;
     let inset = 0;
     if (ruler.visible) {
       let labelDepth = 0;
-      if (['inside', 'both'].includes(ruler.labelPosition)) {
+      if (ruler.labelPosition === position || ruler.labelPosition === 'both') {
         labelDepth = ruler.font.height;
         if (this.viewer.format === 'circular' &amp;&amp; ruler.labelOrientation === 'horizontal') {
-          // Horizontal labels near the sides can extend inward by their full width.
+          // Horizontal ruler labels near the sides can extend by their full width.
           const widths = ruler.majorTicks.map(bp =>
             ruler.font.width(ctx, ruler._labelForTick(bp).replace(/([kM])?$/, ' $1bp')));
           labelDepth = Math.hypot(Math.max(0, ...widths), ruler.font.height);
@@ -189,11 +216,12 @@ class ContigLabelRenderer {
       inset = this.viewer.dividers.track.adjustedThickness + ruler.spacing +
         Math.max(ruler.tickLength + ruler.tickWidth / 2, labelDepth);
     }
-    return this.layout.centerInsideOffset - inset - INNER_SPACING;
+    const spacing = inset + RULER_SPACING;
+    return position === 'outside' ? this.layout.centerOutsideOffset + spacing : this.layout.centerInsideOffset - spacing;
   }
 
-  _curvedPlacement(bp, span, outerOffset, text, ctx) {
-    const centerOffset = outerOffset - this.font.height / 2;
+  _curvedPlacement(bp, span, edgeOffset, direction, text, ctx) {
+    const centerOffset = edgeOffset + direction * this.font.height / 2;
     const halfHeight = this.font.height / 2 + PADDING;
     const inner = centerOffset - halfHeight;
     if (inner &lt; this.font.height) { return; }
@@ -221,10 +249,10 @@ class ContigLabelRenderer {
     return {centerOffset, totalWidth, bounds, characters, widths};
   }
 
-  _straightPlacement(bp, span, outerOffset, text, ctx, radial) {
+  _straightPlacement(bp, span, edgeOffset, direction, text, ctx, radial) {
     const circular = this.viewer.format === 'circular';
     if (!circular) {
-      const {x} = this.canvas.pointForBp(bp, outerOffset);
+      const {x} = this.canvas.pointForBp(bp, edgeOffset);
       if (x &lt; 0 || x > this.canvas.width) { return; }
     }
     const {totalWidth} = this._measurement(text, ctx, false);
@@ -233,12 +261,12 @@ class ContigLabelRenderer {
     if (circular) {
       const angle = this.viewer.scale.bp(bp);
       if (radial) { rotation = Math.cos(angle) &lt; 0 ? angle - Math.PI : angle; }
-      centerOffset = radiusForStraightLabel(outerOffset + PADDING, span, rotation - angle, halfWidth, halfHeight);
+      centerOffset = radiusForStraightLabel(edgeOffset - direction * PADDING, span, rotation - angle, halfWidth, halfHeight, direction > 0);
       if (centerOffset === undefined) { return; }
     } else {
       if (2 * (radial ? halfHeight : halfWidth) > span) { return; }
-      rotation = radial ? Math.PI / 2 : 0;
-      centerOffset = outerOffset - (radial ? totalWidth : this.font.height) / 2;
+      rotation = radial ? -direction * Math.PI / 2 : 0;
+      centerOffset = edgeOffset + direction * (radial ? totalWidth : this.font.height) / 2;
     }
     const point = this.canvas.pointForBp(bp, centerOffset);
     const cos = Math.abs(Math.cos(rotation)), sin = Math.abs(Math.sin(rotation));
@@ -255,6 +283,46 @@ class ContigLabelRenderer {
     });
   }
 
+  _plansForSide(ctx, position, overlays, unitsPerBp) {
+    const {annotation, sequence, format} = this.viewer;
+    const outside = position === 'outside';
+    const direction = outside ? 1 : -1;
+    const edgeOffset = this._edgeOffset(ctx, position);
+    const circular = format === 'circular';
+    if (!Number.isFinite(edgeOffset) || (circular &amp;&amp; edgeOffset &lt;= 0)) { return []; }
+    const orientation = sequence.contigSettings.labelOrientation;
+    const curved = circular &amp;&amp; orientation === 'curved', radial = orientation === 'radial';
+    const labelHeight = this.font.height;
+    const minWidth = (radial ? labelHeight : 0) + 2 * PADDING;
+    const minSpan = circular ? 2 * Math.atan2(minWidth / 2, edgeOffset + PADDING) : minWidth;
+    const occupied = overlays.slice();
+    const features = outside &amp;&amp; annotation.visible &amp;&amp; annotation.labelPosition !== 'inline' ?
+      (this.layout._exportLabels?.placements ?? annotation.externalLabelPlacements) : [];
+    const halfLine = annotation.labelLineThickness / 2;
+    const plans = [];
+    for (const contig of this.viewer.contigs()) {
+      if (!contig.visible || contig.length &lt;= 0) { continue; }
+      const span = contig.length * unitsPerBp;
+      if (span &lt; minSpan) { continue; }
+      const bp = contig.lengthOffset + (contig.length + 1) / 2;
+      const text = String(contig.name || '').replace(/\s+/g, ' ').trim();
+      if (!text) { continue; }
+      const placement = curved ? this._curvedPlacement(bp, span, edgeOffset, direction, text, ctx) :
+        this._straightPlacement(bp, span, edgeOffset, direction, text, ctx, radial);
+      if (!placement) { continue; }
+      const {bounds} = placement;
+      if (bounds.x &lt; 0 || bounds.y &lt; 0 || bounds.x + bounds.width > this.canvas.width ||
+          bounds.y + bounds.height > this.canvas.height ||
+          occupied.some(box => overlapsLabel(placement, box, labelHeight)) ||
+          overlapsFeatureLabels(placement, features, labelHeight, halfLine)) { continue; }
+      // Straight labels fit wholly in their own contig even when the screen
+      // bounding boxes of two diagonal labels overlap.
+      if (curved) { occupied.push(bounds); }
+      plans.push({contig, text, bp, position, ...placement});
+    }
+    return plans;
+  }
+
   /**
    * Plan centered, untruncated names that fit their contigs and the viewport.
    * Call after the ruler has updated its ticks for the current draw.
@@ -267,37 +335,12 @@ class ContigLabelRenderer {
     if (!settings.showLabels) { return []; }
     ctx.save();
     try {
-      const outerOffset = this._outerOffset(ctx);
-      const circular = this.viewer.format === 'circular';
-      const curved = circular &amp;&amp; settings.labelOrientation === 'curved';
-      const radial = settings.labelOrientation === 'radial';
-      if (!Number.isFinite(outerOffset) || (circular &amp;&amp; outerOffset &lt;= 0)) { return []; }
       // At unit radius the circular scale gives radians per bp. Linear spans are in pixels.
       const unitsPerBp = this.canvas.pixelsPerBp(1);
       if (!Number.isFinite(unitsPerBp) || unitsPerBp &lt;= 0) { return []; }
-      const minSpan = (radial ? this.font.height : 0) + 2 * PADDING;
-      const occupied = this._overlayBounds();
-      const plans = [];
-      for (const contig of this.viewer.contigs()) {
-        if (!contig.visible || contig.length &lt;= 0) { continue; }
-        const span = contig.length * unitsPerBp;
-        if (span * (circular ? outerOffset + PADDING : 1) &lt; minSpan) { continue; }
-        const bp = contig.lengthOffset + (contig.length + 1) / 2;
-        const text = String(contig.name || '').replace(/\s+/g, ' ').trim();
-        if (!text) { continue; }
-        const placement = curved ? this._curvedPlacement(bp, span, outerOffset, text, ctx) :
-          this._straightPlacement(bp, span, outerOffset, text, ctx, radial);
-        if (!placement) { continue; }
-        const {bounds} = placement;
-        if (bounds.x &lt; 0 || bounds.y &lt; 0 || bounds.x + bounds.width > this.canvas.width ||
-            bounds.y + bounds.height > this.canvas.height ||
-            occupied.some(box => overlapsLabel(placement, box, this.font.height))) { continue; }
-        // Straight labels fit wholly in their own contig even when the screen
-        // bounding boxes of two diagonal labels overlap.
-        if (curved) { occupied.push(bounds); }
-        plans.push({contig, text, bp, ...placement});
-      }
-      return plans;
+      const overlays = this._overlayBounds();
+      const positions = settings.labelPosition === 'both' ? ['inside', 'outside'] : [settings.labelPosition];
+      return positions.flatMap(position => this._plansForSide(ctx, position, overlays, unitsPerBp));
     } finally {
       ctx.restore();
     }

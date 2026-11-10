@@ -154,7 +154,7 @@ gap changes display coordinates only. Edges and names work with or without gaps.
 <tr>
 <td><a href="#showLabels">showLabels</a></td>
 <td>Boolean</td>
-<td>Show complete contig names inside the map when they fit [Default: false].</td>
+<td>Show complete contig names where they fit [Default: false].</td>
 </tr>
 <tr>
 <td><a href="#labelFont">labelFont</a></td>
@@ -165,6 +165,11 @@ gap changes display coordinates only. Edges and names work with or without gaps.
 <td><a href="#labelOrientation">labelOrientation</a></td>
 <td>String</td>
 <td>Contig label orientation: 'curved', 'radial', or 'horizontal' [Default: 'curved'].</td>
+</tr>
+<tr>
+<td><a href="#labelPosition">labelPosition</a></td>
+<td>String</td>
+<td>Side of the map for contig labels: 'inside', 'outside', or 'both' [Default: 'inside'].</td>
 </tr>
 </tbody>
 </table></div>
@@ -186,7 +191,7 @@ gap changes display coordinates only. Edges and names work with or without gaps.
 
 
         <div class="tag-source">
-            <a href="ContigSettings.js.html">ContigSettings.js</a>, <a href="ContigSettings.js.html#line33">line 33</a>
+            <a href="ContigSettings.js.html">ContigSettings.js</a>, <a href="ContigSettings.js.html#line35">line 35</a>
         </div>
 
     </div>
@@ -540,8 +545,54 @@ each contig; linear maps only between contigs. Invalid values are ignored.</p>
 
     <div class="description">
         <p>Curved labels follow the backbone. Radial labels follow a
-circular spoke or read from top to bottom below a linear map. Horizontal
+circular spoke or read away from the tracks on a linear map. Horizontal
 labels read from left to right in both formats.</p>
+    </div>
+
+
+
+<dl class="details">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</dl>
+
+
+
+</dd>
+
+
+
+<dt>
+    <div class="nameContainer">
+        <h4 class="name" id="labelPosition">labelPosition<span class="type-signature type string">String</span> </h4>
+    </div>
+
+
+</dt>
+<dd>
+
+    <div class="description">
+        <p>Inside is below a linear map, outside is above it.
+With 'both', each copy is shown independently when it fits.</p>
     </div>
 
 
@@ -631,7 +682,7 @@ labels read from left to right in both formats.</p>
 <dd>
 
     <div class="description">
-        <p>Draw full names inside circular maps or below linear maps when space permits.</p>
+        <p>Draw full contig names on the selected side when space permits.</p>
     </div>
 
 
@@ -681,7 +732,7 @@ labels read from left to right in both formats.</p>
 
 
         <div class="tag-source">
-            <a href="ContigSettings.js.html">ContigSettings.js</a>, <a href="ContigSettings.js.html#line133">line 133</a>
+            <a href="ContigSettings.js.html">ContigSettings.js</a>, <a href="ContigSettings.js.html#line146">line 146</a>
         </div>
 
     </div>
@@ -752,7 +803,7 @@ labels read from left to right in both formats.</p>
 
 
         <div class="tag-source">
-            <a href="ContigSettings.js.html">ContigSettings.js</a>, <a href="ContigSettings.js.html#line141">line 141</a>
+            <a href="ContigSettings.js.html">ContigSettings.js</a>, <a href="ContigSettings.js.html#line154">line 154</a>
         </div>
 
     </div>
@@ -901,7 +952,7 @@ labels read from left to right in both formats.</p>
 
 
         <div class="tag-source">
-            <a href="ContigSettings.js.html">ContigSettings.js</a>, <a href="ContigSettings.js.html#line119">line 119</a>
+            <a href="ContigSettings.js.html">ContigSettings.js</a>, <a href="ContigSettings.js.html#line132">line 132</a>
         </div>
 
     </div>

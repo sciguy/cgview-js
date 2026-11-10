@@ -93,7 +93,7 @@ It uses a contig length without sequence data. To include sequence data, provide
 the complete sequence in a contig's `seq` property instead of `length`.
 
 The following two options are available for most sections of the JSON but are
-only present when they have non-default values (see the first [feature](#lines.122-135) for an example with non-default values):
+only present when they have non-default values (see the first [feature](#lines.123-136) for an example with non-default values):
 - _visible_ [Default: true]
 - _meta_ [Default: {}].  The _meta_ key is a place to store [user/app-defined meta data](tutorials/details-meta-data.html).
 
@@ -135,17 +135,22 @@ This also works when `sequence.contigSettings.gap` is zero; shared edges have on
 The default is `false`.
 
 Set `sequence.contigSettings.showLabels` to `true` to show full contig names at
-each contig's midpoint, inside the tracks and ruler. Set `sequence.contigSettings.labelFont` to
+each contig's midpoint. Set `sequence.contigSettings.labelFont` to
 a `family,style,size` string such as `serif,italic,16`. The default font is
 `sans-serif,bold,12`. Names appear when they fit their contig and viewport and
 leave room for other names, captions and the legend. They also work with gaps off.
+
+Set `sequence.contigSettings.labelPosition` to `inside` (default), `outside`, or
+`both`. On a linear map, inside is below the tracks and outside is above them.
+With `both`, each side is checked independently. An outside copy appears where
+it clears the outer ruler, feature labels and their leader lines.
 
 The same `sequence.contigSettings.labelOrientation` applies to both formats.
 
 | Value | Circular maps | Linear maps |
 | --- | --- | --- |
 | `curved` (default) | Follows the contig arc | Reads left to right |
-| `radial` | Lies along the radius, extending inward from the ruler | Reads top to bottom below the contig |
+| `radial` | Extends along a spoke on the selected side of the ruler | Reads bottom to top above the contig and top to bottom below it |
 | `horizontal` | Reads left to right | Reads left to right |
 
 ```json
@@ -248,7 +253,8 @@ The same `sequence.contigSettings.labelOrientation` applies to both formats.
                 "edgeThickness": null,
                 "showLabels": false,
                 "labelFont": "sans-serif,bold,12",
-                "labelOrientation": "curved"
+                "labelOrientation": "curved",
+                "labelPosition": "inside"
             },
             "contigs": [
                 {

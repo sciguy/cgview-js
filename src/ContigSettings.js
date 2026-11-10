@@ -4,6 +4,7 @@ import Font from './Font';
 
 const DEFAULT_LABEL_FONT = 'sans-serif,bold,12';
 const LABEL_ORIENTATIONS = ['curved', 'radial', 'horizontal'];
+const LABEL_POSITIONS = ['inside', 'outside', 'both'];
 
 /**
  * Display settings shared by all contigs in a {@link Sequence}. Changing the
@@ -23,9 +24,10 @@ const LABEL_ORIENTATIONS = ['curved', 'radial', 'horizontal'];
  * [showEdges](#showEdges) | Boolean | Draw lines across the tracks at the start and end of each visible contig [Default: false].
  * [edgeColor](#edgeColor) | String | Boundary line color. Omit or set to null to follow the track divider color.
  * [edgeThickness](#edgeThickness) | Number | Boundary line width in pixels. Omit or set to null to follow the track divider thickness; 0 hides the lines.
- * [showLabels](#showLabels) | Boolean | Show complete contig names inside the map when they fit [Default: false].
+ * [showLabels](#showLabels) | Boolean | Show complete contig names where they fit [Default: false].
  * [labelFont](#labelFont) | String | Font used to measure and draw contig names [Default: 'sans-serif,bold,12']. See {@link Font}.
  * [labelOrientation](#labelOrientation) | String | Contig label orientation: 'curved', 'radial', or 'horizontal' [Default: 'curved'].
+ * [labelPosition](#labelPosition) | String | Side of the map for contig labels: 'inside', 'outside', or 'both' [Default: 'inside'].
  *
  * @example
  * cgv.sequence.contigSettings.update({gap: 0.1, showEdges: true, showLabels: true});
@@ -44,6 +46,8 @@ class ContigSettings {
     this.labelFont = options.labelFont;
     this._labelOrientation = 'curved';
     this.labelOrientation = options.labelOrientation;
+    this._labelPosition = 'inside';
+    this.labelPosition = options.labelPosition;
     this.edgeColor = options.edgeColor;
     this.edgeThickness = options.edgeThickness;
   }
@@ -65,7 +69,7 @@ class ContigSettings {
   get showEdges() { return this._showEdges; }
   set showEdges(value) { this._setAppearance('_showEdges', Boolean(value)); }
 
-  /** @member {Boolean} - Draw full names inside circular maps or below linear maps when space permits. */
+  /** @member {Boolean} - Draw full contig names on the selected side when space permits. */
   get showLabels() { return this._showLabels; }
   set showLabels(value) { this._setAppearance('_showLabels', Boolean(value)); }
 
@@ -78,12 +82,21 @@ class ContigSettings {
 
   /**
    * @member {String} - Curved labels follow the backbone. Radial labels follow a
-   * circular spoke or read from top to bottom below a linear map. Horizontal
+   * circular spoke or read away from the tracks on a linear map. Horizontal
    * labels read from left to right in both formats.
    */
   get labelOrientation() { return this._labelOrientation; }
   set labelOrientation(value) {
     if (LABEL_ORIENTATIONS.includes(value)) { this._setAppearance('_labelOrientation', value); }
+  }
+
+  /**
+   * @member {String} - Inside is below a linear map, outside is above it.
+   * With 'both', each copy is shown independently when it fits.
+   */
+  get labelPosition() { return this._labelPosition; }
+  set labelPosition(value) {
+    if (LABEL_POSITIONS.includes(value)) { this._setAppearance('_labelPosition', value); }
   }
 
   /** @member {Color} - Resolved boundary color. Null or undefined restores live track divider inheritance. */
@@ -121,7 +134,7 @@ class ContigSettings {
     this._batching = true;
     try {
       viewer.updateRecords(this, attributes, {recordClass: 'ContigSettings',
-        validKeys: ['gap', 'showEdges', 'edgeColor', 'edgeThickness', 'showLabels', 'labelFont', 'labelOrientation']});
+        validKeys: ['gap', 'showEdges', 'edgeColor', 'edgeThickness', 'showLabels', 'labelFont', 'labelOrientation', 'labelPosition']});
     } finally {
       this._batching = false;
       if (this._needsDraw) { this._needsDraw = false; viewer.drawFull(); }
@@ -142,6 +155,7 @@ class ContigSettings {
     const json = {showEdges: this.showEdges, showLabels: this.showLabels};
     if (this.labelFont.string !== DEFAULT_LABEL_FONT || options.includeDefaults) { json.labelFont = this.labelFont.string; }
     if (this.labelOrientation !== 'curved' || options.includeDefaults) { json.labelOrientation = this.labelOrientation; }
+    if (this.labelPosition !== 'inside' || options.includeDefaults) { json.labelPosition = this.labelPosition; }
     if (this.gap !== 0 || options.includeDefaults) { json.gap = this.gap; }
     if (this._edgeColor !== undefined || options.includeDefaults) { json.edgeColor = this._edgeColor?.rgbaString ?? null; }
     if (this._edgeThickness !== undefined || options.includeDefaults) { json.edgeThickness = this._edgeThickness ?? null; }

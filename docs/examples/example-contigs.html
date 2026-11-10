@@ -28,7 +28,7 @@
     <!-- D3 -->
     <script src="../scripts/d3.min.js"></script>
     <!-- CGView -->
-    <script src='../dist/cgview.min.js?v=contig-label-orientation'></script>
+    <script src='../dist/cgview.min.js?v=contig-label-position'></script>
     <link rel="stylesheet" href="../dist/cgview.css" />
     <link rel="stylesheet" href="../styles/controls.css" />
     <!-- CGParse -->
@@ -175,17 +175,21 @@ cgv.sequence.contigSettings.update({edgeColor: 'rgba(100,50,150,0.5)', edgeThick
 cgv.sequence.contigSettings.update({edgeColor: null, edgeThickness: null});
 ```
 
-Contig labels show complete names when they fit inside the tracks and ruler.
-The default `curved` orientation follows a circular arc or runs horizontally below
-a linear map. Choose `horizontal` for left-to-right text in either format.
-With `radial`, names extend inward along a spoke on a circle and read top to
-bottom on a linear map. Labels also work without gaps.
+Contig labels show complete names where they fit. Use `labelPosition` to place
+them inside (the default), outside, or on both sides of the tracks and ruler.
+Each side fits independently, and outside labels leave room for feature labels
+and their leader lines. The default `curved` orientation follows a circular arc
+or runs horizontally on a linear map. Choose `horizontal` for left-to-right
+text in either format. With `radial`, names follow a spoke on a circle. On a
+linear map they read upward above the tracks and downward below. Labels also
+work without gaps.
 
 ```js
 cgv.sequence.contigSettings.update({
   showLabels: true,
   labelFont: 'serif,italic,16',
   labelOrientation: 'radial',
+  labelPosition: 'both',
 });
 ```
 

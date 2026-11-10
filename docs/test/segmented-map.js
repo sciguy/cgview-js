@@ -13,6 +13,7 @@
   const contigLabels = document.getElementById('segmented-map-contig-labels');
   const fontSize = document.getElementById('segmented-map-contig-font-size');
   const labelOrientation = document.getElementById('segmented-map-label-orientation');
+  const labelPosition = document.getElementById('segmented-map-label-position');
   const contigRuler = document.getElementById('segmented-map-contig-ruler');
   let editingNumber = false;
   let syncFrame;
@@ -34,6 +35,7 @@
     contigLines.checked = settings.showEdges;
     contigLabels.checked = settings.showLabels;
     labelOrientation.value = settings.labelOrientation;
+    labelPosition.value = settings.labelPosition;
     syncAppearanceInput(edgeThickness, settings.toJSON().edgeThickness, settings !== syncedSettings);
     syncAppearanceInput(fontSize, settings.labelFont.size, settings !== syncedSettings);
     syncedSettings = settings;
@@ -104,6 +106,9 @@
   });
   labelOrientation.addEventListener('change', () => {
     cgv.sequence.contigSettings.update({labelOrientation: labelOrientation.value});
+  });
+  labelPosition.addEventListener('change', () => {
+    cgv.sequence.contigSettings.update({labelPosition: labelPosition.value});
   });
   fontSize.addEventListener('change', () => {
     if (fontSize.reportValidity()) {

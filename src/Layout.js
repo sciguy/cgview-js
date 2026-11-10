@@ -995,20 +995,20 @@ class Layout {
 
   drawExport() {
     const exporting = this._exporting;
-    const previousTasks = this._exportLabelTasks;
-    this._exportLabelTasks = [];
+    const previousLabels = this._exportLabels;
+    const labels = this._exportLabels = {tasks: [], placements: []};
     this._exporting = true;
     try {
       this.drawMapWithoutSlots();
       this.drawAllSlots(false);
       this.sequence.draw();
-      for (const task of this._exportLabelTasks) { task.draw(); }
+      for (const task of labels.tasks) { task.draw(); }
       this.drawForeground();
     } finally {
       try {
-        for (const task of this._exportLabelTasks) { task.destroy(); }
+        for (const task of labels.tasks) { task.destroy(); }
       } finally {
-        this._exportLabelTasks = previousTasks;
+        this._exportLabels = previousLabels;
         this._exporting = exporting;
       }
     }

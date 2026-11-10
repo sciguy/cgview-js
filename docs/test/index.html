@@ -27,7 +27,7 @@
     <script src="../scripts/d3.min.js"></script>
     <script src="../scripts/svgcanvas.iife.js"></script>
     <!-- CGView -->
-    <script src='../dist/cgview.min.js?v=contig-label-orientation'></script>
+    <script src='../dist/cgview.min.js?v=contig-label-position'></script>
 
     <link rel="stylesheet" href="../dist/cgview.css" />
     <link rel="stylesheet" href="../styles/controls.css" />
@@ -170,7 +170,15 @@
               <input id='segmented-map-edge-thickness' type='number' min='0' step='any' placeholder='Track divider' aria-describedby='segmented-map-edge-help' class='form-control form-control-sm' />
             </div>
             <p id='segmented-map-edge-help'>Leave blank to use the track divider thickness.</p>
-            <div><label title='Show the name of each contig when it fits inside the map.'><input id='segmented-map-contig-labels' type='checkbox' /> Show contig labels</label></div>
+            <div><label title='Show the name of each contig where it fits.'><input id='segmented-map-contig-labels' type='checkbox' /> Show contig labels</label></div>
+            <div class='segmented-map-input'>
+              <label for='segmented-map-label-position'>Contig label position</label>
+              <select id='segmented-map-label-position' class='form-select form-select-sm'>
+                <option value='inside'>Inside</option>
+                <option value='outside'>Outside</option>
+                <option value='both'>Both</option>
+              </select>
+            </div>
             <div class='segmented-map-input'>
               <label for='segmented-map-contig-font-size'>Contig label font size (px)</label>
               <input id='segmented-map-contig-font-size' type='number' min='1' step='any' required class='form-control form-control-sm' />
@@ -379,7 +387,7 @@
     <script src="../scripts/bootstrap.min.js"></script>
 
     <script src='test.js?v=contig-ruler-click-event-logging'></script>
-    <script src='segmented-map.js?v=9'></script>
+    <script src='segmented-map.js?v=10'></script>
     <script src='track-sizing.js?v=3'></script>
     <script src='../scripts/controls.js'></script>
 
