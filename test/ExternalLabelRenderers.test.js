@@ -270,33 +270,29 @@ describe('external label renderer boundary', () => {
     expect(viewer.annotation._visibleLabels).toHaveLength(1);
   });
 
-  test('a moving feature label or polyline takes priority over the outside contig copy, independently of export', () => {
+  test('shares visible outside contig bounds with live and export renderers', () => {
     viewer.settings.update({format: 'linear'});
     const renderer = select(viewer);
     viewer.contigs(1).update({name: 'Chromosome'});
     viewer.sequence.contigSettings.update({showLabels: true, labelPosition: 'both', labelOrientation: 'radial'});
-    const contigRenderer = viewer.layout._contigLabelRenderer;
-    const positions = () => contigRenderer.plans().map(plan => plan.position);
-    expect(positions()).toEqual(['inside', 'outside']);
-    const {point, totalWidth} = contigRenderer.plans()[1];
+    const plans = () => viewer.layout._contigLabelRenderer.plans();
+    const [, outside] = plans();
     const frame = renderer.frame, label = frame.labels[0];
-    const foreground = jest.spyOn(viewer.layout, 'drawForeground');
-    frame.publish([{label, bp: label.bpDefault, rect: {x: point.x, y: point.y, width: 18, height: 12}}]);
-    expect(foreground).toHaveBeenCalledTimes(1);
-    expect(positions()).toEqual(['inside']);
-    const rect = {x: 1, y: 1, width: 5, height: 5};
-    frame.publish([{label, bp: label.bpDefault, rect, points: [
-      {x: point.x - 50, y: point.y - totalWidth}, {x: point.x - 50, y: point.y}, {x: point.x + 50, y: point.y},
-    ]}]);
-    expect(positions()).toEqual(['inside']);
+    expect(frame.contigLabelBounds).toEqual([outside.bounds]);
+    const {x, y} = outside.point;
+    frame.publish([{label, bp: label.bpDefault, rect: {x: 1, y: 1, width: 5, height: 5},
+      points: [{x: x - 50, y}, {x: x + 50, y}]}]);
+    expect(plans().map(plan => plan.position)).toEqual(['inside', 'outside']);
 
-    // This probe paints in the upper-left corner during export. Live geometry
-    // still covers the outside copy once the disposable export frame ends.
-    const plan = jest.spyOn(contigRenderer, 'plans');
     viewer.drawExport();
-    expect(plan.mock.results.at(-1).value.map(p => p.position)).toEqual(['inside', 'outside']);
-    expect(positions()).toEqual(['inside']);
-    frame.publish([]);
-    expect(positions()).toEqual(['inside', 'outside']);
+    expect(ProbeRenderer.lastDraw.frame.contigLabelBounds).toEqual(frame.contigLabelBounds);
+    expect(viewer.annotation._externalLabels.contigLabelBounds).toBe(frame.contigLabelBounds);
+
+    const caption = viewer.addCaptions({name: 'Reserved', anchor: 'middle-center',
+      position: {xPercent: x / viewer.width * 100, yPercent: y / viewer.height * 100}})[0];
+    expect(plans().map(plan => plan.position)).toEqual(['inside']);
+    expect(renderer.frame.contigLabelBounds).toEqual([]);
+    caption.update({visible: false});
+    expect(renderer.frame.contigLabelBounds).toEqual([outside.bounds]);
   });
 });

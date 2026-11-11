@@ -152,6 +152,6 @@ describe('Ruler labels', () => {
     expect(drawSlots.mock.invocationCallOrder[0]).toBeLessThan(drawRuler.mock.invocationCallOrder[0]);
     expect(drawSequence.mock.invocationCallOrder[0]).toBeLessThan(drawRuler.mock.invocationCallOrder[0]);
     expect(drawTrackLabels.mock.invocationCallOrder[0]).toBeLessThan(drawRuler.mock.invocationCallOrder[0]);
-    expect(drawRuler).toHaveBeenCalledWith(expect.any(Number), expect.any(Number), 'foreground');
+    expect(drawRuler).toHaveBeenCalledWith(expect.any(Number), expect.any(Number), 'foreground', true);
   });
 });

@@ -1,4 +1,6 @@
 /** Production label rendering. Copyright 2016-2026 Jason R. Grant. Apache-2.0. */
+import {clipLabelRanges, sameLabelBounds} from './LabelGeometry';
+
 const TAU = Math.PI * 2;
 
 /** Project eligible features without retaining drawing or layout state. @private */
@@ -45,42 +47,6 @@ export default class LabelProjection {
     return start <= stop ? [[start, stop]] : [[start, this.viewer.sequence.length], [1, stop]];
   }
 
-  _clip(ranges, map) {
-    if (!map.circular) {
-      return map.y < 0 || map.y > map.height ? [] : ranges.map(([a, b]) => [Math.max(0, a), Math.min(map.width, b)])
-        .filter(([a, b]) => a <= b);
-    }
-    if (map.x - map.radius >= 0 && map.x + map.radius <= map.width &&
-      map.y - map.radius >= 0 && map.y + map.radius <= map.height) { return ranges; }
-    const angles = [];
-    for (const x of [0, map.width]) {
-      const ratio = (x - map.x) / map.radius;
-      if (Math.abs(ratio) <= 1) { const a = Math.acos(ratio); angles.push(a, -a); }
-    }
-    for (const y of [0, map.height]) {
-      const ratio = (y - map.y) / map.radius;
-      if (Math.abs(ratio) <= 1) { const a = Math.asin(ratio); angles.push(a, Math.PI - a); }
-    }
-    const inside = a => {
-      const x = map.x + map.radius * Math.cos(a), y = map.y + map.radius * Math.sin(a);
-      return x >= -1e-6 && x <= map.width + 1e-6 && y >= -1e-6 && y <= map.height + 1e-6;
-    };
-    const clipped = [];
-    for (const [start, stop] of ranges) {
-      if (start === stop) { if (inside(start)) { clipped.push([start, stop]); } continue; }
-      const cuts = [start, stop];
-      for (const angle of angles) {
-        const a = angle + Math.ceil((start - angle) / TAU) * TAU;
-        if (a > start && a < stop) { cuts.push(a); }
-      }
-      cuts.sort((a, b) => a - b);
-      for (let i = 1; i < cuts.length; i++) {
-        if (inside((cuts[i - 1] + cuts[i]) / 2)) { clipped.push([cuts[i - 1], cuts[i]]); }
-      }
-    }
-    return clipped;
-  }
-
   _candidates(labels, map) {
     const nodes = [];
     const mapping = this.viewer.layout.segmentedMap;
@@ -90,7 +56,7 @@ export default class LabelProjection {
         this._split(start + feature.contig.lengthOffset, stop + feature.contig.lengthOffset)) :
         this._split(feature.mapStart, feature.mapStop);
       const midpoint = this._parameter(label.bpDefault, map);
-      const ranges = this._clip(locations.map(([start, stop]) => {
+      const ranges = clipLabelRanges(locations.map(([start, stop]) => {
         let a = this._parameter(start, map), b = this._parameter(stop, map);
         if (map.circular) {
           if (b < a) { b += TAU; }
@@ -112,10 +78,9 @@ export default class LabelProjection {
   }
 
   _sameInput(candidates, map, options, old) {
-    const sameObstacles = old && options.obstacles.length === old.options.obstacles.length &&
-      options.obstacles.every((r, i) => ['x', 'y', 'width', 'height'].every(key => r[key] === old.options.obstacles[i][key]));
     if (!old || Object.keys(map).some(key => map[key] !== old.map[key]) ||
-      !sameObstacles || Object.keys(options).some(key => key !== 'obstacles' && options[key] !== old.options[key]) ||
+      !sameLabelBounds(options.obstacles, old.options.obstacles) ||
+      Object.keys(options).some(key => key !== 'obstacles' && options[key] !== old.options[key]) ||
       candidates.length !== old.candidates.length) { return false; }
     return candidates.every((n, i) => {
       const b = old.candidates[i];
@@ -123,18 +88,5 @@ export default class LabelProjection {
         n.preferred === b.preferred && n.contigId === b.contigId && n.ranges.length === b.ranges.length &&
         n.ranges.every(([start, stop], j) => start === b.ranges[j][0] && stop === b.ranges[j][1]);
     });
-  }
-
-  _obstacles() {
-    const rectangles = [];
-    for (const overlay of [this.viewer.legend, ...this.viewer.captions()]) {
-      if (!overlay.visible || !overlay.box) { continue; }
-      overlay.box.refresh(true);
-      const {x, y, width, height} = overlay.box;
-      if ([x, y, width, height].every(Number.isFinite) && width > 0 && height > 0) {
-        rectangles.push({x, y, width, height});
-      }
-    }
-    return rectangles;
   }
 }

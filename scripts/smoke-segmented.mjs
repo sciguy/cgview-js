@@ -407,7 +407,8 @@ try {
           const position = segment.stopPosition + geometry.gapSize / 2;
           return cgv.layout.delegate.pointForDisplayPosition(cgv.format === 'circular' ?
             mapping.origin + position * 2 * Math.PI : position);
-        });
+        }).filter(({x, y}) => Math.round(x) >= 0 && Math.round(x) < cgv.width &&
+          Math.round(y) >= 0 && Math.round(y) < cgv.height);
       };
     });
     await checkExports(`contig-lines-${format}`, target, true);
@@ -492,12 +493,48 @@ try {
         variants[labelOrientation] = variant;
       }
     }
-    const noGaps = await page.evaluate(() => {
+    const panned = await page.evaluate(async () => {
+      cgv.sequence.contigSettings.update({labelPosition: 'both', labelOrientation: 'horizontal'});
+      await new Promise(resolve => cgv.zoomTo(750, 30, {duration: 0, callback: resolve}));
+      const result = captureContigLabels();
+      result.anchors = cgv.layout._contigLabelRenderer.plans().map(plan => plan.bp);
+      return result;
+    });
+    assert.deepEqual(panned.names, ['Chromosome', 'Chromosome']);
+    assert.ok(panned.anchors.every(bp => bp >= 1 && bp < 4500), 'both names follow the upstream view');
+    assert.ok(panned.canvas.every(label => label.pixels > 10), 'Canvas paints both moved names');
+    await checkExports(`contig-labels-${format}-panned`, panned, false, true);
+    target.panned = panned;
+    const noGaps = await page.evaluate(async () => {
+      await new Promise(resolve => cgv.zoomTo(0, 1, {duration: 0, callback: resolve}));
       cgv.sequence.contigSettings.update({gap: 0, labelOrientation: 'curved', labelPosition: 'inside'});
       cgv.layout.drawExport();
       return cgv.layout._contigLabelRenderer.plans().map(plan => plan.text);
     });
     assert.deepEqual(noGaps, target.names, 'labels also fit with gaps turned off');
+    for (const labelMethod of ['classic', 'adaptive']) {
+      await page.evaluate(labelMethod => {
+        cgv.sequence.contigSettings.update({gap: 0.2, labelPosition: 'outside', labelOrientation: 'horizontal'});
+        cgv.annotation.update({visible: true, labelMethod, labelPosition: 'outside', labelDensity: 1});
+        cgv.drawFull();
+      }, labelMethod);
+      await page.waitForFunction(() => !cgv.layout.fullDrawInProgress && cgv.annotation._externalLabels.frames.size === 0);
+      const audit = await page.evaluate(() => {
+        const names = cgv.layout._contigLabelRenderer.plans();
+        const features = cgv.annotation.externalLabelPlacements;
+        const clearance = features.every(({rect: r}) => names.every(({bounds: b}) =>
+          Math.max(r.x - b.x - b.width, b.x - r.x - r.width, r.y - b.y - b.height, b.y - r.y - r.height)
+            >= cgv.annotation.labelSpacing - 1e-6));
+        const svg = new DOMParser().parseFromString(cgv.io.getSVG(), 'image/svg+xml');
+        const text = Array.from(svg.querySelectorAll('text'), node => node.textContent);
+        const lastGene = text.reduce((last, value, i) => value.startsWith('Gene ') ? i : last, -1);
+        return {count: features.length, clearance, names: names.map(plan => plan.text),
+          foreground: lastGene >= 0 && names.every(plan => text.indexOf(plan.text) > lastGene)};
+      });
+      assert.deepEqual(audit.names, target.names);
+      assert.ok(audit.count > 0 && audit.clearance && audit.foreground,
+        `${format} ${labelMethod} reserves contig text on Canvas and paints names above features in SVG`);
+    }
     results.contigLabels[format] = target;
   }
 

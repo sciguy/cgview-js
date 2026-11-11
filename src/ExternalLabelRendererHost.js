@@ -44,6 +44,7 @@ class ExternalLabelRendererHost {
     for (const id of this.frames) { cancelAnimationFrame(id); }
     this.frames.clear();
     this.placements = [];
+    this.contigLabelBounds = [];
     this.lines.clear();
     this.annotation._visibleLabels = new CGArray();
     this.stats = {...this.stats, visible: 0};
@@ -63,9 +64,10 @@ class ExternalLabelRendererHost {
    * @param {Number} innerCenterOffset - Inner map boundary.
    * @param {Number} outerCenterOffset - Outer map boundary.
    * @param {Boolean} fast - Interactive preview draw.
+   * @param {Object[]} [contigLabelBounds] - Padded outside contig text rectangles for this projection.
    * @returns {void} Updates live geometry/stats; exports use disposable instances.
    */
-  draw(labels, innerCenterOffset, outerCenterOffset, fast) {
+  draw(labels, innerCenterOffset, outerCenterOffset, fast, contigLabelBounds = []) {
     const a = this.annotation, viewer = a.viewer, exporting = !!viewer.layout._exporting;
     const exportLabels = viewer.layout._exportLabels;
     const started = performance.now();
@@ -80,21 +82,16 @@ class ExternalLabelRendererHost {
     const layer = renderer.layer === 'map' ? 'map' : 'labels';
     const context = a.canvas.context(layer);
     const candidates = new Set(labels);
-    let initialDraw = true;
+    if (!exporting) { this.contigLabelBounds = contigLabelBounds; }
     const frame = {
       annotation: a, viewer, canvas: a.canvas, context, layer, exporting, fast: !!fast,
       width: a.canvas.width, height: a.canvas.height, format: viewer.format,
-      innerCenterOffset, outerCenterOffset, visibleRange: a._visibleRange,
+      innerCenterOffset, outerCenterOffset, visibleRange: a._visibleRange, contigLabelBounds,
       options: a._labelRendererOptions,
       reducedMotion: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches,
-      // Export geometry is available to foreground drawing within this export.
       // Live hit targets and animation belong to the live renderer.
       labels: exporting ? new CGArray(Array.from(labels, clone)) : labels,
       publish: placements => {
-        if (exporting) {
-          if (exportLabels) { exportLabels.placements = placements; }
-          return;
-        }
         if (!current()) { return; }
         const seen = new Set();
         const prepared = placements.map(({label, rect, points = [], bp = label?.bp}) => {
@@ -117,12 +114,6 @@ class ExternalLabelRendererHost {
         a._visibleLabels = new CGArray(prepared.map(n => n.label));
         this.stats = {...this.stats, renderer: this.id, candidates: labels.length, visible: prepared.length};
         if (viewer.debug?.data.n) { viewer.debug.data.n.labels = prepared.length; }
-        // A normal map draw paints the foreground next. Later animation frames
-        // can move a feature label or leader across an outside contig label.
-        const settings = viewer.sequence.contigSettings;
-        if (!initialDraw && settings.showLabels && settings.labelPosition !== 'inside') {
-          viewer.layout.drawForeground();
-        }
       },
       requestFrame: callback => {
         if (!current()) { return undefined; }
@@ -151,7 +142,6 @@ class ExternalLabelRendererHost {
     }
     try { renderer.draw(frame); }
     finally {
-      initialDraw = false;
       if (exporting) { renderer.destroy?.(); }
     }
     if (!exporting) { this.stats = {...this.stats, candidates: labels.length, drawMs: performance.now() - started}; }

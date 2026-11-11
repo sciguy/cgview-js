@@ -98,11 +98,17 @@
     <section>
         <article>
             <pre class="source language-javascript "><code class="language-javascript">// Contig names. Copyright 2016-2026 Jason R. Grant. Apache-2.0.
-import {segmentIntersectsRect} from './labels/LabelGeometry';
+import {clipLabelRanges, labelOverlayBounds} from './labels/LabelGeometry';
 
 const PADDING = 3;
 const RULER_SPACING = 8;
 const MEASUREMENT_CACHE_LIMIT = 256;
+const TAU = 2 * Math.PI;
+
+function fitsViewport({bounds}, {width, height}) {
+  return bounds.x >= 0 &amp;&amp; bounds.y >= 0 &amp;&amp;
+    bounds.x + bounds.width &lt;= width &amp;&amp; bounds.y + bounds.height &lt;= height;
+}
 
 function overlapsLabel(placement, box, labelHeight) {
   const {bounds, rotation, point, totalWidth} = placement;
@@ -116,29 +122,6 @@ function overlapsLabel(placement, box, labelHeight) {
   const height = box.width * Math.abs(sin) + box.height * Math.abs(cos);
   return Math.abs(dx * cos + dy * sin) &lt; (width + totalWidth) / 2 + PADDING &amp;&amp;
     Math.abs(dy * cos - dx * sin) &lt; (height + labelHeight) / 2 + PADDING;
-}
-
-function crossesLeader(placement, a, b, labelHeight, halfLine) {
-  if (!segmentIntersectsRect(a, b, placement.bounds, halfLine)) { return false; }
-  if (!placement.rotation) { return true; }
-  const {point, rotation, totalWidth} = placement;
-  const cos = Math.cos(rotation), sin = Math.sin(rotation);
-  const local = ({x, y}) => ({
-    x: (x - point.x) * cos + (y - point.y) * sin,
-    y: (y - point.y) * cos - (x - point.x) * sin,
-  });
-  const rect = {x: -totalWidth / 2, y: -labelHeight / 2, width: totalWidth, height: labelHeight};
-  return segmentIntersectsRect(local(a), local(b), rect, halfLine + PADDING);
-}
-
-function overlapsFeatureLabels(placement, features, labelHeight, halfLine) {
-  for (const {rect, points = []} of features) {
-    if (overlapsLabel(placement, rect, labelHeight)) { return true; }
-    for (let i = 1; i &lt; points.length; i++) {
-      if (crossesLeader(placement, points[i - 1], points[i], labelHeight, halfLine)) { return true; }
-    }
-  }
-  return false;
 }
 
 // Keep the padded text on the selected side of the ruler and within its contig.
@@ -275,16 +258,76 @@ class ContigLabelRenderer {
     return {centerOffset, totalWidth, bounds, point, rotation};
   }
 
-  _overlayBounds() {
-    return [...this.viewer.captions(), this.viewer.legend].filter(record => record.visible).map(record => {
-      record.box.refresh();
-      const {x, y, width, height} = record.box;
-      return {x: x - PADDING, y: y - PADDING, width: width + 2 * PADDING, height: height + 2 * PADDING};
+  _visibleRanges(radius, unitsPerBp) {
+    const {width, height} = this.canvas;
+    if (this.viewer.format === 'linear') { return [[0, width]]; }
+    const {scale} = this.viewer;
+    const origin = scale.bp(1) - unitsPerBp / 2;
+    return clipLabelRanges([[origin, origin + TAU]], {
+      circular: true, x: scale.x(0), y: scale.y(0), radius, width, height,
     });
   }
 
+  _visibleSpans(contig, ranges, unitsPerBp) {
+    const bp = contig.lengthOffset + (contig.length + 1) / 2;
+    const span = contig.length * unitsPerBp;
+    const {scale, format} = this.viewer;
+    const position = scale.bp(bp);
+    const center = format === 'circular' ? position : scale.x(position);
+    const start = center - span / 2, stop = center + span / 2;
+    const halfBase = unitsPerBp / 2 + Number.EPSILON * Math.max(1, Math.abs(center), span) * 4;
+    const pieces = [];
+    for (const [lo, hi] of ranges) {
+      const left = Math.max(0, lo - start), right = Math.max(0, stop - hi);
+      const visibleSpan = span - left - right;
+      if (visibleSpan &lt;= 0) { continue; }
+      // Whole terminal bases in view keep the exact biological midpoint, including
+      // the first and last base centered on each edge of an ungapped linear map.
+      if (left &lt;= halfBase &amp;&amp; right &lt;= halfBase) { return [{bp, span}]; }
+      pieces.push({bp: bp + (left - right) / (2 * unitsPerBp), span: visibleSpan});
+    }
+    // A single ungapped circular contig continues across base 1. If the
+    // viewport straddles that seam, its two end pieces are one visible arc.
+    const {sequence} = this.viewer;
+    if (pieces.length > 1 &amp;&amp; format === 'circular' &amp;&amp; !this.layout.circularMap &amp;&amp; contig.length === sequence.length) {
+      const origin = scale.bp(1) - unitsPerBp / 2;
+      if (ranges[0][0] === origin &amp;&amp; ranges[ranges.length - 1][1] === origin + TAU) {
+        const first = pieces.shift(), last = pieces.pop();
+        pieces.push({bp: sequence.addBp(last.bp, first.span / (2 * unitsPerBp)), span: last.span + first.span});
+      }
+    }
+    return pieces.sort((a, b) => b.span - a.span || a.bp - b.bp);
+  }
+
+  _fitVisibleSpan({bp, span}, unitsPerBp, placeAt) {
+    const placement = placeAt(bp, span);
+    if (!placement) { return; }
+    if (fitsViewport(placement, this.canvas)) { return {bp, ...placement}; }
+
+    // A label's center can be visible while its glyphs are cropped. Inset the
+    // viewport by the measured footprint, then recheck the fit at the new position.
+    const {bounds, centerOffset} = placement;
+    const width = this.canvas.width - bounds.width, height = this.canvas.height - bounds.height;
+    if (width &lt; 0 || height &lt; 0) { return; }
+    const {scale, format} = this.viewer;
+    const circular = format === 'circular';
+    const center = this.canvas.pointForBp(bp, centerOffset);
+    const left = center.x - bounds.x, top = center.y - bounds.y;
+    const anchor = circular ? scale.bp(bp) : center.x - left;
+    const ranges = clipLabelRanges([[anchor - span / 2, anchor + span / 2]], {
+      circular, radius: centerOffset, width, height,
+      x: scale.x(0) - left, y: (circular ? scale.y(0) : center.y) - top,
+    }).sort(([a, b], [c, d]) => (d - c) - (b - a));
+    for (const [start, stop] of ranges) {
+      const shift = (start + stop) / 2 - anchor;
+      const movedBp = bp + shift / unitsPerBp;
+      const moved = placeAt(movedBp, span - 2 * Math.abs(shift));
+      if (moved &amp;&amp; fitsViewport(moved, this.canvas)) { return {bp: movedBp, ...moved}; }
+    }
+  }
+
   _plansForSide(ctx, position, overlays, unitsPerBp) {
-    const {annotation, sequence, format} = this.viewer;
+    const {sequence, format} = this.viewer;
     const outside = position === 'outside';
     const direction = outside ? 1 : -1;
     const edgeOffset = this._edgeOffset(ctx, position);
@@ -293,38 +336,36 @@ class ContigLabelRenderer {
     const orientation = sequence.contigSettings.labelOrientation;
     const curved = circular &amp;&amp; orientation === 'curved', radial = orientation === 'radial';
     const labelHeight = this.font.height;
+    const ranges = this._visibleRanges(curved ? edgeOffset + direction * labelHeight / 2 : edgeOffset, unitsPerBp);
+    if (!ranges.length) { return []; }
     const minWidth = (radial ? labelHeight : 0) + 2 * PADDING;
     const minSpan = circular ? 2 * Math.atan2(minWidth / 2, edgeOffset + PADDING) : minWidth;
     const occupied = overlays.slice();
-    const features = outside &amp;&amp; annotation.visible &amp;&amp; annotation.labelPosition !== 'inline' ?
-      (this.layout._exportLabels?.placements ?? annotation.externalLabelPlacements) : [];
-    const halfLine = annotation.labelLineThickness / 2;
     const plans = [];
     for (const contig of this.viewer.contigs()) {
       if (!contig.visible || contig.length &lt;= 0) { continue; }
-      const span = contig.length * unitsPerBp;
-      if (span &lt; minSpan) { continue; }
-      const bp = contig.lengthOffset + (contig.length + 1) / 2;
+      if (contig.length * unitsPerBp &lt; minSpan) { continue; }
       const text = String(contig.name || '').replace(/\s+/g, ' ').trim();
       if (!text) { continue; }
-      const placement = curved ? this._curvedPlacement(bp, span, edgeOffset, direction, text, ctx) :
+      const placeAt = (bp, span) => curved ? this._curvedPlacement(bp, span, edgeOffset, direction, text, ctx) :
         this._straightPlacement(bp, span, edgeOffset, direction, text, ctx, radial);
-      if (!placement) { continue; }
-      const {bounds} = placement;
-      if (bounds.x &lt; 0 || bounds.y &lt; 0 || bounds.x + bounds.width > this.canvas.width ||
-          bounds.y + bounds.height > this.canvas.height ||
-          occupied.some(box => overlapsLabel(placement, box, labelHeight)) ||
-          overlapsFeatureLabels(placement, features, labelHeight, halfLine)) { continue; }
-      // Straight labels fit wholly in their own contig even when the screen
-      // bounding boxes of two diagonal labels overlap.
-      if (curved) { occupied.push(bounds); }
-      plans.push({contig, text, bp, position, ...placement});
+      for (const piece of this._visibleSpans(contig, ranges, unitsPerBp)) {
+        const placement = this._fitVisibleSpan(piece, unitsPerBp, placeAt);
+        if (!placement) { continue; }
+        const {bounds} = placement;
+        if (occupied.some(box => overlapsLabel(placement, box, labelHeight))) { continue; }
+        // Straight labels fit wholly in their own contig even when the screen
+        // bounding boxes of two diagonal labels overlap.
+        if (curved) { occupied.push(bounds); }
+        plans.push({contig, text, position, ...placement});
+        break;
+      }
     }
     return plans;
   }
 
   /**
-   * Plan centered, untruncated names that fit their contigs and the viewport.
+   * Center each full name on the longest visible portion of its contig where it fits.
    * Call after the ruler has updated its ticks for the current draw.
    * @param {CanvasRenderingContext2D|Object} [ctx] - Canvas or SVG text measurement context.
    * @returns {Object[]} New drawing plans. May populate the bounded measurement
@@ -338,7 +379,7 @@ class ContigLabelRenderer {
       // At unit radius the circular scale gives radians per bp. Linear spans are in pixels.
       const unitsPerBp = this.canvas.pixelsPerBp(1);
       if (!Number.isFinite(unitsPerBp) || unitsPerBp &lt;= 0) { return []; }
-      const overlays = this._overlayBounds();
+      const overlays = labelOverlayBounds(this.viewer, PADDING);
       const positions = settings.labelPosition === 'both' ? ['inside', 'outside'] : [settings.labelPosition];
       return positions.flatMap(position => this._plansForSide(ctx, position, overlays, unitsPerBp));
     } finally {
@@ -348,11 +389,11 @@ class ContigLabelRenderer {
 
   /**
    * Draw fitting names on the foreground with a background-colored halo.
+   * @param {Object[]} [plans] - Contig placements reserved for this draw.
    * @returns {void} Paints on Canvas or SVG; preserves drawing styles and models.
    */
-  draw() {
+  draw(plans = this.plans()) {
     const ctx = this.canvas.context('foreground');
-    const plans = this.plans(ctx);
     if (!plans.length) { return; }
     const background = this.viewer.settings.backgroundColor;
     const color = background.contrastColor().rgbaString;

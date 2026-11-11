@@ -546,12 +546,22 @@ class Ruler extends CGObject {
     return this.tickFormater(value);
   }
 
-  draw(innerCenterOffset, outerCenterOffset, layer = 'map') {
-    // console.log(innerCenterOffset, outerCenterOffset);
+  /**
+   * Refresh tick positions and formatting before labels are measured for this view.
+   * @param {Number} innerCenterOffset - Inner ruler offset before spacing.
+   * @param {Number} outerCenterOffset - Outer ruler offset before spacing.
+   * @returns {void} Updates the visible ruler's tick data without drawing.
+   * @private
+   */
+  prepareTicks(innerCenterOffset, outerCenterOffset) {
+    if (this.visible) { this._updateTicks(innerCenterOffset - this.spacing, outerCenterOffset + this.spacing); }
+  }
+
+  draw(innerCenterOffset, outerCenterOffset, layer = 'map', ticksPrepared = false) {
     if (this.visible) {
+      if (!ticksPrepared) { this.prepareTicks(innerCenterOffset, outerCenterOffset); }
       innerCenterOffset -= this.spacing;
       outerCenterOffset += this.spacing;
-      this._updateTicks(innerCenterOffset, outerCenterOffset);
       const insideLabels = ['inside', 'both'].includes(this.labelPosition);
       const outsideLabels = ['outside', 'both'].includes(this.labelPosition);
       this.drawForCenterOffset(innerCenterOffset, 'inner', insideLabels, layer);

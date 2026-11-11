@@ -1,6 +1,87 @@
 /** Production label rendering. Copyright 2016-2026 Jason R. Grant. Apache-2.0. */
 const EPSILON = 1e-7;
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+const TAU = Math.PI * 2;
+
+/**
+ * Compare two snapshots of reserved text rectangles in display order.
+ * @param {Object[]} first - Screen rectangles with x, y, width and height.
+ * @param {Object[]} second - Previously reserved rectangles.
+ * @returns {Boolean} Whether the bounds match. No side effects.
+ */
+export function sameLabelBounds(first, second) {
+  return first.length === second.length && first.every((r, i) =>
+    r.x === second[i].x && r.y === second[i].y && r.width === second[i].width && r.height === second[i].height);
+}
+
+/**
+ * Measure the visible legend and captions for label placement in this viewport.
+ * @param {Viewer} viewer - Viewer owning the overlays.
+ * @param {Number} [padding=0] - Clearance to include around each box in pixels.
+ * @returns {Object[]} Screen rectangles. Refreshes the overlay box positions.
+ */
+export function labelOverlayBounds(viewer, padding = 0) {
+  const rectangles = [];
+  for (const overlay of [viewer.legend, ...viewer.captions()]) {
+    if (!overlay?.visible || !overlay.box) { continue; }
+    overlay.box.refresh(true);
+    const {x, y, width, height} = overlay.box;
+    if ([x, y, width, height].every(Number.isFinite) && width > 0 && height > 0) {
+      rectangles.push({x: x - padding, y: y - padding, width: width + 2 * padding, height: height + 2 * padding});
+    }
+  }
+  return rectangles;
+}
+
+/**
+ * Intersect label paths with the viewport, keeping disjoint visible arcs separate.
+ * @param {number[][]} ranges - Ordered endpoints in screen x or unwrapped clockwise radians, at most one turn per range.
+ * @param {Object} map - Projection with circular, x, y, radius, width and height in pixels.
+ * @returns {number[][]} Visible intervals in the input coordinates. No side effects.
+ */
+export function clipLabelRanges(ranges, map) {
+  if (!map.circular) {
+    return map.y < 0 || map.y > map.height ? [] : ranges.map(([a, b]) => [Math.max(0, a), Math.min(map.width, b)])
+      .filter(([a, b]) => a <= b);
+  }
+  if (map.x - map.radius >= 0 && map.x + map.radius <= map.width &&
+      map.y - map.radius >= 0 && map.y + map.radius <= map.height) { return ranges; }
+  const angles = [];
+  for (const x of [0, map.width]) {
+    const ratio = (x - map.x) / map.radius;
+    if (Math.abs(ratio) <= 1) { const a = Math.acos(ratio); angles.push(a, -a); }
+  }
+  for (const y of [0, map.height]) {
+    const ratio = (y - map.y) / map.radius;
+    if (Math.abs(ratio) <= 1) { const a = Math.asin(ratio); angles.push(a, Math.PI - a); }
+  }
+  const inside = a => {
+    const x = map.x + map.radius * Math.cos(a), y = map.y + map.radius * Math.sin(a);
+    return x >= -1e-6 && x <= map.width + 1e-6 && y >= -1e-6 && y <= map.height + 1e-6;
+  };
+  const clipped = [];
+  for (const [start, stop] of ranges) {
+    if (start === stop) { if (inside(start)) { clipped.push([start, stop]); } continue; }
+    const cuts = [start, stop];
+    for (const angle of angles) {
+      const a = angle + Math.ceil((start - angle) / TAU) * TAU;
+      if (a > start && a < stop) { cuts.push(a); }
+    }
+    cuts.sort((a, b) => a - b);
+    let previous;
+    for (let i = 1; i < cuts.length; i++) {
+      const lo = cuts[i - 1], hi = cuts[i];
+      if (hi <= lo || !inside((lo + hi) / 2)) { continue; }
+      if (previous && previous[1] === lo) {
+        previous[1] = hi;
+      } else {
+        previous = [lo, hi];
+        clipped.push(previous);
+      }
+    }
+  }
+  return clipped;
+}
 
 /**
  * Test closed segments, including touching and collinear overlap. No side effects.

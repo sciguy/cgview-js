@@ -478,7 +478,7 @@ class Annotation extends CGObject {
     this._externalLabels.drawLabelLine(label, ctx, lineWidth);
   }
 
-  draw(innerCenterOffset, outerCenterOffset, fast) {
+  draw(innerCenterOffset, outerCenterOffset, fast, contigLabelBounds) {
     this._featureLabelRenderer.beginDraw();
     if (!['outside', 'auto'].includes(this.labelPosition)) {
       this._visibleLabels = new CGArray();
@@ -512,7 +512,7 @@ class Annotation extends CGObject {
     if (this.onlyDrawFavorites) {
       possibleLabels = this._onlyFavoriteLabels(possibleLabels);
     }
-    this._externalLabels.draw(possibleLabels, innerCenterOffset, outerCenterOffset, fast);
+    this._externalLabels.draw(possibleLabels, innerCenterOffset, outerCenterOffset, fast, contigLabelBounds);
   }
 
   /**

@@ -1,5 +1,6 @@
 import Viewer from '../src/Viewer';
 import Font from '../src/Font';
+import {segmentIntersectsRect} from '../src/labels/LabelGeometry';
 
 describe.each(['circular', 'linear'])('Contig names in %s maps', format => {
   let cgv;
@@ -41,6 +42,13 @@ describe.each(['circular', 'linear'])('Contig names in %s maps', format => {
   function plans() {
     cgv.layout.drawExport();
     return cgv.layout._contigLabelRenderer.plans();
+  }
+
+  function focus(bp, zoom, displayPosition) {
+    cgv.layout.zoom(zoom, bp);
+    const domains = cgv.layout.domainsFor(bp, cgv.zoomFactor, 0, displayPosition);
+    cgv.scale.x.domain(domains.slice(0, 2));
+    cgv.scale.y.domain(domains.slice(2));
   }
 
   test('defaults off and saves the same switch through JSON and format changes', () => {
@@ -196,14 +204,15 @@ describe.each(['circular', 'linear'])('Contig names in %s maps', format => {
     expect(plans().map(p => p.text)).toEqual([...names, ...names]);
   });
 
-  test.each(['classic', 'adaptive'])('hides only the copy that overlaps a caption or a %s feature leader', labelMethod => {
+  test.each(['classic', 'adaptive'])('reserves outside names for %s text and draws crossing leaders under the halo', labelMethod => {
     create({width: 1000, height: 1000, ruler: {visible: false}, sequence: {
-      contigSettings: {gap: 0.2, labelPosition: 'both', labelOrientation: 'horizontal'},
+      contigSettings: {gap: 0.2, labelPosition: 'both'},
     }});
     const copies = () => cgv.layout._contigLabelRenderer.plans().filter(p => p.text === 'Chromosome');
     const [inside, outside] = copies();
+    const insidePoint = cgv.canvas.pointForBp(inside.bp, inside.centerOffset);
     const caption = cgv.addCaptions({name: 'Reserved', anchor: 'middle-center', position: {
-      xPercent: inside.point.x / cgv.width * 100, yPercent: inside.point.y / cgv.height * 100,
+      xPercent: insidePoint.x / cgv.width * 100, yPercent: insidePoint.y / cgv.height * 100,
     }})[0];
     expect(copies().map(p => p.position)).toEqual(['outside']);
     caption.update({visible: false});
@@ -212,11 +221,17 @@ describe.each(['circular', 'linear'])('Contig names in %s maps', format => {
     cgv.drawFull();
     jest.advanceTimersByTime(2000);
     expect(cgv.annotation.externalLabelPlacements).toHaveLength(1);
-    expect(copies().map(p => p.position)).toEqual(['inside']);
+    const [{rect, points}] = cgv.annotation.externalLabelPlacements;
+    const b = outside.bounds;
+    expect(rect.x + rect.width <= b.x || b.x + b.width <= rect.x ||
+      rect.y + rect.height <= b.y || b.y + b.height <= rect.y).toBe(true);
+    expect(points).toHaveLength(2);
+    expect(segmentIntersectsRect(points[0], points[1], b)).toBe(true);
+    expect(copies().map(p => p.position)).toEqual(['inside', 'outside']);
     const renderer = cgv.layout._contigLabelRenderer;
     const planned = jest.spyOn(renderer, 'plans');
     cgv.drawExport();
-    expect(planned.mock.results.at(-1).value.filter(p => p.text === 'Chromosome').map(p => p.position)).toEqual(['inside']);
+    expect(planned.mock.results.at(-1).value.filter(p => p.text === 'Chromosome').map(p => p.position)).toEqual(['inside', 'outside']);
     cgv.annotation.update({visible: false});
     cgv.drawFull();
     expect(copies().map(p => p.position)).toEqual(['inside', 'outside']);
@@ -242,17 +257,118 @@ describe.each(['circular', 'linear'])('Contig names in %s maps', format => {
   test('hides names that do not fit and reveals them when zooming gives enough space', () => {
     create({sequence: {contigs: [{name: 'Small', length: 10}, {name: 'Large', length: 33990}]}});
     expect(plans().map(plan => plan.text)).toEqual(['Large']);
-    const bp = 5.5;
-    cgv.layout.zoom(500, bp);
-    const domains = cgv.layout.domainsFor(bp, cgv.zoomFactor);
-    cgv.scale.x.domain(domains.slice(0, 2));
-    cgv.scale.y.domain(domains.slice(2));
+    focus(5.5, 500);
     const names = plans();
     expect(names.map(plan => plan.text)).toContain('Small');
     expect(names.every(plan => !plan.text.includes('…'))).toBe(true);
     cgv.layout.translate(cgv.width * 2, 0);
     expect(plans()).toEqual([]);
   });
+
+  test.each(['curved', 'radial', 'horizontal'])('moves %s names along the visible contig on both sides', labelOrientation => {
+    create({ruler: {visible: false}, sequence: {
+      contigSettings: {gap: 0.4, labelPosition: 'both', labelOrientation},
+    }});
+    const contig = cgv.contigs('Chromosome');
+    const midpoint = (contig.mapStart + contig.mapStop) / 2;
+    const copies = () => plans().filter(plan => plan.contig === contig);
+    expect(copies().map(plan => plan.bp)).toEqual([midpoint, midpoint]);
+
+    for (const target of [contig.mapStart + 100, contig.mapStop - 100]) {
+      focus(target, 30);
+      const labels = copies();
+      expect(labels.map(plan => plan.position)).toEqual(['inside', 'outside']);
+      for (const {bp, centerOffset, bounds} of labels) {
+        const original = cgv.canvas.pointForBp(midpoint, centerOffset);
+        expect(original.x < 0 || original.x > cgv.width || original.y < 0 || original.y > cgv.height).toBe(true);
+        expect(bp).toBeGreaterThan(contig.mapStart);
+        expect(bp).toBeLessThan(contig.mapStop);
+        expect(Math.abs(bp - target)).toBeLessThan(Math.abs(bp - midpoint));
+        expect(bounds.x).toBeGreaterThanOrEqual(0);
+        expect(bounds.y).toBeGreaterThanOrEqual(0);
+        expect(bounds.x + bounds.width).toBeLessThanOrEqual(cgv.width);
+        expect(bounds.y + bounds.height).toBeLessThanOrEqual(cgv.height);
+        if (format === 'linear') {
+          const start = cgv.canvas.pointForBp(contig.mapStart - 0.5).x;
+          const stop = cgv.canvas.pointForBp(contig.mapStop).x + cgv.canvas.pixelsPerBp(1) / 2;
+          expect(cgv.canvas.pointForBp(bp).x).toBeCloseTo((Math.max(0, start) + Math.min(cgv.width, stop)) / 2);
+        }
+      }
+    }
+    focus(0, 1);
+    expect(copies().map(plan => plan.bp)).toEqual([midpoint, midpoint]);
+  });
+
+  test('a viewport entirely in a gap offers no space to either neighboring name', () => {
+    create({ruler: {visible: false}, sequence: {contigSettings: {gap: 1, labelPosition: 'both'}}});
+    const gap = format === 'circular' ? cgv.layout.circularMap.segments[0].stopAngle + cgv.layout.circularMap.gap / 2 :
+      cgv.layout.segmentedMap.segments[0].stopPosition + cgv.layout.segmentedMap.gapSize / 2;
+    focus(cgv.contigs(1).mapStop, 60, gap);
+    expect(plans()).toEqual([]);
+  });
+
+  test('starts following a fractional pan while the biological midpoint is still visible', () => {
+    create({ruler: {visible: false}, sequence: {contigSettings: {gap: 0}}});
+    const contig = cgv.contigs(1);
+    const midpoint = (contig.mapStart + contig.mapStop) / 2;
+    focus(midpoint, 30);
+    const before = plans().find(plan => plan.contig === contig);
+    focus(midpoint + 0.25, 30);
+    const after = plans().find(plan => plan.contig === contig);
+    const point = cgv.canvas.pointForBp(midpoint, after.centerOffset);
+    expect(point.x).toBeGreaterThan(0);
+    expect(point.x).toBeLessThan(cgv.width);
+    expect(point.y).toBeGreaterThan(0);
+    expect(point.y).toBeLessThan(cgv.height);
+    expect(after.bp - before.bp).toBeGreaterThan(0);
+    expect(after.bp - before.bp).toBeLessThan(1);
+  });
+
+  if (format === 'circular') {
+    test('keeps a single ungapped contig name centered as the view crosses base 1', () => {
+      create({ruler: {visible: false}, sequence: {contigs: [{name: 'Ring', length: 34000}],
+        contigSettings: {gap: 0, labelPosition: 'both'}}});
+      for (const target of [33999, 1, 2]) {
+        focus(target, 40);
+        const labels = plans();
+        expect(labels.map(plan => plan.position)).toEqual(['inside', 'outside']);
+        for (const {bp, centerOffset} of labels) {
+          expect(Math.abs(cgv.canvas.pointForBp(bp, centerOffset).x - cgv.width / 2)).toBeLessThan(1);
+        }
+      }
+    });
+
+    test('centers the name on the longer of two visible arcs of the same contig', () => {
+      create({width: 800, height: 320, ruler: {visible: false}, sequence: {
+        contigs: [{name: 'Chromosome', length: 23000}, {name: 'Replicon', length: 10000}],
+        contigSettings: {gap: 0.15, labelPosition: 'outside'},
+      }});
+      focus(0, 3);
+      const [label] = plans().filter(plan => plan.text === 'Chromosome');
+      // Top and bottom clip the circle. The chromosome covers the whole
+      // right-hand arc and only the lower part of the left-hand arc.
+      expect(label.centerOffset).toBeGreaterThan(cgv.height / 2);
+      expect(label.centerOffset).toBeLessThan(cgv.width / 2);
+      expect(cgv.scale.bp(label.bp)).toBeCloseTo(0, 8);
+    });
+
+    test.each(['curved', 'radial', 'horizontal'])('moves a %s name when the rim fits but its text would be cropped', labelOrientation => {
+      create({ruler: {visible: false}, sequence: {
+        contigs: [{name: 'Chromosome', length: 10000}, {name: 'Replicon', length: 10000}],
+        contigSettings: {gap: 0, labelPosition: 'outside', labelOrientation},
+      }});
+      const original = plans()[0];
+      const edge = cgv.layout._contigLabelRenderer._edgeOffset(cgv.canvas.context('foreground'), 'outside');
+      const radius = labelOrientation === 'curved' ? original.centerOffset : edge;
+      const dx = cgv.width - 1 - (cgv.scale.x(0) + radius);
+      expect(original.bounds.x + dx + original.bounds.width).toBeGreaterThan(cgv.width);
+      cgv.layout.translate(dx, 0);
+      const moved = plans().find(plan => plan.contig === original.contig);
+      expect(moved).toBeDefined();
+      expect(moved.bp).not.toBe(original.bp);
+      expect(moved.bounds.x + moved.bounds.width).toBeLessThanOrEqual(cgv.width);
+    });
+  }
 
   test('keeps names clear of curved and horizontal ruler labels, including large fonts', () => {
     create();

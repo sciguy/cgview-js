@@ -124,6 +124,7 @@ import LayoutCircular from './LayoutCircular';
 import LayoutLinear from './LayoutLinear';
 import TrackLabelRenderer from './TrackLabelRenderer';
 import ContigLabelRenderer from './ContigLabelRenderer';
+import {sameLabelBounds} from './labels/LabelGeometry';
 import utils from './Utils';
 import * as d3 from 'd3';
 
@@ -1033,9 +1034,10 @@ class Layout {
 
     // Divider rings
     viewer.dividers.draw();
+    const foreground = this._prepareForeground();
     // Labels
     if (viewer.annotation.visible) {
-      viewer.annotation.draw(this.centerInsideOffset, this.centerOutsideOffset, fast);
+      viewer.annotation.draw(this.centerInsideOffset, this.centerOutsideOffset, fast, foreground.contigLabelBounds);
     }
 
     // Progess
@@ -1055,14 +1057,15 @@ class Layout {
       clearTimeout(this._slotTimeoutID);
       this._slotTimeoutID = undefined;
     }
+    return foreground;
   }
 
   drawFast() {
     const startTime = new Date().getTime();
-    this.drawMapWithoutSlots(true);
+    const foreground = this.drawMapWithoutSlots(true);
     this.drawAllSlots(true);
     this.sequence.draw();
-    this.drawForeground();
+    this.drawForeground(foreground);
     // Debug
     if (this.viewer.debug) {
       if (this.viewer.debug.data.time) {
@@ -1082,12 +1085,12 @@ class Layout {
   }
 
   drawFull() {
-    this.drawMapWithoutSlots();
+    const foreground = this.drawMapWithoutSlots();
     this.drawAllSlots(true);
     this._drawFullStartTime = new Date().getTime();
     this.drawSlotWithTimeOut(this);
     this.sequence.draw();
-    this.drawForeground();
+    this.drawForeground(foreground);
     // Synchronous slot drawing can finish before sequence counts are refreshed.
     if (this.viewer.debug) { this.viewer.debug.draw(); }
   }
@@ -1095,14 +1098,14 @@ class Layout {
   drawExport() {
     const exporting = this._exporting;
     const previousLabels = this._exportLabels;
-    const labels = this._exportLabels = {tasks: [], placements: []};
+    const labels = this._exportLabels = {tasks: []};
     this._exporting = true;
     try {
-      this.drawMapWithoutSlots();
+      const foreground = this.drawMapWithoutSlots();
       this.drawAllSlots(false);
       this.sequence.draw();
       for (const task of labels.tasks) { task.draw(); }
-      this.drawForeground();
+      this.drawForeground(foreground);
     } finally {
       try {
         for (const task of labels.tasks) { task.destroy(); }
@@ -1117,21 +1120,32 @@ class Layout {
     fast ? this.drawFast() : this.drawFull();
   }
 
+  _prepareForeground() {
+    const thickness = this.viewer.dividers.track.adjustedThickness;
+    const inner = this.centerInsideOffset - thickness, outer = this.centerOutsideOffset + thickness;
+    this.viewer.ruler.prepareTicks(inner, outer);
+    const contigLabels = this._contigLabelRenderer.plans();
+    const contigLabelBounds = contigLabels.filter(plan => plan.position === 'outside').map(plan => plan.bounds);
+    return {inner, outer, contigLabels, contigLabelBounds};
+  }
+
   // Draw foreground layer (centerLine, map-based captions/legend)
-  drawForeground() {
+  drawForeground(prepared) {
     const viewer = this.viewer;
+    const foreground = prepared ?? this._prepareForeground();
+    // Moving a caption or legend can reveal a contig name on a foreground-only redraw.
+    if (!prepared &amp;&amp; viewer.annotation.visible &amp;&amp; viewer.annotation.labelPosition !== 'inline' &amp;&amp;
+        !sameLabelBounds(foreground.contigLabelBounds, viewer.annotation._externalLabels.contigLabelBounds)) {
+      this.drawFull();
+      return;
+    }
     viewer.clear('foreground');
     this._drawContigLines();
     // Track identifiers sit above map data but below established overlays.
     this._trackLabelRenderer.draw();
     // Keep ruler labels and their protective halo above feature and plot data.
-    const rulerOffsetAdjustment = viewer.dividers.track.adjustedThickness;
-    viewer.ruler.draw(
-      this.centerInsideOffset - rulerOffsetAdjustment,
-      this.centerOutsideOffset + rulerOffsetAdjustment,
-      'foreground'
-    );
-    this._contigLabelRenderer.draw();
+    viewer.ruler.draw(foreground.inner, foreground.outer, 'foreground', true);
+    this._contigLabelRenderer.draw(foreground.contigLabels);
     // Draw center line for current bp
     viewer.centerLine.draw();
     // Captions positioned on the Map

@@ -45,6 +45,24 @@ test('overlay spacing allows equality and hides closer text', () => {
   expect(frame.publish).toHaveBeenLastCalledWith([]);
 });
 
+test('outside contig bounds apply the caption text clearance to animated and exported placements', () => {
+  const {renderer, overlay, placement, frame} = setup('caption');
+  const {x, y, width, height} = overlay.box;
+  overlay.visible = false;
+  frame.contigLabelBounds = [{x, y, width, height}];
+  renderer._paint(frame, [placement]);
+  expect(frame.publish).toHaveBeenLastCalledWith([]);
+  expect(renderer.displayed.size).toBe(0);
+  renderer._paint({...frame, exporting: true}, [placement]);
+  expect(frame.publish).toHaveBeenLastCalledWith([]);
+
+  // Only the straight leader crosses this rectangle.
+  frame.contigLabelBounds = [{x: 48, y: 30, width: 8, height: 15}];
+  renderer._paint(frame, [placement]);
+  expect(frame.publish).toHaveBeenLastCalledWith([placement]);
+  expect(renderer.displayed.get(placement.label.feature)).toBe(placement);
+});
+
 test('export reports its painted geometry and preserves live hit targets', () => {
   const {renderer, placement, frame} = setup();
   renderer.displayed.set(placement.label.feature, placement);
