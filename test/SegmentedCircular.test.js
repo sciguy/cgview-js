@@ -122,7 +122,7 @@ describe('Segmented circular maps', () => {
     const settings = cgv.sequence.contigSettings;
     expect(settings.toJSON({includeDefaults: true})).toEqual({
       gap: 0, showEdges: false, edgeColor: null, edgeThickness: null, showLabels: false,
-      labelFont: 'sans-serif,bold,12', labelOrientation: 'curved', labelPosition: 'inside',
+      labelFont: 'sans-serif,bold,12', labelOrientation: 'radial', labelPosition: 'inside',
     });
     settings.update({gap: 0.2, showEdges: true, edgeColor: 'red', edgeThickness: 0, showLabels: true});
     settings.update({edgeColor: null});

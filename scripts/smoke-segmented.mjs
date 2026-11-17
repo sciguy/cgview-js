@@ -700,7 +700,7 @@ try {
   await contigLabels.check();
   assert.equal(await page.evaluate(() => cgv.io.toJSON().cgview.sequence.contigSettings.showLabels), true);
   assert.equal(await fontSize.inputValue(), '12');
-  assert.equal(await labelOrientation.inputValue(), 'curved');
+  assert.equal(await labelOrientation.inputValue(), 'radial');
   assert.equal(await labelPosition.inputValue(), 'inside');
   assert.equal(await panel.getByLabel('Edge color', {exact: true}).count(), 0);
   const edgeThickness = page.locator('#segmented-map-edge-thickness');
@@ -787,7 +787,7 @@ try {
   assert.equal(await contigLines.isChecked(), false, 'loading JSON without the setting resets the checkbox');
   assert.equal(await contigLabels.isChecked(), false, 'loading JSON without contig labels resets the checkbox');
   assert.equal(await fontSize.inputValue(), '12', 'loading JSON without a contig name font restores the default');
-  assert.equal(await labelOrientation.inputValue(), 'curved');
+  assert.equal(await labelOrientation.inputValue(), 'radial');
   assert.equal(await labelPosition.inputValue(), 'inside');
   assert.equal(await page.locator('#segmented-map-fraction').textContent(), '0');
   assert.match(await page.locator('#segmented-map-status').textContent(), /single-contig/);
