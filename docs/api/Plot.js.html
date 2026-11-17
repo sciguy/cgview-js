@@ -531,6 +531,18 @@ class Plot extends CGObject {
   draw(canvas, slotRadius, slotThickness, fast, range) {
     // let startTime = new Date().getTime();
     if (!this.visible || !range || !this.positions.length || !this.scores.length) { return; }
+    const mapping = this.viewer.layout.segmentedMap;
+    const ranges = mapping ? mapping.rangesFor(range.start, range.stop) : [range];
+    for (const piece of ranges) {
+      this._drawContinuous(canvas, slotRadius, slotThickness, fast, piece);
+    }
+  }
+
+  /**
+   * Draw one continuous biological interval with either plot renderer.
+   * @private
+   */
+  _drawContinuous(canvas, slotRadius, slotThickness, fast, range) {
     if (this.type !== 'bar' &amp;&amp; this.viewer.settings.plotRenderer === 'contour') {
       this._renderer.draw(canvas, slotRadius, slotThickness, range, fast);
       return;
@@ -547,6 +559,14 @@ class Plot extends CGObject {
   // To add a fast mode use a step when creating the indices
   _drawPath(canvas, slotRadius, slotThickness, fast, range, color, orientation) {
     const ctx = canvas.context('map');
+    const path = (...args) => {
+      if (range.segment) { args[6] = range.segment; }
+      canvas.path(...args);
+    };
+    const pointForBp = (...args) => {
+      if (range.segment) { args[2] = range.segment; }
+      return canvas.pointForBp(...args);
+    };
     const positions = this.positions;
     const scores = this.scores;
     // This is the difference in radial pixels required before a new arc is draw
@@ -561,8 +581,14 @@ class Plot extends CGObject {
     if (stopIndex === 0 &amp;&amp; range.stop &lt; positions[stopIndex]) {
       stopIndex = positions.length - 1;
     }
-    const startPosition = startIndex === 0 ? positions[startIndex] : range.start;
+    let startPosition = range.segment ? Math.max(range.start, positions[0]) :
+      startIndex === 0 ? positions[startIndex] : range.start;
+    if (range.segment &amp;&amp; startPosition > range.stop) { return; }
     let stopPosition = range.stop;
+    if (range.segment) {
+      if (startPosition === range.segment.start) { startPosition -= 0.5; }
+      if (stopPosition === range.segment.stop) { stopPosition += 0.5; }
+    }
     // console.log(startPosition + '..' + stopPosition)
 
     // let startScore = startIndex === 0 ? this.baseline : scores[startIndex];
@@ -578,10 +604,11 @@ class Plot extends CGObject {
     const baselineRadius = slotRadius - (slotThickness / 2) + (slotThickness * (this.baseline - this.axisMin)/axisRange);
 
     // Move to the first point
-    const startPoint = canvas.pointForBp(startPosition, baselineRadius);
+    const startPoint = pointForBp(startPosition, baselineRadius);
     ctx.moveTo(startPoint.x, startPoint.y);
 
-    let savedR = baselineRadius + ((startScore - this.baseline) * slotThickness);
+    let savedR = baselineRadius + ((startScore - this.baseline) * slotThickness /
+      (range.segment ? axisRange : 1));
     let savedPosition = startPosition;
 
     let score, currentPosition;
@@ -601,7 +628,7 @@ class Plot extends CGObject {
     this.positionsFromRange(startPosition, stopPosition, step, (i) => {
       // Handle Origin in middle of range
       if (i === 0 &amp;&amp; startIndex !== 0) {
-        canvas.path('map', savedR, savedPosition, sequenceLength, false, 'lineTo');
+        path('map', savedR, savedPosition, sequenceLength, false, 'lineTo');
         savedPosition = 1;
         savedR = baselineRadius;
       }
@@ -610,7 +637,7 @@ class Plot extends CGObject {
       // drawing. However, there are a few bugs that need to be worked out
       score = scores[i];
       currentPosition = positions[i];
-      canvas.path('map', savedR, savedPosition, currentPosition, false, 'lineTo');
+      path('map', savedR, savedPosition, currentPosition, false, 'lineTo');
       if ( this._keepPoint(score, orientation) ) {
         // savedR = baselineRadius + ((score - this.baseline) * slotThickness);
         savedR = baselineRadius + ((score - this.baseline)/axisRange * slotThickness);
@@ -627,11 +654,11 @@ class Plot extends CGObject {
       stopPosition = sequenceLength;
     }
     // Finish drawing plot to stop position
-    canvas.path('map', savedR, savedPosition, stopPosition, false, 'lineTo');
-    const endPoint = canvas.pointForBp(stopPosition, baselineRadius);
+    path('map', savedR, savedPosition, stopPosition, false, 'lineTo');
+    const endPoint = pointForBp(stopPosition, baselineRadius);
     ctx.lineTo(endPoint.x, endPoint.y);
     // Draw plot anticlockwise back to start along baseline
-    canvas.path('map', baselineRadius, stopPosition, startPosition, true, 'noMoveTo');
+    path('map', baselineRadius, stopPosition, startPosition, true, 'noMoveTo');
     ctx.fillStyle = color.rgbaString;
     ctx.fill();
 

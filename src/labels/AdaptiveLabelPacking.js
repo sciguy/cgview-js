@@ -1,5 +1,5 @@
 /** Production label rendering. Copyright 2016-2026 Jason R. Grant. Apache-2.0. */
-import {segmentsTooClose} from './LabelGeometry';
+import {labelGap, segmentsTooClose} from './LabelGeometry';
 import {PlacementIndex} from './LabelPlacementIndex';
 
 const TAU = Math.PI * 2;
@@ -43,7 +43,7 @@ function fits(placement, clean, viewport = clean.constrainToViewport) {
 function radial(node, a, d, root, n, row) {
   const rect = {x: root.x + n.x * d - node.width / 2, y: root.y + n.y * d - node.height / 2,
     width: node.width, height: node.height};
-  return {id: node.id, placement: {a, rect, points: [root, attachment(rect, {x: -n.x, y: -n.y})], row}};
+  return {id: node.id, contigId: node.contigId, placement: {a, rect, points: [root, attachment(rect, {x: -n.x, y: -n.y})], row}};
 }
 
 // Constrained rays stop where complete text leaves the viewport. Otherwise allow
@@ -193,8 +193,8 @@ export function* packAdaptivePressureSteps(clean, pressure, previous) {
 const smooth = n => { const x = clamp(n, 0, 1); return x * x * (3 - 2 * x); };
 
 function conflict(a, b, clean) {
-  if (overlap(a.rect, b.rect, clean.gap)) { return true; }
-  const [p, q] = a.points, [s, t] = b.points;
+  if (overlap(a.placement.rect, b.placement.rect, labelGap(a, b, clean))) { return true; }
+  const [p, q] = a.placement.points, [s, t] = b.placement.points;
   return segmentsTooClose(p, q, s, t, Math.min(clean.lineWidth + 0.75, Math.hypot(p.x - s.x, p.y - s.y) * 0.75));
 }
 
@@ -245,7 +245,7 @@ export function* adaptiveTargetSteps(clean, dense, pressure, amount) {
   for (const original of clean.placed) {
     yield;
     if (selectedIds.has(original.id) || localAmount(original, clean, pressure, amount) >= 1 || !fits(original.placement, clean)) { continue; }
-    const blocked = selected.filter(n => conflict(original.placement, n.placement, clean));
+    const blocked = selected.filter(n => conflict(original, n, clean));
     const victim = blocked.length === 1 && !originals.has(blocked[0].id) ? blocked[0] :
       blocked.length === 0 ? selected.slice().reverse().find(n => !originals.has(n.id)) : undefined;
     if (!victim) { continue; }
@@ -264,8 +264,9 @@ export function* adaptiveTargetSteps(clean, dense, pressure, amount) {
       const desired = blend(original.placement, target.placement, localAmount(original, clean, pressure, amount));
       for (const fraction of [1, 0.75, 0.5, 0.25]) {
         const placement = blend(node.placement, desired, fraction);
-        if (fits(placement, clean) && !selected.some(other => other.id !== node.id && conflict(placement, other.placement, clean))) {
-          selected[i] = {...node, placement}; break;
+        const candidate = {...node, placement};
+        if (fits(placement, clean) && !selected.some(other => other.id !== node.id && conflict(candidate, other, clean))) {
+          selected[i] = candidate; break;
         }
       }
     }

@@ -1026,7 +1026,7 @@ transform. This lets horizontal letters sit inside directional circular cells.</
 
 
         <div class="tag-source">
-            <a href="LabelRendererAdaptive.js.html">LabelRendererAdaptive.js</a>, <a href="LabelRendererAdaptive.js.html#line95">line 95</a>
+            <a href="LabelRendererAdaptive.js.html">LabelRendererAdaptive.js</a>, <a href="LabelRendererAdaptive.js.html#line96">line 96</a>
         </div>
 
     </div>
@@ -1097,7 +1097,7 @@ transform. This lets horizontal letters sit inside directional circular cells.</
 
 
         <div class="tag-source">
-            <a href="LabelRendererAdaptive.js.html">LabelRendererAdaptive.js</a>, <a href="LabelRendererAdaptive.js.html#line253">line 253</a>
+            <a href="LabelRendererAdaptive.js.html">LabelRendererAdaptive.js</a>, <a href="LabelRendererAdaptive.js.html#line259">line 259</a>
         </div>
 
     </div>
@@ -1243,7 +1243,7 @@ transform. This lets horizontal letters sit inside directional circular cells.</
 
 
         <div class="tag-source">
-            <a href="LabelRendererAdaptive.js.html">LabelRendererAdaptive.js</a>, <a href="LabelRendererAdaptive.js.html#line338">line 338</a>
+            <a href="LabelRendererAdaptive.js.html">LabelRendererAdaptive.js</a>, <a href="LabelRendererAdaptive.js.html#line344">line 344</a>
         </div>
 
     </div>
@@ -1468,7 +1468,7 @@ transform. This lets horizontal letters sit inside directional circular cells.</
 
 
         <div class="tag-source">
-            <a href="LabelRendererAdaptive.js.html">LabelRendererAdaptive.js</a>, <a href="LabelRendererAdaptive.js.html#line52">line 52</a>
+            <a href="LabelRendererAdaptive.js.html">LabelRendererAdaptive.js</a>, <a href="LabelRendererAdaptive.js.html#line53">line 53</a>
         </div>
 
     </div>
@@ -1757,7 +1757,7 @@ transform. This lets horizontal letters sit inside directional circular cells.</
 
 
         <div class="tag-source">
-            <a href="LabelRendererClassic.js.html">LabelRendererClassic.js</a>, <a href="LabelRendererClassic.js.html#line140">line 140</a>
+            <a href="LabelRendererClassic.js.html">LabelRendererClassic.js</a>, <a href="LabelRendererClassic.js.html#line142">line 142</a>
         </div>
 
     </div>
@@ -1828,7 +1828,7 @@ transform. This lets horizontal letters sit inside directional circular cells.</
 
 
         <div class="tag-source">
-            <a href="LabelRendererAdaptive.js.html">LabelRendererAdaptive.js</a>, <a href="LabelRendererAdaptive.js.html#line440">line 440</a>
+            <a href="LabelRendererAdaptive.js.html">LabelRendererAdaptive.js</a>, <a href="LabelRendererAdaptive.js.html#line447">line 447</a>
         </div>
 
     </div>
@@ -2093,7 +2093,7 @@ background contrast are selected.</p>
 
 
         <div class="tag-source">
-            <a href="ExternalLabelRenderers.js.html">ExternalLabelRenderers.js</a>, <a href="ExternalLabelRenderers.js.html#line59">line 59</a>
+            <a href="ExternalLabelRenderers.js.html">ExternalLabelRenderers.js</a>, <a href="ExternalLabelRenderers.js.html#line61">line 61</a>
         </div>
 
     </div>
@@ -2164,7 +2164,7 @@ background contrast are selected.</p>
 
 
         <div class="tag-source">
-            <a href="ExternalLabelRenderers.js.html">ExternalLabelRenderers.js</a>, <a href="ExternalLabelRenderers.js.html#line53">line 53</a>
+            <a href="ExternalLabelRenderers.js.html">ExternalLabelRenderers.js</a>, <a href="ExternalLabelRenderers.js.html#line55">line 55</a>
         </div>
 
     </div>
@@ -2265,7 +2265,7 @@ background contrast are selected.</p>
 
 
         <div class="tag-source">
-            <a href="LabelRendererClassic.js.html">LabelRendererClassic.js</a>, <a href="LabelRendererClassic.js.html#line83">line 83</a>
+            <a href="LabelRendererClassic.js.html">LabelRendererClassic.js</a>, <a href="LabelRendererClassic.js.html#line84">line 84</a>
         </div>
 
     </div>
@@ -2346,7 +2346,7 @@ background contrast are selected.</p>
 
             <td class="description last">
 
-                <p>width, height, step, labelDensity (0..1), constrainToViewport, gap (pixels, default 3).</p></td>
+                <p>width, height, step, labelDensity (0..1), constrainToViewport, gap (pixels, default 3), and optional obstacle rectangles.</p></td>
         </tr>
 
 
@@ -2442,7 +2442,7 @@ background contrast are selected.</p>
 
 
         <div class="tag-source">
-            <a href="ExternalLabelRenderers.js.html">ExternalLabelRenderers.js</a>, <a href="ExternalLabelRenderers.js.html#line18">line 18</a>
+            <a href="ExternalLabelRenderers.js.html">ExternalLabelRenderers.js</a>, <a href="ExternalLabelRenderers.js.html#line20">line 20</a>
         </div>
 
     </div>
@@ -2453,7 +2453,9 @@ background contrast are selected.</p>
 
 
     <div class="description">
-        <p>Register a renderer class for annotation.labelMethod.</p>
+        <p>Register a renderer class for annotation.labelMethod.
+Its draw frame includes <code>contigLabelBounds</code>, the screen rectangles reserved
+for outside contig names. Feature text should clear these rectangles.</p>
     </div>
 
 
@@ -2677,7 +2679,7 @@ controls specify min, step and max (optional for numbers). Ranges can add minLab
 
 
         <div class="tag-source">
-            <a href="LabelRendererAdaptive.js.html">LabelRendererAdaptive.js</a>, <a href="LabelRendererAdaptive.js.html#line109">line 109</a>
+            <a href="LabelRendererAdaptive.js.html">LabelRendererAdaptive.js</a>, <a href="LabelRendererAdaptive.js.html#line112">line 112</a>
         </div>
 
     </div>
@@ -2823,7 +2825,7 @@ controls specify min, step and max (optional for numbers). Ranges can add minLab
 
 
         <div class="tag-source">
-            <a href="LabelRendererClassic.js.html">LabelRendererClassic.js</a>, <a href="LabelRendererClassic.js.html#line127">line 127</a>
+            <a href="LabelRendererClassic.js.html">LabelRendererClassic.js</a>, <a href="LabelRendererClassic.js.html#line129">line 129</a>
         </div>
 
     </div>

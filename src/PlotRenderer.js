@@ -56,10 +56,22 @@ class PlotRenderer {
     const baselineRadius = slotRadius - (slotThickness / 2) +
       (slotThickness * (this.baseline - this.plot.axisMin) / safeAxisRange);
     const binSize = this._plotBinSize(canvas, slotRadius, fast);
+    const samples = this._samplesForRange(range, binSize);
+    // Extend the end scores to their base-cell edges without interpolating
+    // with the neighboring contig. A one-base contig still has a visible plot.
+    if (range.segment && samples.length) {
+      if (range.start === range.segment.start) {
+        samples.unshift({...samples[0], bp: range.start - 0.5});
+      }
+      if (range.stop === range.segment.stop) {
+        samples.push({...samples[samples.length - 1], bp: range.stop + 0.5});
+      }
+    }
     return {
-      samples: this._samplesForRange(range, binSize),
-      start: range.start,
-      stop: range.stop,
+      samples,
+      start: samples[0]?.bp ?? range.start,
+      stop: samples[samples.length - 1]?.bp ?? range.stop,
+      segment: range.segment,
       baselineRadius,
       slotThickness,
       axisRange: safeAxisRange,
@@ -214,15 +226,15 @@ class PlotRenderer {
       const segment = segments[i];
       const start = segment[0];
       const stop = segment[segment.length - 1];
-      const baselineStart = canvas.pointForBp(start.bp, geometry.baselineRadius);
-      const baselineStop = canvas.pointForBp(stop.bp, geometry.baselineRadius);
+      const baselineStart = canvas.pointForBp(start.bp, geometry.baselineRadius, geometry.segment);
+      const baselineStop = canvas.pointForBp(stop.bp, geometry.baselineRadius, geometry.segment);
       ctx.moveTo(baselineStart.x, baselineStart.y);
       for (let j = 0; j < segment.length; j++) {
         const point = this._plotPoint(canvas, geometry, segment[j].bp, segment[j].mean);
         ctx.lineTo(point.x, point.y);
       }
       ctx.lineTo(baselineStop.x, baselineStop.y);
-      canvas.path('map', geometry.baselineRadius, stop.bp, start.bp, true, 'noMoveTo');
+      canvas.path('map', geometry.baselineRadius, stop.bp, start.bp, true, 'noMoveTo', geometry.segment);
       ctx.closePath();
     }
     ctx.fillStyle = color.rgbaString;
@@ -303,7 +315,7 @@ class PlotRenderer {
   _plotPoint(canvas, geometry, bp, score) {
     const radius = geometry.baselineRadius +
       ((score - this.baseline) / geometry.axisRange * geometry.slotThickness);
-    return canvas.pointForBp(bp, radius);
+    return canvas.pointForBp(bp, radius, geometry.segment);
   }
 
   _keepPoint(score, orientation) {

@@ -25,7 +25,8 @@ main {
   overflow-y: auto;
 }
 
-.track-sizing-controls {
+.track-sizing-controls,
+.segmented-map-controls {
   font-size: 12px;
 }
 
@@ -36,13 +37,22 @@ main {
   margin-top: 6px;
 }
 
-#track-sizing-slider {
+.segmented-map-input {
+  align-items: center;
+  display: grid;
+  grid-template-columns: 1fr 100px;
+  gap: 8px;
+}
+
+#track-sizing-slider,
+#segmented-map-slider {
   display: block;
   width: 100%;
   margin: 8px 0;
 }
 
-.track-sizing-readout {
+.track-sizing-readout,
+.segmented-map-readout {
   display: flex;
   flex-wrap: wrap;
   gap: 3px 12px;
@@ -50,12 +60,16 @@ main {
 }
 
 #track-sizing-help,
-#track-sizing-status {
+#track-sizing-status,
+#segmented-map-help,
+#segmented-map-status {
   margin: 5px 0 0;
   line-height: 1.35;
 }
 
-#track-sizing-help {
+#track-sizing-help,
+#segmented-map-help,
+#segmented-map-status {
   color: #555;
 }
 
@@ -63,7 +77,8 @@ main {
   color: #8b3100;
 }
 
-#track-sizing-status:empty {
+#track-sizing-status:empty,
+#segmented-map-status:empty {
   display: none;
 }
 

@@ -12,6 +12,15 @@ function nodes(count = 200) {
   });
 }
 
+test('a reserved contig name uses the same collision and row search as a placed text box', () => {
+  const node = {rect: {x: 100, y: 100, width: 40, height: 12}, direction: {x: 0, y: -1}};
+  const obstacle = {...node.rect};
+  const asFeature = packClassicLabels([node, node], options).placed[1];
+  const [withContig] = packClassicLabels([node], {...options, obstacles: [obstacle]}).placed;
+  expect(withContig.rect).toEqual(asFeature.rect);
+  expect(overlap(withContig.rect, obstacle)).toBe(false);
+});
+
 test.each([true, false])('all slider values have stable, nested selections and repeatable geometry (bounded %s)', bounded => {
   const input = nodes(), settings = {...options, constrainToViewport: bounded};
   let previous = [];

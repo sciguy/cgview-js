@@ -76,17 +76,19 @@ export default function initializeZooming(viewer) {
     // console.log(d3Event)
     // console.log(viewer.mouse)
     // const bp = viewer.canvas.bpForMouse();
-    let bp;
+    let bp, point;
     if (d3Event?.sourceEvent?.offsetX) {
       const sourceEvent = d3Event.sourceEvent;
-      bp = viewer.canvas.bpForPoint({x: sourceEvent.offsetX, y: sourceEvent.offsetY});
+      point = {x: sourceEvent.offsetX, y: sourceEvent.offsetY};
+      bp = viewer.canvas.bpForPoint(point);
     } else if (d3Event?.sourceEvent?.touches?.length) {
       // Looks like pageX/Y are the center of the touches
       // But we have to remove the offset of the canvas
       const offset = utils.getOffset(viewer.canvas.node('map'));
       const x = d3Event.sourceEvent.pageX - offset.left;
       const y = d3Event.sourceEvent.pageY - offset.top;
-      bp = viewer.canvas.bpForPoint({x, y});
+      point = {x, y};
+      bp = viewer.canvas.bpForPoint(point);
     } else {
       bp = viewer.canvas.bpForMouse();
     }
@@ -101,7 +103,8 @@ export default function initializeZooming(viewer) {
       viewer.layout.translate(dx, dy);
     }
 
-    viewer.layout.zoom(d3Event.transform.k, bp);
+    const displayPosition = point && viewer.layout.segmentedMap ? viewer.layout.delegate.displayPositionForPoint(point) : undefined;
+    viewer.layout.zoom(d3Event.transform.k, bp, displayPosition);
 
     viewer.drawFast();
     viewer.trigger('zoom');

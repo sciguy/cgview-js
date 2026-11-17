@@ -28,7 +28,7 @@
     <!-- D3 -->
     <script src="../scripts/d3.min.js"></script>
     <!-- CGView -->
-    <script src='../dist/cgview.min.js'></script>
+    <script src='../dist/cgview.min.js?v=contig-label-priority'></script>
     <link rel="stylesheet" href="../dist/cgview.css" />
     <link rel="stylesheet" href="../styles/controls.css" />
     <!-- CGParse -->
@@ -119,6 +119,13 @@
 
 <div id='example-tables'></div>
 
+<div class='my-3'>
+  <label><input id='segmented-enabled' type='checkbox' checked> Segmented map</label>
+  <label class='ms-3'>Gap size (0 to 1)
+    <input id='contig-gap' type='number' min='0' max='1' step='0.01' value='0.1' style='width:5em'>
+  </label>
+</div>
+
 <div class='viewer-help'>
 The map above can be moved around by dragging and zoomed by using your
 touchpad/mouse scroll. The legend colors can be changed by clicking on the
@@ -127,6 +134,113 @@ JavaScript console as <em>cgv</em>.  Note, that the controls below the map are
 custom controls created in the tutorial <a href='../tutorials/tutorial-controls.html'>Map
 Controls</a>.
 </div>
+
+## Segmented maps
+
+Set `sequence.contigSettings.gap` to one value from 0 to 1 for both circular and linear
+maps. Zero turns gaps off; 1 reserves half the map's display span for gaps.
+For example, 0.1 reserves 5% of the display span. Circular maps put a gap after
+every visible contig, including the final or sole contig. Linear maps put gaps
+only between visible contigs, so a single-contig linear map has none. Contig spans
+remain proportional to biological lengths.
+
+```js
+const cgv = new CGView.Viewer('#my-viewer', {
+  sequence: {
+    contigSettings: {gap: 0.1},
+    contigs: [
+      {name: 'chromosome', length: 4000000},
+      {name: 'plasmid', length: 100000}
+    ]
+  }
+});
+
+cgv.sequence.length; // 4100000 biological bases
+cgv.sequence.contigSettings.update({gap: 0.2});
+cgv.draw();
+```
+
+To mark both edges of each contig with lines across the tracks, use
+`cgv.sequence.contigSettings.update({showEdges: true})`. Lines are radial on circular maps
+and vertical on linear maps. They also work with gaps turned off.
+
+The lines follow the track divider color and thickness by default. Override
+either independently with `sequence.contigSettings.edgeColor` or
+`sequence.contigSettings.edgeThickness`, or reset it to `null` or `undefined` to follow
+the current track divider again. Thickness is in pixels; `0` hides the lines.
+
+```js
+cgv.sequence.contigSettings.update({edgeColor: 'rgba(100,50,150,0.5)', edgeThickness: 2});
+// Restore both track divider defaults, including future changes:
+cgv.sequence.contigSettings.update({edgeColor: null, edgeThickness: null});
+```
+
+Contig labels center on the visible part of each contig. Zoom in on either end
+of a long contig to see its name follow the view. Use `labelPosition` to place
+them inside (the default), outside, or on both sides of the tracks and ruler.
+Each side fits independently. Outside contig names reserve space before feature
+labels are placed. Feature leader lines can pass behind a contig name's halo.
+The default `curved` orientation follows a circular arc
+or runs horizontally on a linear map. Choose `horizontal` for left-to-right
+text in either format. With `radial`, names follow a spoke on a circle. On a
+linear map they read upward above the tracks and downward below. Labels also
+work without gaps.
+
+```js
+cgv.sequence.contigSettings.update({
+  showLabels: true,
+  labelFont: 'serif,italic,16',
+  labelOrientation: 'radial',
+  labelPosition: 'both',
+});
+```
+
+The default is `0`, which retains continuous maps. Nonzero values are saved in
+CGView JSON as `sequence.contigSettings.gap`; changing format uses the same saved value.
+Only finite numbers in the range 0 to 1 are accepted. Invalid values leave the
+current setting unchanged.
+
+When gaps are enabled, Adaptive outside labels use three times `annotation.labelSpacing`
+between different contigs. With the default spacing, labels within a contig keep
+a minimum 3-pixel gap and labels from different contigs keep a minimum 9-pixel gap.
+This applies to both formats and every label density, from Clean to Maximum.
+
+To number ruler ticks relative to each contig, use
+`cgv.ruler.update({coordinateSystem: 'contig'})`, then `cgv.draw()`.
+Coordinates restart at base 1 of each contig's displayed sequence. This works
+with or without gaps, in both circular and linear formats. Tick spacing adapts
+to the visible span as you zoom. Use `coordinateSystem: 'map'` (the default) to
+restore cumulative map coordinates. The choice is saved under `ruler` in JSON.
+
+If `f = gap / 2`, circular gaps each occupy `360 * f / n` degrees for `n`
+visible contigs. For a biological length `L` and `k` gaps, each gap's bp equivalent
+is `L * f / ((1 - f) * k)`. Circular maps have `k = n`; linear maps have `k = n - 1`.
+With no boundaries in a one-contig linear map, the effective gap space is zero.
+The bp equivalent describes display width, not added sequence. These equivalents
+are shown in the [test page's Segmented Map options](../test/index.html).
+
+Gaps have no bases, features or plot values. The backbone, tracks, feature shapes,
+selection highlights and plots end at the contig edges. Existing contig access and
+local-to-map coordinates remain unchanged. Very short contigs can still be smaller
+than a pixel; minimum feature sizes are constrained to their own contig.
+
+```js
+const point = {x: 200, y: 100};
+// Existing numeric behavior: snap to the nearest boundary base inside a gap.
+cgv.canvas.bpForPoint(point);
+// Explicitly distinguish empty gap space from sequence.
+cgv.canvas.bpForPoint(point, {gap: 'none'}); // undefined if inside a gap
+
+cgv.on('mousemove.gaps', event => {
+  // Inside a gap: event.inGap === true, event.bp === undefined.
+  // Sequence content cannot be hovered or selected there.
+});
+```
+
+The nearest-boundary rule uses angular distance to the contig edges; ties choose
+the preceding contig. Labels and map-anchored captions use the same biological
+positions as the sequence. See [Map Scales](../tutorials/details-map-scales.html)
+for the coordinate transformation.
 
     </div> <!-- End of markdown in -->
 
@@ -143,6 +257,18 @@ Controls</a>.
     <script>
       // createViewerAndLoadJSON('../data/json/GCF_000335355.json');
       createViewerAndLoadGenBank('../data/seq/GCF_000335355.gbk', exampleConfig);
+      const enabled = document.getElementById('segmented-enabled');
+      const gap = document.getElementById('contig-gap');
+      const requestedGap = () => enabled.checked ? Number(gap.value) : 0;
+      const applyContigGap = () => {
+        cgv.sequence.contigSettings.update({gap: requestedGap()});
+        cgv.draw();
+      };
+      cgv.on('cgv-json-load.segmented', data => {
+        data.sequence = {...data.sequence, contigSettings: {...data.sequence?.contigSettings, gap: requestedGap()}};
+      });
+      enabled.addEventListener('change', applyContigGap);
+      gap.addEventListener('change', applyContigGap);
     </script>
     <script src='../scripts/controls.js'></script>
 

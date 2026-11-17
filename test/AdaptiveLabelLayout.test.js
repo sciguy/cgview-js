@@ -6,6 +6,7 @@ const drain = steps => { let next; do { next = steps.next(); } while (!next.done
 const maps = [
   {circular: true, x: 409, y: 325, radius: 202.5, width: 818, height: 650},
   {circular: true, x: 409, y: -40, radius: 440, width: 818, height: 650},
+  {circular: true, x: 409, y: 325, radius: 80, width: 818, height: 650},
   {circular: false, x: 0, y: 325, radius: 1, width: 818, height: 650}
 ];
 const candidates = (map, height, count = 300) => Array.from({length: count}, (_, i) => {
@@ -39,10 +40,32 @@ test('sparse sectors donate slots and previous displayed identities have a deter
 });
 
 test('generator work can be abandoned without changing an existing endpoint', () => {
-  const clean = new AdaptiveLabelLayout(candidates(maps[2], 3, 700), maps[2], {obstacles: []});
+  const clean = new AdaptiveLabelLayout(candidates(maps.at(-1), 3, 700), maps.at(-1), {obstacles: []});
   const before = JSON.stringify(clean), pressure = measureOvalPressure(clean);
   const work = packAdaptivePressureSteps(clean, pressure);
   for (let i = 0; i < 40; i++) { expect(work.next().done).toBe(false); }
   work.return();
   expect(JSON.stringify(clean)).toBe(before);
+});
+
+test.each(maps)('contig spacing is maintained from Clean through Maximum: %p', map => {
+  const all = candidates(map, 12).map((node, i) => ({...node, contigId: Math.floor(i / 5)}));
+  const clean = new AdaptiveLabelLayout(all, map, {gap: 3, contigSpacing: 9, obstacles: []});
+  const pressure = measureOvalPressure(clean), dense = drain(packAdaptivePressureSteps(clean, pressure));
+  for (const amount of [0, 0.25, 0.5, 0.8, 1]) {
+    const placed = drain(adaptiveTargetSteps(clean, dense, pressure, amount));
+    expect(placed.length).toBeGreaterThan(10);
+    expect(new Set(placed.map(n => n.contigId)).size).toBeGreaterThan(1);
+    for (let i = 0; i < placed.length; i++) {
+      for (const other of placed.slice(i + 1)) {
+        const node = placed[i], a = node.placement.rect, b = other.placement.rect;
+        const clearance = Math.max(b.x - a.x - a.width, a.x - b.x - b.width,
+          b.y - a.y - a.height, a.y - b.y - b.height);
+        expect(clearance).toBeGreaterThanOrEqual((node.contigId === other.contigId ? 3 : 9) - 1e-6);
+      }
+    }
+  }
+  const withinContig = all.map(n => ({...n, contigId: 1}));
+  expect(new AdaptiveLabelLayout(withinContig, map, {gap: 3, contigSpacing: 9}).placed)
+    .toEqual(new AdaptiveLabelLayout(withinContig, map, {gap: 3}).placed);
 });

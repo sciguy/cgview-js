@@ -264,9 +264,35 @@ describe('external label renderer boundary', () => {
     try { expect(() => viewer.drawExport()).toThrow('cleanup failed'); }
     finally { destroy.mockRestore(); }
     expect(viewer.layout._exporting).toBeFalsy();
-    expect(viewer.layout._exportLabelTasks).toBeUndefined();
+    expect(viewer.layout._exportLabels).toBeUndefined();
     viewer.drawFull();
     expect(renderer.frame.exporting).toBe(false);
     expect(viewer.annotation._visibleLabels).toHaveLength(1);
+  });
+
+  test('shares visible outside contig bounds with live and export renderers', () => {
+    viewer.settings.update({format: 'linear'});
+    const renderer = select(viewer);
+    viewer.contigs(1).update({name: 'Chromosome'});
+    viewer.sequence.contigSettings.update({showLabels: true, labelPosition: 'both', labelOrientation: 'radial'});
+    const plans = () => viewer.layout._contigLabelRenderer.plans();
+    const [, outside] = plans();
+    const frame = renderer.frame, label = frame.labels[0];
+    expect(frame.contigLabelBounds).toEqual([outside.bounds]);
+    const {x, y} = outside.point;
+    frame.publish([{label, bp: label.bpDefault, rect: {x: 1, y: 1, width: 5, height: 5},
+      points: [{x: x - 50, y}, {x: x + 50, y}]}]);
+    expect(plans().map(plan => plan.position)).toEqual(['inside', 'outside']);
+
+    viewer.drawExport();
+    expect(ProbeRenderer.lastDraw.frame.contigLabelBounds).toEqual(frame.contigLabelBounds);
+    expect(viewer.annotation._externalLabels.contigLabelBounds).toBe(frame.contigLabelBounds);
+
+    const caption = viewer.addCaptions({name: 'Reserved', anchor: 'middle-center',
+      position: {xPercent: x / viewer.width * 100, yPercent: y / viewer.height * 100}})[0];
+    expect(plans().map(plan => plan.position)).toEqual(['inside']);
+    expect(renderer.frame.contigLabelBounds).toEqual([]);
+    caption.update({visible: false});
+    expect(renderer.frame.contigLabelBounds).toEqual([outside.bounds]);
   });
 });

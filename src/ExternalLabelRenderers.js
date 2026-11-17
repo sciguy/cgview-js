@@ -6,6 +6,8 @@ const registry = new Map();
 
 /**
  * Register a renderer class for annotation.labelMethod.
+ * Its draw frame includes `contigLabelBounds`, the screen rectangles reserved
+ * for outside contig names. Feature text should clear these rectangles.
  * @param {String} id - Unique, stable lowercase ID, also saved in map JSON.
  * @param {Function} Renderer - Class with draw(frame); optional reset/destroy hooks.
  * @param {Object} [metadata={}] - Label, description, optional usesPriority boolean, controls
