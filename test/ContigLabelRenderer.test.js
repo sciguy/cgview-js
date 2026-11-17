@@ -72,8 +72,23 @@ describe.each(['circular', 'linear'])('Contig names in %s maps', format => {
     expect(cgv.io.toJSON().cgview.sequence.contigSettings.showLabels).toBe(false);
   });
 
+  test('defaults to radial and preserves explicit orientations through JSON', () => {
+    create({width: 1000, height: 1000, ruler: {visible: false}});
+    expect(cgv.sequence.contigSettings.labelOrientation).toBe('radial');
+    expect(cgv.sequence.contigSettings.toJSON()).not.toHaveProperty('labelOrientation');
+    expect(cgv.sequence.contigSettings.toJSON({includeDefaults: true}).labelOrientation).toBe('radial');
+    for (const orientation of ['curved', 'horizontal', 'radial']) {
+      cgv.sequence.contigSettings.update({labelOrientation: orientation});
+      const json = cgv.io.toJSON();
+      expect(json.cgview.sequence.contigSettings.labelOrientation).toBe(orientation === 'radial' ? undefined : orientation);
+      cgv.io.loadJSON(json);
+      expect(cgv.sequence.contigSettings.labelOrientation).toBe(orientation);
+      expect(plans()).toHaveLength(3);
+    }
+  });
+
   test('measures, fits and draws names with the configured font and restores it from JSON', () => {
-    create({showLabels: false});
+    create({showLabels: false, sequence: {contigSettings: {gap: 0.2, labelOrientation: 'curved'}}});
     const ctx = cgv.canvas.context('foreground');
     ctx.measureText.mockImplementation(text => {
       const size = Number(ctx.font.match(/([\d.]+)px/)[1]);
@@ -147,7 +162,7 @@ describe.each(['circular', 'linear'])('Contig names in %s maps', format => {
     settings.update({labelOrientation: 'diagonal'});
     expect(settings.labelOrientation).toBe(labelOrientation);
     const json = cgv.io.toJSON();
-    expect(json.cgview.sequence.contigSettings.labelOrientation).toBe(labelOrientation);
+    expect(json.cgview.sequence.contigSettings.labelOrientation).toBe(labelOrientation === 'radial' ? undefined : labelOrientation);
     cgv.io.loadJSON(json);
     cgv.settings.update({format: format === 'circular' ? 'linear' : 'circular'});
     expect(cgv.sequence.contigSettings.labelOrientation).toBe(labelOrientation);
@@ -155,7 +170,7 @@ describe.each(['circular', 'linear'])('Contig names in %s maps', format => {
   });
 
   test('a short contig can fit a long radial label, and the label yields to a caption', () => {
-    create({width: 800, height: 800, ruler: {visible: false}, sequence: {contigs: [
+    create({width: 800, height: 800, ruler: {visible: false}, sequence: {contigSettings: {gap: 0.2, labelOrientation: 'curved'}, contigs: [
       {name: 'Long plasmid', length: 3000}, {name: 'Chromosome', length: 31000},
     ]}});
     expect(plans().map(plan => plan.text)).not.toContain('Long plasmid');
@@ -206,7 +221,7 @@ describe.each(['circular', 'linear'])('Contig names in %s maps', format => {
 
   test.each(['classic', 'adaptive'])('reserves outside names for %s text and draws crossing leaders under the halo', labelMethod => {
     create({width: 1000, height: 1000, ruler: {visible: false}, sequence: {
-      contigSettings: {gap: 0.2, labelPosition: 'both'},
+      contigSettings: {gap: 0.2, labelPosition: 'both', labelOrientation: 'curved'},
     }});
     const copies = () => cgv.layout._contigLabelRenderer.plans().filter(p => p.text === 'Chromosome');
     const [inside, outside] = copies();
@@ -237,8 +252,8 @@ describe.each(['circular', 'linear'])('Contig names in %s maps', format => {
     expect(copies().map(p => p.position)).toEqual(['inside', 'outside']);
   });
 
-  test.each([0, 0.2, 1])('centers full names inside their contigs with gap=%s', gap => {
-    create({sequence: {contigSettings: {gap}}});
+  test.each([0, 0.2, 1])('centers full curved names inside their contigs with gap=%s', gap => {
+    create({sequence: {contigSettings: {gap, labelOrientation: 'curved'}}});
     const names = plans();
     expect(names.map(plan => plan.text)).toEqual(format === 'circular' && gap === 1 ?
       ['Chromosome'] : ['Chromosome', 'Replicon', 'Plasmid']);
@@ -371,7 +386,7 @@ describe.each(['circular', 'linear'])('Contig names in %s maps', format => {
   }
 
   test('keeps names clear of curved and horizontal ruler labels, including large fonts', () => {
-    create();
+    create({sequence: {contigSettings: {gap: 0.2, labelOrientation: 'curved'}}});
     for (const labelOrientation of ['curved', 'horizontal']) {
       cgv.ruler.update({font: 'sans-serif,plain,18', labelOrientation, labelPosition: 'inside'});
       const inside = plans();
@@ -423,7 +438,7 @@ describe.each(['circular', 'linear'])('Contig names in %s maps', format => {
   });
 
   test.each(['drawFast', 'drawFull', 'drawExport'])('draws full names using the shared text helpers through %s', method => {
-    create();
+    create({sequence: {contigSettings: {gap: 0.2, labelOrientation: 'curved'}}});
     const arc = jest.spyOn(cgv.canvas, 'drawTextAlongArc');
     const straight = jest.spyOn(cgv.canvas, 'drawText');
     cgv.layout[method]();

@@ -26,7 +26,7 @@ const LABEL_POSITIONS = ['inside', 'outside', 'both'];
  * [edgeThickness](#edgeThickness) | Number | Boundary line width in pixels. Omit or set to null to follow the track divider thickness; 0 hides the lines.
  * [showLabels](#showLabels) | Boolean | Show complete contig names where they fit [Default: false].
  * [labelFont](#labelFont) | String | Font used to measure and draw contig names [Default: 'sans-serif,bold,12']. See {@link Font}.
- * [labelOrientation](#labelOrientation) | String | Contig label orientation: 'curved', 'radial', or 'horizontal' [Default: 'curved'].
+ * [labelOrientation](#labelOrientation) | String | Contig label orientation: 'curved', 'radial', or 'horizontal' [Default: 'radial'].
  * [labelPosition](#labelPosition) | String | Side of the map for contig labels: 'inside', 'outside', or 'both' [Default: 'inside'].
  *
  * @example
@@ -44,7 +44,7 @@ class ContigSettings {
     this._showEdges = Boolean(options.showEdges);
     this._showLabels = Boolean(options.showLabels);
     this.labelFont = options.labelFont;
-    this._labelOrientation = 'curved';
+    this._labelOrientation = 'radial';
     this.labelOrientation = options.labelOrientation;
     this._labelPosition = 'inside';
     this.labelPosition = options.labelPosition;
@@ -154,7 +154,7 @@ class ContigSettings {
   toJSON(options = {}) {
     const json = {showEdges: this.showEdges, showLabels: this.showLabels};
     if (this.labelFont.string !== DEFAULT_LABEL_FONT || options.includeDefaults) { json.labelFont = this.labelFont.string; }
-    if (this.labelOrientation !== 'curved' || options.includeDefaults) { json.labelOrientation = this.labelOrientation; }
+    if (this.labelOrientation !== 'radial' || options.includeDefaults) { json.labelOrientation = this.labelOrientation; }
     if (this.labelPosition !== 'inside' || options.includeDefaults) { json.labelPosition = this.labelPosition; }
     if (this.gap !== 0 || options.includeDefaults) { json.gap = this.gap; }
     if (this._edgeColor !== undefined || options.includeDefaults) { json.edgeColor = this._edgeColor?.rgbaString ?? null; }
