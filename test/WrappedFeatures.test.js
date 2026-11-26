@@ -2,6 +2,7 @@ import Viewer from '../src/Viewer';
 import CGRange from '../src/CGRange';
 import Sequence from '../src/Sequence';
 import settleExternalLabels from './helpers/settleExternalLabels';
+import plasmidAssembly from '../docs/test/maps/contigs_gcf_002285535_2.json';
 
 describe('Contig-local wrapped features', () => {
   let viewer;
@@ -211,6 +212,48 @@ describe('Contig-local wrapped features', () => {
     expect(viewer.features(1).mapRange.length).toBe(21);
     expect(viewer.contigs(2).topology).toBe(topology);
     expect(viewer.sequence.topology).toBe('unknown');
+  });
+
+  test.each(['circular', 'linear'])('preserves the three wrapped CDS from GCF_002285535.2 in %s display', format => {
+    viewer = new Viewer('#map', {width: 800, height: 600});
+    viewer.io.loadJSON(plasmidAssembly);
+    viewer.settings.update({format});
+
+    function expectAssembly() {
+      expect(viewer.format).toBe(format);
+      expect(viewer.contigs().map(c => [c.name, c.length, c.topology, c.features().length])).toEqual([
+        ['NZ_CP030010_1', 2063454, 'circular', 0],
+        ['NZ_CP030011_1', 15154, 'circular', 1],
+        ['NZ_CP030012_1', 4723, 'circular', 1],
+        ['NZ_CP030013_1', 3972, 'circular', 1],
+        ['NZ_CP030014_1', 2945, 'circular', 0],
+      ]);
+      expect(viewer.features()).toHaveLength(3);
+      const slot = viewer.slots(1);
+      for (const [contigName, name, start, stop, strand, length] of [
+        ['NZ_CP030011_1', 'A7J08_RS10085', 15117, 238, -1, 276],
+        ['NZ_CP030012_1', 'A7J08_RS10160', 3984, 889, -1, 1629],
+        ['NZ_CP030013_1', 'A7J08_RS10190', 3772, 135, 1, 336],
+      ]) {
+        const contig = viewer.contigs(contigName);
+        const feature = contig.features(1);
+        expect(feature).toMatchObject({
+          name, type: 'CDS', start, stop, strand, length,
+          locations: [[start, contig.length], [1, stop]],
+        });
+        expect(feature.mapRanges.map(range => [range.start, range.stop])).toEqual([
+          [contig.lengthOffset + start, contig.mapStop], [contig.mapStart, contig.lengthOffset + stop],
+        ]);
+        expect(slot.findFeaturesForBp(contig.mapStart)).toEqual([feature]);
+        expect(slot.findFeaturesForBp(contig.mapStop)).toEqual([feature]);
+        expect(slot.findFeaturesForBp(contig.mapStart - 1)).not.toContain(feature);
+        expect(slot.findFeaturesForBp(contig.mapStop + 1)).not.toContain(feature);
+      }
+    }
+
+    expectAssembly();
+    viewer.io.loadJSON(JSON.stringify(viewer.io.toJSON()));
+    expectAssembly();
   });
 
   test.each(['circular', 'linear', 'unknown'])('accepts %s topology in single-sequence shorthand', topology => {

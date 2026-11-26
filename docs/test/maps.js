@@ -42,6 +42,11 @@ maps = {
     type: 'contigs',
     url: 'maps/contigs_ecoli_pa2.json',
   },
+  gcf_002285535_2: {
+    name: 'GCF_002285535.2 (3 origin-spanning CDS)',
+    type: 'contigs',
+    url: 'maps/contigs_gcf_002285535_2.json',
+  },
 
   // WRAPPED FEATURES
   wrapped_contig_origin: {

@@ -1,0 +1,59 @@
+{
+  "cgview": {
+    "version": "1.9.0",
+    "name": "GCF_002285535.2 (3 origin-spanning CDS)",
+    "meta": {
+      "source": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/002/285/535/GCF_002285535.2_ASM228553v2/GCF_002285535.2_ASM228553v2_genomic.gbff.gz",
+      "sourceMD5": "5f67a51eafab5e2db6eeb087665acb51"
+    },
+    "sequence": {
+      "contigs": [
+        {"name": "NZ_CP030010_1", "length": 2063454, "topology": "circular"},
+        {"name": "NZ_CP030011_1", "length": 15154, "topology": "circular"},
+        {"name": "NZ_CP030012_1", "length": 4723, "topology": "circular"},
+        {"name": "NZ_CP030013_1", "length": 3972, "topology": "circular"},
+        {"name": "NZ_CP030014_1", "length": 2945, "topology": "circular"}
+      ]
+    },
+    "features": [
+      {
+        "name": "A7J08_RS10085",
+        "type": "CDS",
+        "contig": "NZ_CP030011_1",
+        "locations": [[15117, 15154], [1, 238]],
+        "strand": -1,
+        "legend": "Origin-spanning CDS"
+      },
+      {
+        "name": "A7J08_RS10160",
+        "type": "CDS",
+        "contig": "NZ_CP030012_1",
+        "locations": [[3984, 4723], [1, 889]],
+        "strand": -1,
+        "legend": "Origin-spanning CDS"
+      },
+      {
+        "name": "A7J08_RS10190",
+        "type": "CDS",
+        "contig": "NZ_CP030013_1",
+        "locations": [[3772, 3972], [1, 135]],
+        "strand": 1,
+        "legend": "Origin-spanning CDS"
+      }
+    ],
+    "tracks": [
+      {"name": "CDS", "dataMethod": "type", "dataKeys": ["CDS"], "separateFeaturesBy": "none"}
+    ],
+    "legend": {
+      "items": [
+        {"name": "Origin-spanning CDS", "swatchColor": "#2673b8", "decoration": "auto"}
+      ]
+    },
+    "bookmarks": [
+      {"name": "Four plasmids", "bp": 2076851, "zoom": 28, "bbOffset": 0, "shortcut": "p"}
+    ],
+    "captions": [
+      {"name": "Click the map and press p to zoom to the four plasmids.", "position": "bottom-center"}
+    ]
+  }
+}
