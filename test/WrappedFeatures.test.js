@@ -222,13 +222,14 @@ describe('Contig-local wrapped features', () => {
     function expectAssembly() {
       expect(viewer.format).toBe(format);
       expect(viewer.contigs().map(c => [c.name, c.length, c.topology, c.features().length])).toEqual([
-        ['NZ_CP030010_1', 2063454, 'circular', 0],
+        ['NZ_CP030010_1', 100000, 'circular', 0],
         ['NZ_CP030011_1', 15154, 'circular', 1],
         ['NZ_CP030012_1', 4723, 'circular', 1],
         ['NZ_CP030013_1', 3972, 'circular', 1],
         ['NZ_CP030014_1', 2945, 'circular', 0],
       ]);
       expect(viewer.features()).toHaveLength(3);
+      expect(new Set(viewer.features().map(feature => feature.color.rgbaString)).size).toBe(3);
       const slot = viewer.slots(1);
       for (const [contigName, name, start, stop, strand, length] of [
         ['NZ_CP030011_1', 'A7J08_RS10085', 15117, 238, -1, 276],
@@ -238,7 +239,7 @@ describe('Contig-local wrapped features', () => {
         const contig = viewer.contigs(contigName);
         const feature = contig.features(1);
         expect(feature).toMatchObject({
-          name, type: 'CDS', start, stop, strand, length,
+          name, type: 'CDS', start, stop, strand, length, decoration: 'auto',
           locations: [[start, contig.length], [1, stop]],
         });
         expect(feature.mapRanges.map(range => [range.start, range.stop])).toEqual([
