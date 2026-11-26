@@ -54,7 +54,8 @@ export default class LabelProjection {
       const feature = label.feature;
       const locations = feature.hasLocations ? feature.locations.flatMap(([start, stop]) =>
         this._split(start + feature.contig.lengthOffset, stop + feature.contig.lengthOffset)) :
-        this._split(feature.mapStart, feature.mapStop);
+        feature.mapStart <= feature.mapStop ? this._split(feature.mapStart, feature.mapStop) :
+          feature.mapRanges.flatMap(range => this._split(range.start, range.stop));
       const midpoint = this._parameter(label.bpDefault, map);
       const ranges = clipLabelRanges(locations.map(([start, stop]) => {
         let a = this._parameter(start, map), b = this._parameter(stop, map);

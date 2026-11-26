@@ -612,8 +612,8 @@ const mapSelectSection = document.querySelector('.map-select-section');
 const mapLoadStatus = document.getElementById('map-load-status');
 let activeMapRequest;
 let mapLoadSerial = 0;
-const groups = { generated: 'Generated with CGParse', labels: 'Labels', test: 'Tests', basic: 'Basic', large: 'Large', contigs: 'Contigs', version: 'Versions', bad: 'Bad' };
-const order = ['generated', 'basic', 'contigs', 'large', 'test', 'labels', 'version', 'bad'];
+const groups = { generated: 'Generated with CGParse', labels: 'Labels', test: 'Tests', basic: 'Basic', large: 'Large', contigs: 'Contigs', wrapped: 'Wrapped Features', version: 'Versions', bad: 'Bad' };
+const order = ['generated', 'basic', 'contigs', 'wrapped', 'large', 'test', 'labels', 'version', 'bad'];
 const optionsByGroup = {};
 for (const inputKey of Object.keys(maps)) {
   const input = maps[inputKey];

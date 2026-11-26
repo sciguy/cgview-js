@@ -731,7 +731,7 @@ try {
   await edgeThickness.press('Tab');
   assert.deepEqual(await page.evaluate(() => cgv.sequence.contigSettings.toJSON()),
     {gap: 0.4, showEdges: true, edgeColor: 'rgba(171,205,239,1)', showLabels: true,
-      labelFont: 'Times New Roman,italic,18.5', labelOrientation: 'radial', labelPosition: 'both'});
+      labelFont: 'Times New Roman,italic,18.5', labelPosition: 'both'});
   await page.screenshot({path: path.join(artifacts, 'options-circular.png')});
   await page.evaluate(() => cgv.settings.update({format: 'linear'}));
   await page.waitForFunction(() => document.getElementById('segmented-map-angle-readout').hidden);

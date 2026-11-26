@@ -112,9 +112,12 @@ the Sequence length on map creation.</p>
 <li>length: provide the sequence length without sequence</li>
 <li>contigs: an array of contigs. Each contig must then include its length or sequence.</li>
 </ul>
+<p>Contigs store biological topology independently of the map's display format.
+For single-sequence input, <code>topology</code> accompanies <code>seq</code> or <code>length</code> and is
+assigned to the sole contig. Missing topology defaults to <code>unknown</code>.</p>
 <p>The seq and length properties are read only and cannot be changed unless a new
 map is loaded (see <a href="IO.html#loadJSON">IO.loadJSON</a>). With contigs, the updateContigs and
-moveContig methods can be used to change the name, orientation, visibility and
+moveContig methods can be used to change the name, orientation, topology, visibility and
 order, however, the seq and length property of each contig is still read only.</p>
 <h3>Sequence Coordinates:</h3>
 <p>CGView uses two coordinate systems: Contig space and map space. For features
@@ -263,7 +266,7 @@ Sequence color and base palettes are saved in the <code>sequence</code> section.
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line130">line 130</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line134">line 134</a>
         </div>
 
     </div>
@@ -1323,6 +1326,52 @@ The Sequence.seq (or length) is the same as Sequence.mapContig.seq (or length).<
 
 <dt>
     <div class="nameContainer">
+        <h4 class="name" id="topology">topology<span class="type-signature type string">String</span> </h4>
+    </div>
+
+
+</dt>
+<dd>
+
+    <div class="description">
+        <p>Topology of the sole contig, or unknown for a collection of contigs.
+A concatenated map coordinate space has no inferred biological topology.</p>
+    </div>
+
+
+
+<dl class="details">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</dl>
+
+
+
+</dd>
+
+
+
+<dt>
+    <div class="nameContainer">
         <h4 class="name" id="translation">translation<span class="type-signature type sequencetranslation"><a href="SequenceTranslation.html">SequenceTranslation</a></span> </h4>
     </div>
 
@@ -1471,7 +1520,7 @@ The Sequence.seq (or length) is the same as Sequence.mapContig.seq (or length).<
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line1121">line 1121</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line1133">line 1133</a>
         </div>
 
     </div>
@@ -1542,7 +1591,7 @@ The Sequence.seq (or length) is the same as Sequence.mapContig.seq (or length).<
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line609">line 609</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line621">line 621</a>
         </div>
 
     </div>
@@ -1833,7 +1882,7 @@ See <a href="../docs.html#s.adding-records">adding records</a> for details.</p>
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line884">line 884</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line896">line 896</a>
         </div>
 
     </div>
@@ -1972,7 +2021,7 @@ See <a href="../docs.html#s.adding-records">adding records</a> for details.</p>
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line825">line 825</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line837">line 837</a>
         </div>
 
     </div>
@@ -2201,7 +2250,7 @@ See <a href="../docs.html#s.reading-records">reading records</a> for details.</p
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line953">line 953</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line965">line 965</a>
         </div>
 
     </div>
@@ -2520,7 +2569,7 @@ See <a href="../docs.html#s.reading-records">reading records</a> for details.</p
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line687">line 687</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line699">line 699</a>
         </div>
 
     </div>
@@ -2809,7 +2858,7 @@ See <a href="../docs.html#s.reading-records">reading records</a> for details.</p
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line636">line 636</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line648">line 648</a>
         </div>
 
     </div>
@@ -2935,7 +2984,7 @@ Notes:</p>
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line1367">line 1367</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line1379">line 1379</a>
         </div>
 
     </div>
@@ -3006,7 +3055,7 @@ Notes:</p>
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line295">line 295</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line299">line 299</a>
         </div>
 
     </div>
@@ -3109,7 +3158,7 @@ Notes:</p>
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line1349">line 1349</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line1361">line 1361</a>
         </div>
 
     </div>
@@ -3226,7 +3275,7 @@ See <a href="../docs.html#s.updating-records">updating records</a> for details.<
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line663">line 663</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line675">line 675</a>
         </div>
 
     </div>
@@ -3513,7 +3562,7 @@ See <a href="../docs.html#s.updating-records">updating records</a> for details.<
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line209">line 209</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line213">line 213</a>
         </div>
 
     </div>
@@ -3668,7 +3717,7 @@ Unknown symbols remain unchanged instead of inheriting the preceding base.</p>
 
 
         <div class="tag-source">
-            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line257">line 257</a>
+            <a href="Sequence.js.html">Sequence.js</a>, <a href="Sequence.js.html#line261">line 261</a>
         </div>
 
     </div>
