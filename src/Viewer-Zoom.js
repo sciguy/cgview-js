@@ -76,26 +76,13 @@ export default function initializeZooming(viewer) {
     // console.log(d3Event)
     // console.log(viewer.mouse)
     // const bp = viewer.canvas.bpForMouse();
-    let bp, point;
-    if (d3Event?.sourceEvent?.offsetX) {
-      const sourceEvent = d3Event.sourceEvent;
-      point = {x: sourceEvent.offsetX, y: sourceEvent.offsetY};
-      bp = viewer.canvas.bpForPoint(point);
-    } else if (d3Event?.sourceEvent?.touches?.length) {
-      // Looks like pageX/Y are the center of the touches
-      // But we have to remove the offset of the canvas
-      const offset = utils.getOffset(viewer.canvas.node('map'));
-      const x = d3Event.sourceEvent.pageX - offset.left;
-      const y = d3Event.sourceEvent.pageY - offset.top;
-      point = {x, y};
-      bp = viewer.canvas.bpForPoint(point);
-    } else {
-      bp = viewer.canvas.bpForMouse();
-    }
-    // console.log('BP:', bp);
+    const source = d3Event.sourceEvent;
+    const point = source && (source.touches?.length || source.offsetX !== undefined) ?
+      viewer.canvas.pointForEvent(source) : undefined;
+    const bp = point ? viewer.canvas.bpForPoint(point) : viewer.canvas.bpForMouse();
 
-    const dx = d3Event.transform.x - panX;
-    const dy = d3Event.transform.y - panY;
+    const dx = (d3Event.transform.x - panX) / viewer.figure.displayScale;
+    const dy = (d3Event.transform.y - panY) / viewer.figure.displayScale;
     panX = d3Event.transform.x;
     panY = d3Event.transform.y;
     // Only translate of not Zooming

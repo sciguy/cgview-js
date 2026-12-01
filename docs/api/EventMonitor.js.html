@@ -332,8 +332,7 @@ class EventMonitor {
   _createEvent(d3Event) {
     if (this.viewer.loading) { return {}; }
     const scale = this.viewer.layout.scale;
-    const canvasX = d3Event.offsetX;
-    const canvasY = d3Event.offsetY;
+    const {x: canvasX, y: canvasY} = this.canvas.pointForEvent(d3Event);
     const mapX = scale.x.invert(canvasX);
     const mapY = scale.y.invert(canvasY);
     const centerOffset = this.viewer.layout.centerOffsetForPoint({x: canvasX, y: canvasY});

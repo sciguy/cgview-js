@@ -15,6 +15,59 @@ describe('IO', () => {
     cgv.annotation._externalLabels.destroy();
   });
 
+  describe('publication figures', () => {
+    test.each([
+      [89, 89, 300, 1051, 1051], [89, 89, 600, 2102, 2102],
+      [183, 80, 300, 2161, 945], [183, 80, 600, 4323, 1890],
+    ])('converts %s by %s mm at %s dpi', (widthMm, heightMm, dpi, width, height) => {
+      cgv.figure.apply({widthMm, heightMm});
+      expect(cgv.figure.pixelsAt(dpi)).toEqual({width, height});
+      expect(cgv.width).toBeCloseTo(widthMm * 96 / 25.4, 10);
+    });
+
+    test('restores the frame, camera and center line, then resumes automatic sizing on a legacy load', () => {
+      const legacy = cgv.io.toJSON();
+      expect(legacy.cgview.figure).toBeUndefined();
+      const originalCenterLine = cgv.centerLine.toJSON();
+      cgv.figure.apply({widthMm: 89, heightMm: 89});
+      cgv.figure.restoreView({zoom: 1.25, centerX: 12.5, centerY: -9.25});
+      cgv.centerLine.update({visible: !originalCenterLine.visible});
+      const saved = cgv.io.toJSON();
+      cgv.resize(425, 360);
+      cgv.io.loadJSON(saved);
+      expect(cgv.figure.toJSON()).toEqual(saved.cgview.figure);
+      expect(cgv.dataHasChanged).toBe(false);
+      cgv.resize(350, 320);
+      expect(cgv.figure.toJSON()).toEqual(saved.cgview.figure);
+      expect(cgv.dataHasChanged).toBe(false);
+      cgv.layout.translate(5, -2);
+      cgv.trigger('zoom');
+      expect(cgv.dataHasChanged).toBe(true);
+      cgv.io.loadJSON(legacy);
+      expect(cgv.figure.active).toBe(false);
+      expect([cgv.width, cgv.height]).toEqual([350, 320]);
+      expect(cgv.centerLine.toJSON()).toEqual(originalCenterLine);
+      expect(cgv.io.toJSON().cgview.figure).toBeUndefined();
+    });
+
+    test('validates an incoming camera before replacing the live map', () => {
+      cgv.figure.apply({widthMm: 89, heightMm: 89});
+      const before = cgv.figure.toJSON();
+      const incoming = cgv.io.toJSON();
+      incoming.cgview.figure.view = {zoom: 1, centerX: Infinity, centerY: 0};
+      expect(() => cgv.io.loadJSON(incoming)).toThrow(/centerX/);
+      expect(cgv.figure.toJSON()).toEqual(before);
+      expect(cgv.annotation._externalLabels.renderer).toBeDefined();
+    });
+
+    test('rejects excessive raster sizes before rendering and preserves the frame', async () => {
+      cgv.figure.apply({widthMm: 800, heightMm: 20});
+      const frame = cgv.figure.toJSON();
+      await expect(cgv.io.getFigurePNG(600)).rejects.toThrow(/16,000/);
+      expect(cgv.figure.toJSON()).toEqual(frame);
+    });
+  });
+
   describe('formatDate', () => {
     // Local dates keep these expectations portable. Run with a non-UTC TZ
     // (for example, America/Edmonton) to also catch accidental UTC formatting.

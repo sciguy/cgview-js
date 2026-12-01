@@ -32,6 +32,7 @@ import Dividers from './Dividers';
 import { Highlighter } from './Highlighter';
 import Legend from './Legend';
 import utils from './Utils';
+import { pngWithResolution } from './Figure';
 import * as d3 from 'd3';
 
 class IO {
@@ -98,6 +99,7 @@ class IO {
         id: v.id,
         name: v.name,
         ...(theme && {theme}),
+        ...(v.figure.active && {figure: v.figure.toJSON()}),
         // format: v.format,
         // geneticCode: v.geneticCode,
         settings: v.settings.toJSON(options),
@@ -188,6 +190,8 @@ class IO {
     data = data && data.cgview;
 
     const viewer = this._viewer;
+    if (data.figure !== undefined) { viewer.figure._validateRecord(data.figure); }
+    viewer._loading = true;
     viewer.clear('all');
     viewer.annotation?._externalLabels?.destroy();
 
@@ -216,7 +220,13 @@ class IO {
     viewer._captions = new CGArray();
     viewer._bookmarks = new CGArray();
 
-    viewer._loading = true;
+    if (data.figure) {
+      viewer.figure.apply(data.figure);
+      if (data.figure.centerLine) { viewer.centerLine.update(data.figure.centerLine); }
+    } else if (viewer.figure.active) {
+      viewer.centerLine.update(viewer.figure.automaticCenterLine);
+      viewer.figure.release();
+    }
 
     // Load Sequence
     viewer._sequence = new Sequence(viewer, data.sequence);
@@ -236,7 +246,6 @@ class IO {
     // Slot Dividers
     // viewer.slotDivider = new Divider(viewer, settings.dividers.slot);
     viewer._dividers = new Dividers(viewer, data.dividers);
-    // CenterLine is viewer state and is not saved or loaded with map JSON.
     // Highlighter
     // NOTE: The only option we kinda support (in toJSON) is 'visible' but 
     // it's more of a manual override thing. Let's skip this for now.
@@ -291,12 +300,14 @@ class IO {
     viewer.trigger('cgv-json-loaded', data);
 
     viewer._loading = false;
+    if (data.figure) {
+      viewer.layout._adjustProportions({duration: 0});
+      viewer.figure.restoreView(data.figure.view);
+    } else {
+      viewer.layout._adjustProportions();
+      viewer.zoomTo(0, 1, {duration: 0});
+    }
     viewer.update({dataHasChanged: false});
-
-    // Load Layout
-    // viewer._layout = new Layout(viewer, data.layout);
-    viewer.layout._adjustProportions();
-    viewer.zoomTo(0, 1, {duration: 0});
   }
 
   /**
@@ -574,8 +585,29 @@ class IO {
       exportContext.drawImage(tempLayers.canvas.node, 0, 0);
 
       // Generate image from export layer
-      tempLayers.export.node.toBlob( (blob) => { this.download(blob, filename, 'image/png');} );
+      tempLayers.export.node.toBlob(blob => this.download(blob, filename, 'image/png'));
     });
+  }
+
+  /**
+   * Render the prepared figure at the requested print resolution.
+   * @param {Number} dpi Pixels per inch, for example 300 or 600.
+   * @returns {Promise<Blob>} PNG with physical resolution metadata. Rejects unsupported sizes.
+   */
+  async getFigurePNG(dpi) {
+    const {figure} = this.viewer;
+    if (!figure.active) { throw new Error('Apply a figure size before exporting at a print resolution.'); }
+    const {width, height} = figure.pixelsAt(dpi);
+    const output = document.createElement('canvas');
+    output.width = width;
+    output.height = height;
+    const ctx = output.getContext('2d');
+    if (!ctx) { throw new Error('Unable to create the PNG canvas. Reduce its size or download SVG.'); }
+    ctx.scale(width / this.viewer.width, height / this.viewer.height);
+    this._drawIllustration(ctx);
+    const blob = await new Promise(resolve => output.toBlob(resolve, 'image/png'));
+    if (!blob) { throw new Error('Unable to create the PNG. Reduce its size or download SVG.'); }
+    return pngWithResolution(new Uint8Array(await blob.arrayBuffer()), dpi);
   }
 
   /**
@@ -590,37 +622,37 @@ class IO {
       return;
     }
     const viewer = this._viewer;
-    const canvas = viewer.canvas;
-    const width = viewer.width;
-    const height = viewer.height;
+    const {width, height} = viewer;
+    const svgContext = new SVGContext(width, height);
+    this._drawIllustration(svgContext);
+    if (viewer.figure.active) {
+      const svg = svgContext.getSvg();
+      const {widthMm, heightMm} = viewer.figure.dimensions;
+      svg.setAttribute('width', widthMm + 'mm');
+      svg.setAttribute('height', heightMm + 'mm');
+      svg.setAttribute('viewBox', [0, 0, width, height].join(' '));
+    }
+    return svgContext.getSerializedSvg();
+  }
 
-    const layerNames = canvas.layerNames;
-    return this._withTemporaryExportLayers(layerNames, width, height, (tempLayers) => {
-      const svgContext = new SVGContext(width, height);
-      tempLayers.map.ctx = svgContext;
-      tempLayers.labels.ctx = svgContext;
-      tempLayers.foreground.ctx = svgContext;
-      tempLayers.canvas.ctx = svgContext;
-
-      // Override the clearRect method as it's not required for SVG drawing.
-      // Otherwise, an additional SVG rect will be drawn obscuring the background.
-      svgContext.clearRect = () => {};
-
-      // Manually Draw background here
-      svgContext.fillStyle = viewer.settings.backgroundColor.rgbaString;
-      svgContext.fillRect(0, 0, width, height);
-
-      // Draw map on to new layers
+  /** Paint in final layer order into a dedicated SVG or raster context. @private */
+  _drawIllustration(context) {
+    const viewer = this.viewer;
+    // Only the output allocates a full-size bitmap. The other layers isolate
+    // transient clears and debug/UI operations from the live viewer.
+    this._withTemporaryExportLayers(viewer.canvas.layerNames, 1, 1, layers => {
+      for (const name of ['map', 'labels', 'foreground', 'canvas']) { layers[name].ctx = context; }
+      context.clearRect = () => {};
+      context.fillStyle = viewer.settings.backgroundColor.rgbaString;
+      context.fillRect(0, 0, viewer.width, viewer.height);
       viewer.drawExport();
-      // Map overlays were already painted by drawExport.
-      for (let i = 0, len = viewer._captions.length; i < len; i++) {
-        if (viewer._captions[i].onCanvas) { viewer._captions[i]._draw(); }
+      for (const caption of viewer._captions) {
+        if (caption.onCanvas) { caption._draw(); }
       }
       if (viewer.legend.on === 'canvas') { viewer.legend._draw(); }
-
-      return svgContext.getSerializedSvg();
     });
   }
+
   /**
    * Download the currently visible map as a SVG image.
    * Requires SVGContext external dependency:

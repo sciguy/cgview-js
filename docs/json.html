@@ -356,6 +356,31 @@ The same `sequence.contigSettings.labelOrientation` applies to both formats.
 }
 ```
 
+## Publication figures
+
+The optional `figure` property inside `cgview` fixes the layout at 96 drawing units per inch.
+A 183 by 80 mm figure can use this value.
+
+```json
+{
+  "widthMm": 183,
+  "heightMm": 80,
+  "view": {"zoom": 10, "centerX": 125.5, "centerY": -12},
+  "centerLine": {"visible": false, "color": "rgba(0,0,0,1)", "thickness": 1, "dashes": [1, 2]}
+}
+```
+
+The center is the map coordinate at the middle of the logical frame. Fonts, tracks,
+ruler, legend and captions use their usual records. The browser fits the frame to
+its available space. SVG uses the saved millimetres and PNG resolution is chosen
+at export. Maps that omit `figure` use automatic canvas sizing.
+
+```js
+cgv.figure.apply({widthMm: 183, heightMm: 80});
+const png = await cgv.io.getFigurePNG(300);
+cgv.io.download(png, 'figure.png', 'image/png');
+```
+
 <br /><br />
 
     </div> <!-- End of markdown in -->

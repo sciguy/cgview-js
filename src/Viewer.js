@@ -30,6 +30,7 @@ import CGArray from './CGArray';
 import Canvas from './Canvas';
 import Layout from './Layout';
 import IO from './IO';
+import Figure from './Figure';
 import Events from './Events';
 import Sequence from './Sequence';
 import Backbone from './Backbone';
@@ -166,6 +167,12 @@ class Viewer {
     this._updateBatchDepth = 0;
     this._canvasLayerDirty = false;
     this._pendingLayerClears = new Set();
+
+    /**
+     * Fixed publication frame and saved camera.
+     * @member {Figure} Viewer#figure
+     */
+    this.figure = new Figure(this);
 
     /**
      * Canvas layers and drawing helpers owned by this viewer.
@@ -567,6 +574,7 @@ class Viewer {
   set dataHasChanged(value) {
     // console.log('DATA', value)
     this._dataHasChanged = value;
+    if (!value && this.figure.active) { this.figure.markClean(); }
   }
 
   /**
@@ -644,24 +652,34 @@ class Viewer {
    * @param {Boolean} fast -  After resize, should the viewer be draw redrawn fast.
    */
   resize(width, height, keepAspectRatio = true, fast) {
-    this._width = width || this.width;
-    this._height = height || this.height;
+    const viewport = this.figure.viewport;
+    this.figure.fit(width || viewport.width, height || viewport.height);
+    if (!this.figure.active) {
+      this._resizeCanvas(this.figure.viewport.width, this.figure.viewport.height, fast);
+    }
+  }
+
+  /** Resize the logical drawing layers. Browser fitting of a prepared figure skips this step. @private */
+  _resizeCanvas(width, height, fast, redraw = true) {
+    this._width = width;
+    this._height = height;
 
     this._wrapper
       .style('width', `${this.width}px`)
       .style('height', `${this.height}px`);
 
     this.canvas.resize(this.width, this.height);
+    // A JSON load has disposed the previous label renderer and will draw the new map.
+    if (this.loading) { return; }
 
     // Hide Color Picker: otherwise it may disappear off the screen
     this.colorPicker.close();
 
-    this.layout._adjustProportions();
-    this.refreshCanvasLayer();
-
-    this.draw(fast);
-
-    // this.trigger('resize');
+    this.layout._adjustProportions(this.figure.active ? {duration: 0} : {});
+    if (redraw) {
+      this.refreshCanvasLayer();
+      this.draw(fast);
+    }
   }
 
   /**
@@ -739,7 +757,8 @@ class Viewer {
     if (!utils.validate(keys, validKeys)) { return; }
 
     // Special Case for Resizing - we don't want to update width and height separately
-    if (keys.includes('width') && keys.includes('height')) {
+    if ((keys.includes('width') && keys.includes('height')) ||
+      (this.figure.active && (keys.includes('width') || keys.includes('height')))) {
       this.resize(attributes.width, attributes.height);
       keys = keys.filter( i => i !== 'width' && i !== 'height' );
     }
@@ -2003,7 +2022,9 @@ class Viewer {
     this.events.trigger(event, object);
     // Almost all events will results in data changing with the following exceptions
     const eventsToIgnoreForDataChange = ['viewer-update', 'cgv-json-load', 'bookmarks-shortcut', 'zoom-start', 'zoom', 'zoom-end', 'centerLine-update'];
-    if (!this.loading && !eventsToIgnoreForDataChange.includes(event)) {
+    const changedFigure = !this.loading && !this.dataHasChanged && this.figure.active &&
+      this.figure.hasChanged(event);
+    if (!this.loading && (changedFigure || !eventsToIgnoreForDataChange.includes(event))) {
       // console.log(event, object)
       // Also need to ignore track-update with loadProgress
       // const attributeKeys = object && object.attributes && Object.keys(object.attributes);

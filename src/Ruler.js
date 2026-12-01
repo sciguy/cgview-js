@@ -517,6 +517,11 @@ class Ruler extends CGObject {
     const attachmentPosition = this.layout.clockPositionForBp(bp, position === 'outer');
     const labelWidth = this.font.width(ctx, label);
     const labelPt = utils.rectOriginForAttachementPoint(labelAnchor, attachmentPosition, labelWidth, this.font.height);
+    if (this.viewer.figure.active && this.viewer.format === 'linear') {
+      // An interval can end exactly on a major tick. Keep its printed value legible.
+      if (labelAnchor.x < -0.5 || labelAnchor.x > this.canvas.width + 0.5) { return; }
+      labelPt.x = utils.constrain(labelPt.x, 1, Math.max(1, this.canvas.width - labelWidth - 1));
+    }
     this._drawHorizontalLabel(ctx, label, labelPt.x, labelPt.y + this.font.height);
   }
 

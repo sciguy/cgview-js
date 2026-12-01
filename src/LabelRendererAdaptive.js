@@ -151,9 +151,12 @@ export default class LabelRendererAdaptive {
   }
 
   _start(input) {
-    const displayedFeatures = new Set([...this.motion].filter(([, s]) => s.opacity >= 0.01).map(([feature]) => feature));
-    this.job = {input, previous: this.completed, displayedFeatures,
-      steps: this._steps(input, this.completed, displayedFeatures),
+    // Cold loads and interactive sessions must select identical figure labels.
+    const previous = this.figureMode ? undefined : this.completed;
+    const displayedFeatures = this.figureMode ? new Set() :
+      new Set([...this.motion].filter(([, s]) => s.opacity >= 0.01).map(([feature]) => feature));
+    this.job = {input, previous, displayedFeatures,
+      steps: this._steps(input, previous, displayedFeatures),
       started: performance.now(), cpuMs: 0, slices: 0, maxSliceMs: 0};
   }
 
@@ -191,7 +194,17 @@ export default class LabelRendererAdaptive {
 
   draw(frame) {
     const input = this._input(frame);
+    const figureMode = Boolean(this.annotation.viewer.figure?.active);
+    if (!frame.exporting && this.figureMode !== figureMode) {
+      this.reset();
+      this.figureMode = figureMode;
+    }
     if (frame.exporting) {
+      if (figureMode) {
+        const layout = drain(this._steps(input, undefined, new Set()));
+        this._paint(frame, layout.placed.map(node => this._target(node)));
+        return;
+      }
       const live = liveWork.get(this.annotation);
       const byFeature = new Map(frame.labels.map(label => [label.feature, label]));
       const history = live?.job?.previous || live?.completed;
@@ -263,7 +276,7 @@ export default class LabelRendererAdaptive {
       this._paint(frame, layout.placed.map(node => this._target(node, map)));
       return;
     }
-    const immediate = !ANIMATE_LABELS || frame.reducedMotion || !previous || previous.map.circular !== map.circular;
+    const immediate = this.figureMode || !ANIMATE_LABELS || frame.reducedMotion || !previous || previous.map.circular !== map.circular;
     const wasMoving = this.stats.phase === 'animating';
     const capacity = measuredCapacity ?? (cached ? this.stats.capacity : measureLabelCapacity(capacityCandidates, map, {...options, padding: layout.padding}));
     this.layout = layout;

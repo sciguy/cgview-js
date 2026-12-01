@@ -250,16 +250,39 @@ class Canvas {
     this.height = height;
     for (const layerName of this.layerNames) {
       const layerNode = this.layers(layerName).node;
-      // Note, here the width/height will take into account the pixelRatio
-      layerNode.width = this.width;
-      layerNode.height = this.height;
-      // Note, here the width/height will be the same as viewer (no pixel ratio)
       layerNode.style.width = `${width}px`;
       layerNode.style.height = `${height}px`;
 
-      utils.scaleResolution(layerNode, this.pixelRatio);
+      if (this.viewer.figure.active) {
+        layerNode.width = Math.max(1, Math.round(width * this.pixelRatio));
+        layerNode.height = Math.max(1, Math.round(height * this.pixelRatio));
+        layerNode.getContext('2d').setTransform(layerNode.width / width, 0, 0, layerNode.height / height, 0, 0);
+      } else {
+        layerNode.width = width;
+        layerNode.height = height;
+        utils.scaleResolution(layerNode, this.pixelRatio);
+      }
     }
     this.layout.updateScales();
+  }
+
+  /**
+   * Resolve a mouse or touch event to logical canvas coordinates after display fitting.
+   * @param {Event} event Browser mouse, wheel, pointer or touch event.
+   * @returns {{x: number, y: number}} Logical position relative to the UI layer.
+   */
+  pointForEvent(event) {
+    const touches = event.touches;
+    if (touches?.length || this.viewer.figure.active) {
+      const rect = this.node('ui').getBoundingClientRect();
+      const points = touches?.length ? Array.from(touches) : [event];
+      if (rect.width &amp;&amp; rect.height &amp;&amp; Number.isFinite(points[0].clientX)) {
+        const x = points.reduce((sum, p) => sum + p.clientX, 0) / points.length;
+        const y = points.reduce((sum, p) => sum + p.clientY, 0) / points.length;
+        return {x: (x - rect.left) * this.width / rect.width, y: (y - rect.top) * this.height / rect.height};
+      }
+    }
+    return {x: event.offsetX, y: event.offsetY};
   }
 
   /**
