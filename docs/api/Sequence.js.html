@@ -124,6 +124,7 @@ import CGRange from './CGRange';
 import Contig from './Contig';
 import SequenceExtractor from './SequenceExtractor';
 import SequenceTranslation from './SequenceTranslation';
+import ContigSettings from './ContigSettings';
 import SequenceGlyphCache from './SequenceGlyphCache';
 import {CELL_VERTICAL_PADDING, traceChevron, traceCurvedChevron} from './SequenceCell';
 import Color from './Color';
@@ -213,6 +214,7 @@ const BASE_BOX_ARROW_FULL_PIXELS = 10;
  * [seq](#seq)&lt;sup>iu&lt;/sup>         | String    | The map sequence.
  * [length](#length)&lt;sup>iu&lt;/sup>   | Number    | The length of the sequence. This is ignored if a seq is provided. [Default: 1000]
  * [contigs](#contigs)&lt;sup>iu&lt;/sup> | Array     | Array of contigs. Contigs are ignored if a seq is provided.
+ * [contigSettings](#contigSettings) | Object | Shared contig gap, boundary styles, and label visibility, font, orientation and position. See {@link ContigSettings}.
  * [font](#font)                    | String    | A string describing the font [Default: 'SansSerif, plain, 14']. See {@link Font} for details.
  * [color](#color)                  | String    | A string describing the sequence color [Default: 'black']. See {@link Color} for details.
  * [baseDisplayMode](#baseDisplayMode) | String | Base presentation: `coloredBoxes`, `uniformBoxes`, or `lettersOnly` [Default: `coloredBoxes`].
@@ -263,6 +265,7 @@ class Sequence extends CGObject {
     this.font = utils.defaultFor(options.font, 'sans-serif, plain, 14');
 
     this._contigs = new CGArray();
+    this._contigSettings = new ContigSettings(this, options.contigSettings ?? {});
 
     this.createMapContig(options);
     this._translation = new SequenceTranslation(this, options.translation);
@@ -441,6 +444,9 @@ class Sequence extends CGObject {
     // return this._length;
     return this.mapContig.length;
   }
+
+  /** @member {ContigSettings} - Display options shared by all contigs in both map formats. */
+  get contigSettings() { return this._contigSettings; }
 
   // set length(value) {
   //   if (value) {
@@ -968,13 +974,16 @@ class Sequence extends CGObject {
   contigForBp(bp) {
     // FIXME: could be sped up with a binary search
     if (this.hasMultipleContigs) {
+      let previous;
       for (let i = 0, len = this._contigs.length; i &lt; len; i++) {
+        if (!this._contigs[i].visible) { continue; }
         if (bp &lt;= this._contigs[i].lengthOffset) {
-          return this._contigs[i - 1];
+          return previous;
         }
+        previous = this._contigs[i];
       }
       // Must be in last contig
-      return this._contigs[this._contigs.length - 1];
+      return previous;
     }
   }
 
@@ -1437,9 +1446,8 @@ class Sequence extends CGObject {
   }
 
   invertColors() {
-    this.update({
-      color: this.color.invert().rgbaString
-    });
+    this.update({color: this.color.invert().rgbaString});
+    this.contigSettings.invertColors();
     if (this.translation.visible || this.translation._configured) {
       this.translation.invertColors();
     }
@@ -1472,6 +1480,7 @@ class Sequence extends CGObject {
     const json = {
       font: this.font.string,
       color: this.color.rgbString,
+      contigSettings: this.contigSettings.toJSON(options),
       contigs: this._contigs.map( c => c.toJSON(options) )
     };
     // Optionally add default values

@@ -165,7 +165,7 @@ class Selection {
     const marqueeStartElementTypes = [undefined, 'feature', 'label', 'plot', 'backbone', 'contig'];
     const shiftKeyDown = Boolean(event.d3 && event.d3.shiftKey);
     const primaryButton = event.d3?.button === 0;
-    return Boolean(this.enabled && shiftKeyDown && primaryButton && marqueeStartElementTypes.includes(event.elementType));
+    return Boolean(this.enabled && shiftKeyDown && primaryButton && !event.inGap && marqueeStartElementTypes.includes(event.elementType));
   }
 
   /**

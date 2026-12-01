@@ -96,8 +96,9 @@
 # Map Scales
 
 CGView uses 3 different scales (x, y, bp) to keep track of map coordinates and basepair position.
-The scales are [d3.scaleLinear](https://github.com/d3/d3-scale#linear-scales) objects
-and map a continuous input domain to a continuous output range.
+For continuous maps the scales are [d3.scaleLinear](https://github.com/d3/d3-scale#linear-scales)
+objects. Segmented circular maps replace the bp scale with a discontinuous,
+read-only coordinate transform; x and y remain continuous d3 scales.
 
 The x and y scales relate the canvas (range) to the map coordindates (domain).
 The canvas origin is in the top left of the viewer and the coordinates move
@@ -105,7 +106,7 @@ in a positive direction towards the bottom-right.
 The map origin in the center of the map (0,0) and the coordinates move
 in a positive direction towards the top-right.
 The bp scale differs depending on the layout:
-   - Circular: the bp scale converts the circle angle to a basepair. This scale is not zoom dependent.
+   - Circular: the bp scale converts a biological basepair to a circle angle in radians. Its inverse converts angles to basepairs. This scale is not zoom dependent.
    - Linear: the bp scale converts basepair to distance on the x axis. This distance is zoom dependent.
 
 The scales are accessed directly through the viewer object, here shown as <em>cgv</em>.
@@ -118,6 +119,66 @@ cgv.scale
 
 ## Circular Layout
 <img src='../images/scale_circular.png' width='100%' style="max-width:700px;display:block;margin:auto">
+
+### Segmented coordinates in both layouts
+
+`sequence.contigSettings.gap` is a shared ratio from 0 to 1. Let `L` be the biological
+sequence length, `n` the visible contig count, and `k` the number of gaps:
+`n` for circular maps or `n - 1` for linear maps. A one-contig linear map has no gaps.
+
+```text
+f = k > 0 ? gap / 2 : 0
+q = k > 0 ? f / k : 0
+unitsPerBase = (1 - f) / L
+display(bp) = (bp - 0.5)*unitsPerBase + i*q
+bpEquivalentPerGap = q / unitsPerBase
+```
+
+Here `i` is the zero-based index of the visible contig containing `bp`.
+Display coordinates occupy a unit interval whose cell edges run from 0 to 1.
+Circular maps project this interval onto a full turn, keeping the center of base 1
+at twelve o'clock:
+
+```text
+origin = -pi/2 - pi*unitsPerBase
+angle(bp) = origin + 2*pi*display(bp)
+degreesPerGap = 360*q
+```
+
+Linear maps project the same geometry onto the current map width:
+
+```text
+x(bp) = mapLeft + mapWidth*display(bp)
+```
+
+Each biological base has cell edges at `bp - 0.5` and `bp + 0.5`. Drawing ranges
+are split by contig so the shared biological edge has two distinct display
+positions. Gaps have no biological coordinates. Their bp equivalent is their
+visual width measured in base-cell widths; no artificial bases are inserted.
+
+```js
+cgv.sequence.contigSettings.update({gap: 0.1}); // 5% total display space for gaps
+cgv.draw();
+cgv.canvas.pointForBp(101); // works in either format
+cgv.canvas.bpForPoint(point, {gap: 'none'}); // undefined inside a gap
+```
+
+The segmented bp scale supports `invert`, `copy`, `domain()` and `range()`.
+Configure it through the sequence and layout APIs. Linear zooming changes the
+scale range while retaining immutable contig geometry; copies keep their own
+range. Coordinates within a boundary base's outer half-cell invert to that base.
+The default inverse returns the nearest boundary base inside a gap, while
+`gap: 'none'` returns undefined.
+
+Visible ranges remain conservative biological envelopes for feature searches.
+Rendering splits those envelopes into continuous contig pieces. A viewport that
+contains only a gap has no visible sequence range. Mouse events use `inGap: true`
+and `bp: undefined` there. Wheel zoom preserves the display position under the
+pointer, and range navigation includes intervening gap space when fitting and
+centering the view.
+
+See the [contig example](../examples/example-contigs.html#segmented-maps)
+for the API, JSON behavior and interactive controls.
 
 ---
 

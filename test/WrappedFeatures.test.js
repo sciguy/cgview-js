@@ -1,6 +1,7 @@
 import Viewer from '../src/Viewer';
 import CGRange from '../src/CGRange';
 import Sequence from '../src/Sequence';
+import LabelProjection from '../src/labels/LabelProjection';
 import settleExternalLabels from './helpers/settleExternalLabels';
 import plasmidAssembly from '../docs/test/maps/contigs_gcf_002285535_2.json';
 
@@ -77,6 +78,20 @@ describe('Contig-local wrapped features', () => {
     expect(draw.mock.calls.map(([options]) => [options.start, options.stop])).toEqual(expected);
     expect(draw.mock.calls.map(([options]) => options.decoration)).toEqual(options.strand === 1 ?
       ['arc', 'clockwise-arrow'] : ['counterclockwise-arrow', 'arc']);
+  });
+
+  test.each(['circular', 'linear'])('keeps label ranges on the middle contig with gaps in %s display', format => {
+    const feature = createViewer({format});
+    viewer.sequence.contigSettings.update({gap: 0.2});
+    viewer.layout.updateLayout(true);
+    const expectedRanges = [[190, 200], [101, 110]];
+    expect(viewer.annotation._featureLabelRenderer._featureRanges(feature)).toEqual(expectedRanges);
+
+    const projection = new LabelProjection(viewer.annotation);
+    const map = projection._map(50);
+    const [candidate] = projection._candidates([feature.label], map);
+    const bpRanges = candidate.ranges.map(range => range.map(position => Math.round(projection._bp(position, map))));
+    expect(bpRanges).toEqual(expectedRanges);
   });
 
   test('anchors external and inline labels to the visible contig segment', () => {

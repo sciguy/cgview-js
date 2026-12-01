@@ -52,7 +52,7 @@ import FeatureLabelRenderer from './FeatureLabelRenderer';
  * [labelMethod](#labelMethod) | String | Outside label method: 'adaptive', 'classic', or a registered custom renderer [Default: 'adaptive']
  * [labelDensity](#labelDensity) | Number | Outside label density, from Clean (0) to Maximum (1). Shared by Classic and Adaptive [Default: 0]
  * [keepLabelsInView](#keepLabelsInView) | Boolean | Keep outside labels within the viewport [Default: true]
- * [labelSpacing](#labelSpacing) | Number | Minimum spacing between outside labels, also used as viewport padding, in pixels [Default: 3]
+ * [labelSpacing](#labelSpacing) | Number | Minimum spacing between outside labels, also used as viewport padding, in pixels [Default: 3]. Adaptive triples the spacing between labels on different contigs when sequence.contigSettings.gap > 0.
  * [labelPosition](#labelPosition) | String | Where feature labels are drawn. Choices: 'outside', 'inline', 'auto'. With 'auto', outside labels are fallbacks for labels that do not fit inline [Default: 'auto']
  * [inlineLabelAllowShrinking](#inlineLabelAllowShrinking) | Boolean | Shrink inline labels down to the renderer's minimum font size [Default: true]
  * [inlineLabelAllowTruncation](#inlineLabelAllowTruncation) | Boolean | Truncate inline labels with an ellipsis when the full name cannot fit [Default: false]
@@ -451,7 +451,10 @@ class Annotation extends CGObject {
     this._externalLabels?.updateOptions(this._labelRendererOptions);
   }
 
-  /** Nonnegative outside-label spacing and viewport padding in pixels. Defaults to 3. */
+  /**
+   * Nonnegative outside-label spacing and viewport padding in pixels. Defaults to 3.
+   * Adaptive uses three times this spacing between different contigs when sequence.contigSettings.gap > 0.
+   */
   get labelSpacing() { return this._labelSpacing; }
   set labelSpacing(value) {
     const spacing = Number(value);
@@ -499,7 +502,7 @@ class Annotation extends CGObject {
     this._externalLabels.drawLabelLine(label, ctx, lineWidth);
   }
 
-  draw(innerCenterOffset, outerCenterOffset, fast) {
+  draw(innerCenterOffset, outerCenterOffset, fast, contigLabelBounds) {
     this._featureLabelRenderer.beginDraw();
     if (!['outside', 'auto'].includes(this.labelPosition)) {
       this._visibleLabels = new CGArray();
@@ -533,7 +536,7 @@ class Annotation extends CGObject {
     if (this.onlyDrawFavorites) {
       possibleLabels = this._onlyFavoriteLabels(possibleLabels);
     }
-    this._externalLabels.draw(possibleLabels, innerCenterOffset, outerCenterOffset, fast);
+    this._externalLabels.draw(possibleLabels, innerCenterOffset, outerCenterOffset, fast, contigLabelBounds);
   }
 
   /**

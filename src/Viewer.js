@@ -1541,6 +1541,25 @@ class Viewer {
       const bpLength = this.sequence.lengthOfRange(start, stop);
       const bp = this.sequence.addBp(start, bpLength / 2);
 
+      if (this.layout.circularMap) {
+        const a = this.scale.bp(start);
+        const b = this.scale.bp(stop) + (stop < start ? Math.PI * 2 : 0);
+        const span = Math.max(b - a, this.layout.circularMap.radiansPerBp);
+        const zoom = this.width / (span * this.backbone.centerOffset);
+        this.zoomTo(bp, zoom, {...options, _centerAngle: (a + b) / 2});
+        return;
+      }
+
+      if (this.layout.segmentedMap) {
+        const mapping = this.layout.segmentedMap;
+        // A wrapped range has pieces at both ends of a linear map.
+        const a = stop < start ? 0 : mapping.positionForBp(start);
+        const b = stop < start ? 1 : mapping.positionForBp(stop);
+        const zoom = 1 / Math.max(b - a, mapping.unitsPerBp);
+        this.zoomTo(bp, zoom, {...options, _centerPosition: (a + b) / 2});
+        return;
+      }
+
       const zoomFactor = this.layout.zoomFactorForLength(bpLength);
 
       // this.zoomTo(bp, zoomFactor, duration, ease, callback);
@@ -1575,7 +1594,7 @@ class Viewer {
         return function(t) {
           if (isCircular && startProps.zoomFactor > backboneZoomThreshold && endProps.zoomFactor > backboneZoomThreshold) {
             // Move along map backbone
-            const domains = layout.domainsFor(intermProps(t).bp, intermProps(t).zoomFactor, intermProps(t).bbOffset);
+            const domains = layout.domainsFor(intermProps(t).bp, intermProps(t).zoomFactor, intermProps(t).bbOffset, intermProps(t).angle);
             self.scale.x.domain([domains[0], domains[1]]);
             self.scale.y.domain([domains[2], domains[3]]);
           } else {
@@ -1651,7 +1670,7 @@ class Viewer {
   // Returns an object: {startProps, endProps}
   // Both startProps and endProps contain:
   // - bp, zoomFactor, bbOffset, domainX0, domainX1, domainY0, domainY1
-  _moveProps(bp=this.bp, zoomFactor=this.zoomFactor, bbOffset=this.bbOffset) {
+  _moveProps(bp=this.bp, zoomFactor=this.zoomFactor, bbOffset=this.bbOffset, centerAngle) {
     // Current Domains
     const domainX = this.scale.x.domain();
     const domainY = this.scale.y.domain();
@@ -1673,7 +1692,7 @@ class Viewer {
       }
     }
       
-    const endDomains = this.layout.domainsFor(bp, zoomFactor, bbOffset);
+    const endDomains = this.layout.domainsFor(bp, zoomFactor, bbOffset, centerAngle);
 
     const startProps = {
       bp: startBp, zoomFactor: this.zoomFactor, bbOffset: this.bbOffset,
@@ -1684,6 +1703,17 @@ class Viewer {
       bp: endBp, zoomFactor: zoomFactor, bbOffset: bbOffset,
       domainX0: endDomains[0], domainX1: endDomains[1], domainY0: endDomains[2], domainY1: endDomains[3]
     };
+
+    if (this.layout.circularMap && bp) {
+      // Interpolate display angles so transitions traverse empty gaps smoothly.
+      const tau = Math.PI * 2;
+      const centerX = this.scale.x.invert(this.width / 2);
+      const centerY = this.scale.y.invert(this.height / 2);
+      startProps.angle = utils.angleFromPosition(centerX, centerY);
+      const endAngle = centerAngle ?? this.scale.bp(bp);
+      const delta = ((endAngle - startProps.angle + Math.PI) % tau + tau) % tau - Math.PI;
+      endProps.angle = startProps.angle + delta;
+    }
 
     return {startProps, endProps};
   }
@@ -1724,7 +1754,7 @@ class Viewer {
     const zoomExtent = self._zoom.scaleExtent();
     zoomFactor = utils.constrain(zoomFactor, zoomExtent[0], zoomExtent[1]);
 
-    const { startProps, endProps } = this._moveProps(bp, zoomFactor, bbOffset);
+    const { startProps, endProps } = this._moveProps(bp, zoomFactor, bbOffset, options._centerAngle ?? options._centerPosition);
 
     const isCircular = this.settings.format === 'circular';
 
@@ -1737,7 +1767,7 @@ class Viewer {
 
           if (isCircular && startProps.zoomFactor > backboneZoomThreshold && endProps.zoomFactor > backboneZoomThreshold) {
             // Move along map backbone
-            const domains = layout.domainsFor(intermProps(t).bp, intermProps(t).zoomFactor, intermProps(t).bbOffset);
+            const domains = layout.domainsFor(intermProps(t).bp, intermProps(t).zoomFactor, intermProps(t).bbOffset, intermProps(t).angle);
             self.scale.x.domain([domains[0], domains[1]]);
             self.scale.y.domain([domains[2], domains[3]]);
           } else {

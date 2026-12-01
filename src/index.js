@@ -16,6 +16,7 @@ import { CodonTables, CodonTable } from './CodonTable';
 import Color from './Color';
 import ColorPicker from './ColorPicker';
 import Contig from './Contig';
+import ContigSettings from './ContigSettings';
 import Debug from './Debug';
 import Divider from './Divider';
 import Dividers from './Dividers';
@@ -74,6 +75,7 @@ export {
   Color,
   ColorPicker,
   Contig,
+  ContigSettings,
   Debug,
   Divider,
   Dividers,

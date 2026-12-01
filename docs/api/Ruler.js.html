@@ -126,6 +126,7 @@ import * as d3 from 'd3';
 
 const LABEL_POSITIONS = ['inside', 'outside', 'both', 'none'];
 const LABEL_ORIENTATIONS = ['horizontal', 'curved'];
+const COORDINATE_SYSTEMS = ['map', 'contig'];
 const LABEL_HALO_WIDTH = 5;
 const CURVED_LABEL_CACHE_LIMIT = 64;
 
@@ -146,6 +147,7 @@ const CURVED_LABEL_CACHE_LIMIT = 64;
  * ---------------------------------|-----------|------------
  * [font](#font)                    | String    | A string describing the font [Default: 'sans-serif, plain, 10']. See {@link Font} for details.
  * [color](#color)                  | String    | A string describing the color [Default: 'black']. See {@link Color} for details.
+ * [coordinateSystem](#coordinateSystem) | String | Coordinate numbering: 'map' for cumulative positions, or 'contig' to restart at 1 in each contig [Default: 'map']
  * [labelPosition](#labelPosition)  | String    | Side on which labels are drawn: 'inside', 'outside', 'both', or 'none' [Default: 'inside']
  * [labelOrientation](#labelOrientation) | String | Label presentation: 'horizontal' or 'curved' [Default: 'curved']
  * [visible](CGObject.html#visible) | Boolean   | Rulers are visible [Default: true]
@@ -175,6 +177,7 @@ class Ruler extends CGObject {
     this._curvedLabelMeasurementCache = new Map();
     this._labelPosition = 'inside';
     this._labelOrientation = 'curved';
+    this._coordinateSystem = 'map';
     this.tickCount = utils.defaultFor(options.tickCount, 10);
     this.tickWidth = utils.defaultFor(options.tickWidth, 1);
     this.tickLength = utils.defaultFor(options.tickLength, 4);
@@ -184,6 +187,7 @@ class Ruler extends CGObject {
     this.color = new Color( utils.defaultFor(options.color, 'black') );
     this.labelPosition = utils.defaultFor(options.labelPosition, 'inside');
     this.labelOrientation = utils.defaultFor(options.labelOrientation, 'curved');
+    this.coordinateSystem = utils.defaultFor(options.coordinateSystem, 'map');
     this.lineCap = 'round';
 
     this.viewer.trigger('ruler-update', { attributes: this.toJSON({includeDefaults: true}) });
@@ -298,7 +302,27 @@ class Ruler extends CGObject {
   }
 
   /**
-   * @member {Array} - Get the array of Major Ticks.
+   * @member {String} - Coordinate numbering: 'map' (default) uses cumulative
+   * positions; 'contig' restarts at 1 in each visible contig's displayed sequence.
+   * Major and minor ticks use local coordinates in contig mode, with a shared
+   * interval based on the visible span. Works in both formats, with or without gaps.
+   * @example
+   * cgv.ruler.update({coordinateSystem: 'contig'});
+   * cgv.draw();
+   */
+  get coordinateSystem() {
+    return this._coordinateSystem;
+  }
+
+  set coordinateSystem(value) {
+    if (utils.validate(value, COORDINATE_SYSTEMS)) {
+      this._coordinateSystem = value;
+    }
+  }
+
+  /**
+   * @member {Array} - Get the major tick positions in map coordinates, regardless
+   * of the coordinate system used for the labels.
    */
   get majorTicks() {
     return this._majorTicks;
@@ -312,7 +336,8 @@ class Ruler extends CGObject {
   }
 
   /**
-   * @member {Array} - Get the array of Minor Ticks.
+   * @member {Array} - Get the minor tick positions in map coordinates, regardless
+   * of the coordinate system used for the labels.
    */
   get minorTicks() {
     return this._minorTicks;
@@ -389,6 +414,11 @@ class Ruler extends CGObject {
       }
     }
 
+    if (this.coordinateSystem === 'contig') {
+      this._updateContigTicks(start, stop, tickCount);
+      return;
+    }
+
     // Create Major ticks and tickStep
     if (stop > start) {
       majorTicks = majorTicks.concat( d3.ticks(start, stop, tickCount) );
@@ -456,12 +486,82 @@ class Ruler extends CGObject {
     this._tickFormater = this._createTickFormatter(majorTickStep);
   }
 
-  draw(innerCenterOffset, outerCenterOffset, layer = 'map') {
-    // console.log(innerCenterOffset, outerCenterOffset);
+  /**
+   * Generate ticks within visible contig ranges, restarting the grid at each
+   * contig. A shared interval limits tick density without assigning every small
+   * contig its own full ruler. Updates tick arrays, local values and formatter.
+   * @param {Number} start - First visible map bp; greater than stop means wrapping.
+   * @param {Number} stop - Last visible map bp; zero means no visible sequence.
+   * @param {Number} tickCount - Approximate number of major ticks across the view.
+   * @returns {undefined}
+   * @private
+   */
+  _updateContigTicks(start, stop, tickCount) {
+    this._majorTicks = [];
+    this._minorTicks = [];
+    this._contigOrigins = new Set();
+    this._contigTickValues = new Map();
+    this._majorTickStep = 0;
+    this._minorTickStep = 0;
+    this._tickFormater = this._createTickFormatter(0);
+    if (start &lt; 1 || stop &lt; 1 || !(tickCount > 0)) { return; }
+
+    const length = this.sequence.lengthOfRange(start, stop);
+    const majorStep = Math.max(1, d3.tickStep(0, Math.max(1, length - 1), tickCount));
+    if (!Number.isFinite(majorStep)) { return; }
+    const minorStep = majorStep % 5 === 0 ? majorStep / 5 : majorStep % 2 === 0 ? majorStep / 2 : 0;
+    this._majorTickStep = majorStep;
+    this._minorTickStep = minorStep;
+    this._tickFormater = this._createTickFormatter(majorStep);
+    const ranges = start > stop ? [[start, this.sequence.length], [1, stop]] : [[start, stop]];
+    for (const [rangeStart, rangeStop] of ranges) {
+      for (const contig of this.sequence.contigs()) {
+        if (!contig.visible || contig.length &lt; 1) { continue; }
+        const offset = contig.lengthOffset;
+        const localStart = Math.max(1, Math.ceil(rangeStart - offset));
+        const localStop = Math.min(contig.length, Math.floor(rangeStop - offset));
+        if (localStart > localStop) { continue; }
+        if (localStart === 1) { this._contigOrigins.add(offset + 1); }
+        for (let tick = Math.ceil(localStart / majorStep) * majorStep; tick &lt;= localStop; tick += majorStep) {
+          this._majorTicks.push(offset + tick);
+          this._contigTickValues.set(offset + tick, tick);
+        }
+        if (minorStep) {
+          for (let tick = Math.ceil(localStart / minorStep) * minorStep; tick &lt;= localStop; tick += minorStep) {
+            if (tick !== 1 &amp;&amp; tick % majorStep) { this._minorTicks.push(offset + tick); }
+          }
+        }
+      }
+    }
+  }
+
+  /**
+   * Format a generated major tick using the selected coordinate system.
+   * @param {Number} bp - Major tick position in map coordinates.
+   * @returns {String} Tick label without the bp suffix. Does not change state.
+   * @private
+   */
+  _labelForTick(bp) {
+    const value = this.coordinateSystem === 'contig' ? this._contigTickValues.get(bp) : bp;
+    return this.tickFormater(value);
+  }
+
+  /**
+   * Refresh tick positions and formatting before labels are measured for this view.
+   * @param {Number} innerCenterOffset - Inner ruler offset before spacing.
+   * @param {Number} outerCenterOffset - Outer ruler offset before spacing.
+   * @returns {void} Updates the visible ruler's tick data without drawing.
+   * @private
+   */
+  prepareTicks(innerCenterOffset, outerCenterOffset) {
+    if (this.visible) { this._updateTicks(innerCenterOffset - this.spacing, outerCenterOffset + this.spacing); }
+  }
+
+  draw(innerCenterOffset, outerCenterOffset, layer = 'map', ticksPrepared = false) {
     if (this.visible) {
+      if (!ticksPrepared) { this.prepareTicks(innerCenterOffset, outerCenterOffset); }
       innerCenterOffset -= this.spacing;
       outerCenterOffset += this.spacing;
-      this._updateTicks(innerCenterOffset, outerCenterOffset);
       const insideLabels = ['inside', 'both'].includes(this.labelPosition);
       const outsideLabels = ['outside', 'both'].includes(this.labelPosition);
       this.drawForCenterOffset(innerCenterOffset, 'inner', insideLabels, layer);
@@ -479,19 +579,25 @@ class Ruler extends CGObject {
     ctx.textAlign = 'left';
     // ctx.textBaseline = 'top';
     ctx.textBaseline = 'alphabetic'; // The default baseline works best across canvas and svg
-    // Draw Tick for first bp (Origin)
-    this.canvas.radiantLine(layer, 1, centerOffset, tickLength, this.tickWidth * 2, this.color.rgbaString, this.lineCap);
+    // Mark the map origin, or the visible origin of each contig.
+    const origins = this.coordinateSystem === 'contig' ? this._contigOrigins : new Set([1]);
+    for (const bp of origins) {
+      this.canvas.radiantLine(layer, bp, centerOffset, tickLength, this.tickWidth * 2, this.color.rgbaString, this.lineCap);
+    }
     // Draw Major ticks
     this.majorTicks.forEach( (bp) => {
-      this.canvas.radiantLine(layer, bp, centerOffset, tickLength, this.tickWidth, this.color.rgbaString, this.lineCap);
+      if (this.coordinateSystem === 'map' || !origins.has(bp)) {
+        this.canvas.radiantLine(layer, bp, centerOffset, tickLength, this.tickWidth, this.color.rgbaString, this.lineCap);
+      }
       if (drawLabels) {
-        const label = this.tickFormater(bp);
+        const label = this._labelForTick(bp);
         this.drawLabel(bp, label, centerOffset, position, layer);
       }
     });
     // Draw Minor ticks
     for (const bp of this.minorTicks) {
       if (bp > this.sequence.length) { break; }
+      if (this.layout.segmentedMap &amp;&amp; bp &lt; 1) { continue; }
       this.canvas.radiantLine(layer, bp, centerOffset, tickLength / 2, this.tickWidth, this.color.rgbaString, this.lineCap);
     }
   }
@@ -574,7 +680,7 @@ class Ruler extends CGObject {
   update(attributes) {
     this.viewer.updateRecords(this, attributes, {
       recordClass: 'Ruler',
-      validKeys: ['color', 'font', 'labelPosition', 'labelOrientation', 'visible']
+      validKeys: ['color', 'font', 'coordinateSystem', 'labelPosition', 'labelOrientation', 'visible']
     });
     this.viewer.trigger('ruler-update', { attributes });
   }
@@ -586,6 +692,7 @@ class Ruler extends CGObject {
     const json = {
       font: this.font.string,
       color: this.color.rgbaString,
+      coordinateSystem: this.coordinateSystem,
       labelPosition: this.labelPosition,
       labelOrientation: this.labelOrientation,
       // visible: this.visible

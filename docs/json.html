@@ -106,7 +106,7 @@ subsequent redraws. Ordered `locations` may cross the contig origin between
 locations; each individual location still has its start at or before its stop.
 
 The following two options are available for most sections of the JSON but are
-only present when they have non-default values (see the first [feature](#lines.112-125) for an example with non-default values):
+only present when they have non-default values (see the first [feature](#lines.123-136) for an example with non-default values):
 - _visible_ [Default: true]
 - _meta_ [Default: {}].  The _meta_ key is a place to store [user/app-defined meta data](tutorials/details-meta-data.html).
 
@@ -114,6 +114,12 @@ Ruler labels can be placed `inside`, `outside`, on `both` sides, or hidden with
 `none` while retaining the ruler ticks. Their orientation can be `horizontal`
 or `curved` (the default); curved labels follow circular maps and fall back to horizontal text
 in linear maps.
+
+Set `ruler.coordinateSystem` to `"contig"` to restart tick positions and labels
+at base 1 of each contig's displayed sequence. The default, `"map"`, uses
+cumulative map coordinates. Both modes use bp units and work in circular and
+linear maps, with or without gaps. In contig mode, the tick interval is shared
+across the visible span; zoom in to see more detail on short contigs.
 
 Captions and the legend default to a rectangular background (`backgroundStyle: "rect"`).
 Use `"halo"` for text halos and, in the legend, swatch outlines. Omit `backgroundColor`
@@ -123,6 +129,46 @@ Feature and backbone borders use automatic colors when `settings.borderColor`
 is omitted or `null`. Each fill is blended 50% toward black on light backgrounds
 or white on dark backgrounds, preserving opacity. Saved maps use `null` for this
 automatic mode; an explicit color applies the same border color to all elements.
+
+Segmented maps can set `sequence.contigSettings.gap` to a number from `0` to `1`, shared by
+circular and linear formats. Zero disables gaps; 1 reserves half the display span
+for gaps. The default is omitted when saving. Circular maps have a gap after every
+visible contig; linear maps have gaps only between contigs. Biological lengths and
+coordinates remain unchanged. See the [contig example](examples/example-contigs.html#segmented-maps).
+
+Set `sequence.contigSettings.showEdges` to `true` to draw lines across the tracks at both
+edges of each visible contig. Lines are radial on circular maps and vertical on
+linear maps. Set `sequence.contigSettings.edgeColor` and `sequence.contigSettings.edgeThickness`
+to override their color and pixel width. Omit either option or set it to `null`
+to follow the corresponding `dividers.track` value, including future changes.
+Inherited values are omitted when saving, or written as `null` with
+`includeDefaults`. A thickness of `0` hides the lines. Widths stay fixed during
+zoom, and the track divider's visibility does not affect contig lines.
+This also works when `sequence.contigSettings.gap` is zero; shared edges have one line.
+The default is `false`.
+
+Set `sequence.contigSettings.showLabels` to `true` to show full contig names.
+Each name starts at its contig's midpoint. As you zoom or pan, it moves toward
+the middle of the visible portion. If a circular contig has several visible
+arcs, the longest arc with room for the name is tried first.
+Set `sequence.contigSettings.labelFont` to
+a `family,style,size` string such as `serif,italic,16`. The default font is
+`sans-serif,bold,12`. Names appear when they fit their contig and viewport and
+leave room for other names, captions and the legend. They also work with gaps off.
+
+Set `sequence.contigSettings.labelPosition` to `inside` (default), `outside`, or
+`both`. On a linear map, inside is below the tracks and outside is above them.
+With `both`, each side is checked independently. Outside contig names clear
+the outer ruler and reserve their text area before feature labels are placed.
+Feature leader lines can pass behind a contig name's halo.
+
+The same `sequence.contigSettings.labelOrientation` applies to both formats.
+
+| Value | Circular maps | Linear maps |
+| --- | --- | --- |
+| `curved` | Follows the contig arc | Reads left to right |
+| `radial` (default) | Extends along a spoke on the selected side of the ruler | Reads bottom to top above the contig and top to bottom below it |
+| `horizontal` | Reads left to right | Reads left to right |
 
 ```json
 {
@@ -155,6 +201,7 @@ automatic mode; an explicit color applies the same border color to all elements.
         "ruler": {
             "font": "sans-serif,plain,10",
             "color": "rgba(0,0,0,1)",
+            "coordinateSystem": "map",
             "labelPosition": "inside",
             "labelOrientation": "curved"
         },
@@ -216,6 +263,16 @@ automatic mode; an explicit color applies the same border color to all elements.
             "font": "sans-serif,plain,14",
             "baseDisplayMode": "coloredBoxes",
             "baseTextOrientation": "curved",
+            "contigSettings": {
+                "gap": 0,
+                "showEdges": false,
+                "edgeColor": null,
+                "edgeThickness": null,
+                "showLabels": false,
+                "labelFont": "sans-serif,bold,12",
+                "labelOrientation": "radial",
+                "labelPosition": "inside"
+            },
             "contigs": [
                 {
                     "name": "CP021212",
@@ -297,6 +354,7 @@ automatic mode; an explicit color applies the same border color to all elements.
           case '"legend"':      return `<a class="json-link" href="api/Legend.html">${content}</a>`;
           case '"items"':       return `<a class="json-link" href="api/LegendItem.html">${content}</a>`;
           case '"sequence"':    return `<a class="json-link" href="api/Sequence.html">${content}</a>`;
+          case '"contigSettings"': return `<a class="json-link" href="api/ContigSettings.html">${content}</a>`;
           case '"contigs"':     return `<a class="json-link" href="api/Contig.html">${content}</a>`;
           case '"features"':    return `<a class="json-link" href="api/Feature.html">${content}</a>`;
           case '"plots"':       return `<a class="json-link" href="api/Plot.html">${content}</a>`;

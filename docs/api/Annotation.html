@@ -179,7 +179,7 @@ shared outside-label options and compatibility with older maps.</p>
 <tr>
 <td><a href="#labelSpacing">labelSpacing</a></td>
 <td>Number</td>
-<td>Minimum spacing between outside labels, also used as viewport padding, in pixels [Default: 3]</td>
+<td>Minimum spacing between outside labels, also used as viewport padding, in pixels [Default: 3]. Adaptive triples the spacing between labels on different contigs when sequence.contigSettings.gap &gt; 0.</td>
 </tr>
 <tr>
 <td><a href="#labelPosition">labelPosition</a></td>
@@ -1090,7 +1090,8 @@ placement is unavailable.</p>
 <dd>
 
     <div class="description">
-        <p>Nonnegative outside-label spacing and viewport padding in pixels. Defaults to 3.</p>
+        <p>Nonnegative outside-label spacing and viewport padding in pixels. Defaults to 3.
+Adaptive uses three times this spacing between different contigs when sequence.contigSettings.gap &gt; 0.</p>
     </div>
 
 
@@ -2475,7 +2476,7 @@ placement is unavailable.</p>
 
 
         <div class="tag-source">
-            <a href="Annotation.js.html">Annotation.js</a>, <a href="Annotation.js.html#line555">line 555</a>
+            <a href="Annotation.js.html">Annotation.js</a>, <a href="Annotation.js.html#line558">line 558</a>
         </div>
 
     </div>
@@ -2649,7 +2650,7 @@ placement is unavailable.</p>
 
 
         <div class="tag-source">
-            <a href="Annotation.js.html">Annotation.js</a>, <a href="Annotation.js.html#line544">line 544</a>
+            <a href="Annotation.js.html">Annotation.js</a>, <a href="Annotation.js.html#line547">line 547</a>
         </div>
 
     </div>

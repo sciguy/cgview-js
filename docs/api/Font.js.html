@@ -180,8 +180,7 @@ class Font extends Events  {
   }
 
   set string(value) {
-    value = value.replace(/ +/g, '');
-    const parts = value.split(',');
+    const parts = value.split(',').map(part => part.trim());
     if (parts.length === 3) {
       this._family = parts[0];
       this._style = parts[1];

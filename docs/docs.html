@@ -99,6 +99,7 @@
         <li><a class='side-link indent' href='#s.Bookmark'>Bookmark</a></li>
         <li><a class='side-link indent' href='#s.Backbone'>Backbone</a></li>
         <li><a class='side-link indent' href='#s.Sequence'>Sequence</a></li>
+        <li><a class='side-link indent' href='#s.ContigSettings'>ContigSettings</a></li>
         <li><a class='side-link indent' href='#s.Contig'>Contig</a></li>
         <li><a class='side-link indent' href='#s.Ruler'>Ruler</a></li>
         <li><a class='side-link indent' href='#s.Divider'>Divider</a></li>
@@ -812,7 +813,7 @@ Attribute                        | Type      | Description
 [labelMethod](api/Annotation.html#labelMethod) | String | Outside label method: 'adaptive', 'classic', or a registered custom renderer [Default: 'adaptive']
 [labelDensity](api/Annotation.html#labelDensity) | Number | Outside label density, from Clean (0) to Maximum (1). Shared by Classic and Adaptive [Default: 0]
 [keepLabelsInView](api/Annotation.html#keepLabelsInView) | Boolean | Keep outside labels within the viewport [Default: true]
-[labelSpacing](api/Annotation.html#labelSpacing) | Number | Minimum spacing between outside labels, also used as viewport padding, in pixels [Default: 3]
+[labelSpacing](api/Annotation.html#labelSpacing) | Number | Minimum spacing between outside labels, also used as viewport padding, in pixels [Default: 3]. Adaptive triples the spacing between labels on different contigs when sequence.contigSettings.gap > 0.
 [labelPosition](api/Annotation.html#labelPosition) | String | Where feature labels are drawn. Choices: 'outside', 'inline', 'auto'. With 'auto', outside labels are fallbacks for labels that do not fit inline [Default: 'auto']
 [inlineLabelAllowShrinking](api/Annotation.html#inlineLabelAllowShrinking) | Boolean | Shrink inline labels down to the renderer's minimum font size [Default: true]
 [inlineLabelAllowTruncation](api/Annotation.html#inlineLabelAllowTruncation) | Boolean | Truncate inline labels with an ellipsis when the full name cannot fit [Default: false]
@@ -880,6 +881,7 @@ Attribute                        | Type      | Description
 [seq](api/Sequence.html#seq)<sup>iu</sup>         | String    | The map sequence.
 [length](api/Sequence.html#length)<sup>iu</sup>   | Number    | The length of the sequence. This is ignored if a seq is provided. [Default: 1000]
 [contigs](api/Sequence.html#contigs)<sup>iu</sup> | Array     | Array of contigs. Contigs are ignored if a seq is provided.
+[contigSettings](api/Sequence.html#contigSettings) | Object | Shared contig gap, boundary styles, and label visibility, font, orientation and position. See <a href="api/ContigSettings.html"><code>ContigSettings</code></a>.
 [font](api/Sequence.html#font)                    | String    | A string describing the font [Default: 'SansSerif, plain, 14']. See <a href="api/Font.html"><code>Font</code></a> for details.
 [color](api/Sequence.html#color)                  | String    | A string describing the sequence color [Default: 'black']. See <a href="api/Color.html"><code>Color</code></a> for details.
 [baseDisplayMode](api/Sequence.html#baseDisplayMode) | String | Base presentation: `coloredBoxes`, `uniformBoxes`, or `lettersOnly` [Default: `coloredBoxes`].
@@ -890,6 +892,26 @@ Attribute                        | Type      | Description
 [meta](api/CGObject.html#meta)       | Object    | [Meta data](tutorials/details-meta-data.html)
 
 <sup>iu</sup> Ignored on Sequence update
+
+</section>
+<section id='s.ContigSettings'>
+
+## [ContigSettings](api/ContigSettings.html)
+
+Action | Method | Event
+-------|--------|------
+Update | [update()](api/ContigSettings.html#update) | sequence-contig-settings-update
+
+Attribute | Type | Description
+----------|------|------------
+[gap](api/ContigSettings.html#gap) | Number | Relative total gap size from 0 (off) to 1 (half the map), shared by both formats [Default: 0].
+[showEdges](api/ContigSettings.html#showEdges) | Boolean | Draw lines across the tracks at the start and end of each visible contig [Default: false].
+[edgeColor](api/ContigSettings.html#edgeColor) | String | Boundary line color. Omit or set to null to follow the track divider color.
+[edgeThickness](api/ContigSettings.html#edgeThickness) | Number | Boundary line width in pixels. Omit or set to null to follow the track divider thickness; 0 hides the lines.
+[showLabels](api/ContigSettings.html#showLabels) | Boolean | Show complete contig names where they fit [Default: false].
+[labelFont](api/ContigSettings.html#labelFont) | String | Font used to measure and draw contig names [Default: 'sans-serif,bold,12']. See <a href="api/Font.html"><code>Font</code></a>.
+[labelOrientation](api/ContigSettings.html#labelOrientation) | String | Contig label orientation: 'curved', 'radial', or 'horizontal' [Default: 'radial'].
+[labelPosition](api/ContigSettings.html#labelPosition) | String | Side of the map for contig labels: 'inside', 'outside', or 'both' [Default: 'inside'].
 
 </section>
 <section id='s.Contig'>
@@ -910,6 +932,7 @@ Attribute                        | Type      | Description
 [seq](api/Contig.html#seq)<sup>iu</sup>         | String    | The contig sequence.
 [length](api/Contig.html#length)<sup>iu</sup>   | Number    | The length of the sequence. This is ignored if a seq is provided.
 [orientation](api/Contig.html#orientation)      | String    | '+' for forward orientation and '-' for the reverse.
+[topology](api/Contig.html#topology)            | String    | Biological topology: circular, linear, or unknown [Default: unknown]. Independent of map format.
 [color](api/Contig.html#color)                  | Color     | A string describing the color [Default: 'black']. See <a href="api/Color.html"><code>Color</code></a> for details.
 [visible](api/CGObject.html#visible) | Boolean   | Contig is visible [Default: true].
 [meta](api/CGObject.html#meta)       | Object    | [Meta data](tutorials/details-meta-data.html)
@@ -930,6 +953,7 @@ Attribute                        | Type      | Description
 ---------------------------------|-----------|------------
 [font](api/Ruler.html#font)                    | String    | A string describing the font [Default: 'sans-serif, plain, 10']. See <a href="api/Font.html"><code>Font</code></a> for details.
 [color](api/Ruler.html#color)                  | String    | A string describing the color [Default: 'black']. See <a href="api/Color.html"><code>Color</code></a> for details.
+[coordinateSystem](api/Ruler.html#coordinateSystem) | String | Coordinate numbering: 'map' for cumulative positions, or 'contig' to restart at 1 in each contig [Default: 'map']
 [labelPosition](api/Ruler.html#labelPosition)  | String    | Side on which labels are drawn: 'inside', 'outside', 'both', or 'none' [Default: 'inside']
 [labelOrientation](api/Ruler.html#labelOrientation) | String | Label presentation: 'horizontal' or 'curved' [Default: 'curved']
 [visible](api/CGObject.html#visible) | Boolean   | Rulers are visible [Default: true]

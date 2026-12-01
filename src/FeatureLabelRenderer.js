@@ -77,20 +77,22 @@ class FeatureLabelRenderer {
   }
 
   _splitRange(start, stop) {
+    const mapping = this.viewer.layout.segmentedMap;
+    if (mapping) { return mapping.rangesFor(start, stop).map(range => [range.start, range.stop]); }
     if (start <= stop) { return [[start, stop]]; }
     return [[start, this.viewer.sequence.length], [1, stop]];
   }
 
   _featureRanges(feature) {
     if (!feature.hasLocations) {
-      return feature.mapStart <= feature.mapStop ? [[feature.mapStart, feature.mapStop]] :
-        feature.mapRanges.map(range => [range.start, range.stop]);
+      if (feature.mapStart <= feature.mapStop) { return this._splitRange(feature.mapStart, feature.mapStop); }
+      return feature.mapRanges.flatMap(range => this._splitRange(range.start, range.stop));
     }
 
     const ranges = [];
     for (const location of feature.locations) {
       const range = new CGRange(feature.contig, location[0], location[1]);
-      ranges.push(...range.mapRanges.map(segment => [segment.start, segment.stop]));
+      ranges.push(...this._splitRange(range.mapStart, range.mapStop));
     }
     return ranges;
   }
@@ -121,7 +123,8 @@ class FeatureLabelRenderer {
 
     // A circular label can remain continuous across the map origin. Linear
     // maps must keep the two edge segments separate.
-    if (this.viewer.format === 'circular' && !feature.hasLocations && feature.mapStart > feature.mapStop) {
+    if (this.viewer.format === 'circular' && !this.viewer.layout.segmentedMap &&
+      !feature.hasLocations && feature.mapStart > feature.mapStop) {
       const firstSegment = segments.find(segment => segment.start === 1);
       const lastSegment = segments.find(segment => segment.stop === this.viewer.sequence.length);
       if (firstSegment && lastSegment && firstSegment !== lastSegment) {

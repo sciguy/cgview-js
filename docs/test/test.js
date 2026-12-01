@@ -34,6 +34,7 @@ const showSequenceTest = false;
 const showTranslationTest = false;
 const showTrackSizingTest = false;
 const showBordersTest = false;
+const showSegmentedMapTest = false;
 const showPerformanceTest = false;
 const showLabelsTest = false;
 const showRulerTest = false;
@@ -201,7 +202,8 @@ cgv.on('cgv-json-load.border-testing', () => {
 });
 syncBorderControls();
 
-// Ruler Labels
+// Ruler coordinates and labels
+const rulerCoordinateSystemRadios = document.querySelectorAll('input[name="ruler-coordinate-system"]');
 const rulerLabelPositionRadios = document.querySelectorAll('input[name="ruler-label-position"]');
 const rulerLabelOrientationRadios = document.querySelectorAll('input[name="ruler-label-orientation"]');
 function syncRadioGroup(radios, value) {
@@ -210,6 +212,7 @@ function syncRadioGroup(radios, value) {
   });
 }
 function syncRulerLabelOptions() {
+  syncRadioGroup(rulerCoordinateSystemRadios, cgv.ruler.coordinateSystem);
   syncRadioGroup(rulerLabelPositionRadios, cgv.ruler.labelPosition);
   syncRadioGroup(rulerLabelOrientationRadios, cgv.ruler.labelOrientation);
 }
@@ -217,6 +220,13 @@ function updateRulerLabelOption(attribute, value) {
   cgv.ruler.update({[attribute]: value});
   cgv.draw();
 }
+rulerCoordinateSystemRadios.forEach((radio) => {
+  radio.addEventListener('change', (e) => {
+    if (e.target.checked) {
+      updateRulerLabelOption('coordinateSystem', e.target.value);
+    }
+  });
+});
 rulerLabelPositionRadios.forEach((radio) => {
   radio.addEventListener('change', (e) => {
     if (e.target.checked) {
@@ -232,6 +242,7 @@ rulerLabelOrientationRadios.forEach((radio) => {
   });
 });
 cgv.on('ruler-update.ruler-label-options', syncRulerLabelOptions);
+cgv.on('cgv-json-load.ruler-label-options', () => queueMicrotask(syncRulerLabelOptions));
 syncRulerLabelOptions();
 // Sequence detail
 const baseDisplayModeSelect = document.getElementById('sequence-base-display-mode');
@@ -327,6 +338,9 @@ syncTranslationControls();
 // Toggle Track Sizing Test
 const trackSizingCheckbox = document.getElementById('option-show-track-sizing');
 trackSizingCheckbox.checked = showTrackSizingTest;
+// Toggle Segmented Map Controls
+const segmentedMapCheckbox = document.getElementById('option-show-segmented-map');
+segmentedMapCheckbox.checked = showSegmentedMapTest;
 // Toggle Label Test
 const labelsCheckbox = document.getElementById('option-show-labels');
 labelsCheckbox.checked = showLabelsTest;
@@ -494,6 +508,7 @@ sequenceCheckbox.addEventListener('click', () => {
 });
 translationCheckbox.addEventListener('click', updatePageLayout);
 bordersCheckbox.addEventListener('change', updatePageLayout);
+segmentedMapCheckbox.addEventListener('change', updatePageLayout);
 trackSizingCheckbox.addEventListener('click', () => {
   updatePageLayout();
 });
@@ -518,6 +533,8 @@ function updatePageLayout() {
   document.getElementById('translation-testing').hidden = !translationCheckbox.checked;
   // Borders
   document.getElementById('border-testing').hidden = !bordersCheckbox.checked;
+  // Segmented Map
+  document.getElementById('segmented-map').hidden = !segmentedMapCheckbox.checked;
   // Track Sizing
   const trackSizingDiv = document.querySelector('.section-track-sizing');
   trackSizingDiv.style.display = trackSizingCheckbox.checked ? 'block' : 'none';

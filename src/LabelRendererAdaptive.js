@@ -1,5 +1,6 @@
 /** Production label rendering. Copyright 2016-2026 Jason R. Grant. Apache-2.0. */
 import LabelProjection from './labels/LabelProjection';
+import {labelOverlayBounds} from './labels/LabelGeometry';
 import AdaptiveLabelLayout from './labels/AdaptiveLabelLayout';
 import {measureLabelCapacity, measureOvalPressure} from './labels/LabelCapacity';
 import {packAdaptivePressureSteps, adaptiveTargetSteps, targetLayout} from './labels/AdaptiveLabelPacking';
@@ -93,8 +94,10 @@ export default class LabelRendererAdaptive {
 
   /** Snapshot geometry and viewport spacing for planning, previews and export. @private */
   _layoutOptions() {
+    const gap = this.geometry.options.gap;
     return {...this.geometry.options, lineWidth: this.annotation.labelLineThickness,
-      obstacles: this.geometry._obstacles(), viewportPadding: this.geometry.options.gap};
+      contigSpacing: this.annotation.viewer.sequence?.contigSettings.gap > 0 ? gap * 3 : gap,
+      obstacles: labelOverlayBounds(this.annotation.viewer), viewportPadding: gap};
   }
 
   _target(node) {
@@ -115,11 +118,14 @@ export default class LabelRendererAdaptive {
     const g = this.geometry, map = g._map(frame.outerCenterOffset);
     const candidates = g._candidates(frame.labels, map);
     const options = this._layoutOptions();
+    // Contig bounds follow the camera. They change the target layout without
+    // cancelling a cooperative solve on every pixel of a pan.
+    const epoch = JSON.stringify([map.circular, map.width, map.height, this.annotation.font.css, options]);
+    options.obstacles = options.obstacles.concat(frame.contigLabelBounds ?? []);
     // A pending job must not read changing viewer scales to recover feature bp.
     const scale = this.annotation.viewer.layout.scale, bp = scale.bp.copy(), x = scale.x.copy();
     const length = this.annotation.viewer.sequence.length;
-    return {map, candidates, options, amount: this.labelDensity,
-      epoch: JSON.stringify([map.circular, map.width, map.height, this.annotation.font.css, options]),
+    return {map, candidates, options, amount: this.labelDensity, epoch,
       bp: a => { const value = bp.invert(map.circular ? a : x.invert(a)); return ((value - 1) % length + length) % length + 1; }};
   }
 
@@ -192,7 +198,7 @@ export default class LabelRendererAdaptive {
       const previous = history && {...remap(history, byFeature), clean: remap(history.clean, byFeature), dense: remap(history.dense, byFeature)};
       const displayed = live?.job?.displayedFeatures || new Set(live?.motion.keys());
       const layout = this._same(input, previous) ? previous : drain(this._steps(input, previous, displayed));
-      this._paint(frame, layout.placed.map(node => this._target(node, input.map)), false);
+      this._paint(frame, layout.placed.map(node => this._target(node, input.map)));
       return;
     }
     this.input = input;
@@ -254,7 +260,7 @@ export default class LabelRendererAdaptive {
     const started = performance.now(), g = this.geometry;
     const {map, candidates, options, previous, cached, layout, capacityCandidates = candidates, capacity: measuredCapacity} = this.prepared;
     if (frame.exporting) {
-      this._paint(frame, layout.placed.map(node => this._target(node, map)), false);
+      this._paint(frame, layout.placed.map(node => this._target(node, map)));
       return;
     }
     const immediate = !ANIMATE_LABELS || frame.reducedMotion || !previous || previous.map.circular !== map.circular;
@@ -399,11 +405,12 @@ export default class LabelRendererAdaptive {
     if (moving) { frame.requestFrame(nextTime => this._tick(frame, nextTime)); }
   }
 
-  _paint(frame, placements, publish = true) {
+  _paint(frame, placements) {
     const ctx = frame.context, a = this.annotation;
     // Projections and springs can cross an overlay before the new layout is
     // ready. Hide the text, leader, and hit target together until it clears.
-    const obstacles = this.geometry._obstacles(), {gap} = this.geometry.options;
+    const obstacles = labelOverlayBounds(a.viewer).concat(frame.contigLabelBounds ?? []);
+    const {gap} = this.geometry.options;
     placements = placements.filter(({rect: r}) => !obstacles.some(b =>
       r.x < b.x + b.width + gap - 1e-7 && r.x + r.width + gap > b.x + 1e-7 &&
       r.y < b.y + b.height + gap - 1e-7 && r.y + r.height + gap > b.y + 1e-7));
@@ -423,10 +430,10 @@ export default class LabelRendererAdaptive {
         ctx.fillText(label.name, rect.x, rect.y + rect.height - 1);
       }
     } finally { ctx.restore(); }
-    if (publish) {
+    if (!frame.exporting) {
       this.displayed = new Map(placements.map(p => [p.label.feature, p]));
-      frame.publish(placements);
     }
+    frame.publish(placements);
     return placements;
   }
 

@@ -4,6 +4,7 @@
  */
 import Rect from './Rect';
 import utils from './Utils';
+import {sameLabelBounds} from './labels/LabelGeometry';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const overlaps = (a, b, gap) => a.x < b.x + b.width + gap - 1e-7 && b.x < a.x + a.width + gap - 1e-7 &&
@@ -76,12 +77,13 @@ function nextRow(rect, hit, direction, row, step, gap) {
 /**
  * Pack Classic boxes level by level, preserving each lower-density prefix.
  * @param {Object[]} nodes - Priority-ordered {label, rect, root, direction} records.
- * @param {Object} options - width, height, step, labelDensity (0..1), constrainToViewport, gap (pixels, default 3).
+ * @param {Object} options - width, height, step, labelDensity (0..1), constrainToViewport, gap (pixels, default 3), and optional obstacle rectangles.
  * @returns {Object} Selected placements and level/search counts. Inputs are not mutated.
  * @example packClassicLabels(nodes, {width: 800, height: 600, step: 12, labelDensity: 0.5, constrainToViewport: true});
  */
-export function packClassicLabels(nodes, {width, height, step, labelDensity, constrainToViewport, gap = 3}) {
+export function packClassicLabels(nodes, {width, height, step, labelDensity, constrainToViewport, gap = 3, obstacles = []}) {
   const buckets = [], index = new BoxIndex(gap), placed = [];
+  for (const rect of obstacles) { index.add(rect); }
   let maximumLevel = 0, attempts = 0, clean = 0;
   nodes.forEach((node, rank) => {
     const range = rowRange(node, width, height, step, constrainToViewport, gap);
@@ -150,9 +152,10 @@ export default class LabelRendererClassic {
         root: a.canvas.pointForBp(label.bp, base), direction: {x: next.x - point.x, y: next.y - point.y}};
     }).filter(node => node.label.feature.visible);
     const options = {width: frame.width, height: frame.height, step: Math.max(3, a.font.height + this.gap), gap: this.gap,
-      labelDensity: this.labelDensity, constrainToViewport: this.constrainToViewport};
+      labelDensity: this.labelDensity, constrainToViewport: this.constrainToViewport, obstacles: frame.contigLabelBounds ?? []};
     const old = this.layout;
-    const cached = old && Object.keys(options).every(key => old.options[key] === options[key]) &&
+    const cached = old && sameLabelBounds(options.obstacles, old.options.obstacles) &&
+      Object.keys(options).every(key => key === 'obstacles' || old.options[key] === options[key]) &&
       old.nodes.length === nodes.length && nodes.every((node, i) => {
         const prev = old.nodes[i];
         return node.label === prev.label && node.bp === prev.bp && node.attachment === prev.attachment &&

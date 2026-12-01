@@ -1,5 +1,5 @@
 /** Production label rendering. Copyright 2016-2026 Jason R. Grant. Apache-2.0. */
-import {segmentsIntersect, segmentsTooClose} from './LabelGeometry';
+import {labelGap, segmentIntersectsRect, segmentsTooClose} from './LabelGeometry';
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 
@@ -70,12 +70,12 @@ class ShapeGrid {
 }
 
 function conflict(a, b, options) {
-  if (overlap(a.rect, b.rect, options.gap)) { return true; }
-  const [p, q] = a.points, [s, t] = b.points, margin = options.lineWidth + 0.75 + 1e-7;
+  if (overlap(a.placement.rect, b.placement.rect, labelGap(a, b, options))) { return true; }
+  const [p, q] = a.placement.points, [s, t] = b.placement.points, margin = options.lineWidth + 0.75 + 1e-7;
   if (Math.max(p.x, q.x) + margin < Math.min(s.x, t.x) || Math.max(s.x, t.x) + margin < Math.min(p.x, q.x) ||
     Math.max(p.y, q.y) + margin < Math.min(s.y, t.y) || Math.max(s.y, t.y) + margin < Math.min(p.y, q.y)) { return false; }
-  const gap = Math.min(options.lineWidth + 0.75, distance(a.points[0], b.points[0]) * 0.75);
-  return segmentsTooClose(a.points[0], a.points[1], b.points[0], b.points[1], gap);
+  const gap = Math.min(options.lineWidth + 0.75, distance(p, s) * 0.75);
+  return segmentsTooClose(p, q, s, t, gap);
 }
 
 /**
@@ -84,9 +84,10 @@ function conflict(a, b, options) {
  * @example const index = new PlacementIndex(clean); index.add(node); index.conflicts(target);
  */
 export class PlacementIndex {
-  /** @param {Object} options - gap and lineWidth in pixels; no input mutation. */
+  /** @param {Object} options - gap, optional contigSpacing and lineWidth in pixels; no input mutation. */
   constructor(options) {
     this.options = options;
+    this.maxGap = Math.max(options.gap, options.contigSpacing ?? options.gap);
     this.boxes = new ShapeGrid(); this.lines = new ShapeGrid();
     this.entries = new Map(); this.serial = 0;
   }
@@ -116,24 +117,15 @@ export class PlacementIndex {
     const visit = entry => {
       if (entry.seen === serial || entry.node.id === node.id) { return false; }
       entry.seen = serial;
-      return conflict(p, entry.node.placement, this.options);
+      return conflict(node, entry.node, this.options);
     };
-    return this.boxes.some(p.rect, undefined, this.options.gap + 1e-7, visit) ||
+    return this.boxes.some(p.rect, undefined, this.maxGap + 1e-7, visit) ||
       this.lines.some(p.rect, p.points, this.options.lineWidth + 0.75 + 1e-7, visit);
   }
 }
 
 const strictOverlap = (a, b, gap) => a.x < b.x + b.width + gap && a.x + a.width + gap > b.x &&
   a.y < b.y + b.height + gap && a.y + a.height + gap > b.y;
-
-function hitsText(a, b, rect) {
-  const p = 1, x = rect.x - p, y = rect.y - p, right = rect.x + rect.width + p, bottom = rect.y + rect.height + p;
-  if (Math.max(a.x, b.x) < x || Math.min(a.x, b.x) > right ||
-    Math.max(a.y, b.y) < y || Math.min(a.y, b.y) > bottom) { return false; }
-  const corners = [{x, y}, {x: right, y}, {x: right, y: bottom}, {x, y: bottom}];
-  return corners.some((c, i) => segmentsIntersect(a, b, c, corners[(i + 1) % 4])) ||
-    (a.x >= x && a.x <= right && a.y >= y && a.y <= bottom);
-}
 
 // The local Clean solver also checks leaders against text. Broad-phase queries
 // retain the strict box comparison used by that solver, including cell edges.
@@ -143,16 +135,17 @@ export class CleanIndex extends PlacementIndex {
     return this[grid].some(rect, points, padding, entry => {
       if (entry.seen === serial) { return false; }
       entry.seen = serial;
-      return test(entry.node.placement);
+      return test(entry.node.placement, entry.node);
     });
   }
 
-  boxesOverlap(rect) {
-    return this.some('boxes', rect, undefined, this.options.gap, p => strictOverlap(rect, p.rect, this.options.gap));
+  boxesOverlap(rect, node) {
+    return this.some('boxes', rect, undefined, this.maxGap,
+      (p, other) => strictOverlap(rect, p.rect, labelGap(node, other, this.options)));
   }
 
-  linesHit(rect) { return this.some('lines', rect, undefined, 1.0000001, p => hitsText(...p.points, rect)); }
-  hitsBoxes(points) { return this.some('boxes', {}, points, 1.0000001, p => hitsText(...points, p.rect)); }
+  linesHit(rect) { return this.some('lines', rect, undefined, 1.0000001, p => segmentIntersectsRect(...p.points, rect, 1)); }
+  hitsBoxes(points) { return this.some('boxes', {}, points, 1.0000001, p => segmentIntersectsRect(...points, p.rect, 1)); }
   linesConflict(points) {
     return this.some('lines', {}, points, this.options.lineWidth + 0.7500001, p =>
       segmentsTooClose(...points, ...p.points, Math.min(this.options.lineWidth + 0.75, distance(points[0], p.points[0]) * 0.75)));

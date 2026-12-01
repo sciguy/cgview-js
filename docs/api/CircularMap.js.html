@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CGView.js</title>
+
+
+
+
+
+    <meta property="og:title" content=""/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:image" content=""/>
+
+    <meta property="og:url" content=""/>
+
+    <script src="../scripts/theme.js"></script>
+    <link rel="shortcut icon" type="image/png" href="../images/logo-tab.png">
+    <!-- CG Apps Logo -->
+    <script src='../scripts/logo.js'></script>
+    <link href="../styles/logo.css" rel="stylesheet">
+
+    <link rel="stylesheet" href="../styles/bootstrap.min.css" />
+    <link rel="stylesheet" href="../styles/prism.css" />
+    <link rel="stylesheet" href="../styles/tables.css" />
+    <link rel="stylesheet" href="../styles/general.css" />
+    <script src='../scripts/general.js'></script>
+
+    <!-- Plausible Analytics -->
+    <script defer data-domain="js.cgview.ca" src="https://stats.stothardresearch.ca/js/plausible.outbound-links.js"></script>
+
+    <link type="text/css" rel="stylesheet" href="styles/jaguar.css">
+
+
+
+</head>
+<body>
+
+
+
+<!-- Nav Bar -->
+<nav class="navbar navbar-expand-sm navbar-dark bg-dark fixed-top">
+  <div class="container-fluid">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavDropdown" aria-controls="navbarNavDropdown" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <!-- CG Apps Logo -->
+      <div id="logo-container">
+        <div class="logo-wrap">
+          <a href="/" id="app-logo" aria-haspopup="true" aria-expanded="false">
+            <img src="../images/cgview-logo.png" alt="CG Apps" />
+          </a>
+          <div id="cg-apps" role="menu" aria-label="CG Apps">
+            <a role="menuitem" href="https://js.cgview.ca"><img src='../images/cgview-logo.png' />CGView.js</a>
+            <a role="menuitem" href="https://parse.cgview.ca"><img src='../images/cgparse-logo.png' />CGParse.js</a>
+          </div>
+        </div>
+        <a class="navbar-brand" href="../index.html">CGView.js</a>
+      </div>
+
+      <!-- Docs Toggle -->
+      <button class="btn sidebar-toggle d-sm-none collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar-nav" aria-controls="sidebar-nav" aria-expanded="false" aria-label="Toggle docs navigation">
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" class="bi bi-expand" fill="currentColor" viewBox="0 0 16 16"> <title>Expand</title> <path fill-rule="evenodd" d="M1 8a.5.5 0 0 1 .5-.5h13a.5.5 0 0 1 0 1h-13A.5.5 0 0 1 1 8zM7.646.146a.5.5 0 0 1 .708 0l2 2a.5.5 0 0 1-.708.708L8.5 1.707V5.5a.5.5 0 0 1-1 0V1.707L6.354 2.854a.5.5 0 1 1-.708-.708l2-2zM8 10a.5.5 0 0 1 .5.5v3.793l1.146-1.147a.5.5 0 0 1 .708.708l-2 2a.5.5 0 0 1-.708 0l-2-2a.5.5 0 0 1 .708-.708L7.5 14.293V10.5A.5.5 0 0 1 8 10z"></path> </svg>
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" class="bi bi-collapse" fill="currentColor" viewBox="0 0 16 16"> <title>Collapse</title> <path fill-rule="evenodd" d="M1 8a.5.5 0 0 1 .5-.5h13a.5.5 0 0 1 0 1h-13A.5.5 0 0 1 1 8zm7-8a.5.5 0 0 1 .5.5v3.793l1.146-1.147a.5.5 0 0 1 .708.708l-2 2a.5.5 0 0 1-.708 0l-2-2a.5.5 0 1 1 .708-.708L7.5 4.293V.5A.5.5 0 0 1 8 0zm-.5 11.707l-1.146 1.147a.5.5 0 0 1-.708-.708l2-2a.5.5 0 0 1 .708 0l2 2a.5.5 0 0 1-.708.708L8.5 11.707V15.5a.5.5 0 0 1-1 0v-3.793z"></path> </svg>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarNavDropdown">
+      <div class="navbar-nav">
+        <a class="nav-link" href="../examples/index.html">Examples</a>
+        <a class="nav-link" href="../tutorials/index.html">Tutorials</a>
+        <a class="nav-link" href="../docs.html">Docs</a>
+        <a class="nav-link active" aria-current="page" href="index.html">API</a>
+        <a class="nav-link" href="../json.html">JSON</a>
+        <a class="nav-link" href="../test/index.html">Test</a>
+        <a class="nav-link github-logo" href="https://github.com/sciguy/cgview-js"><img src='../images/GitHub-Mark-Light-64px.png' /></a>
+      </div>
+    </div>
+  </div>
+</nav>
+
+
+<nav id='sidebar-nav' class='collapse' data-navigation-url='navigation.html' aria-busy='true'>
+  <a class='side-link nav-index' href='index.html'>API Home</a>
+  <p role='status'>API navigation requires JavaScript.</p>
+</nav>
+
+<main>
+<!-- Add 'jaguar' class to provide API-specific styling - JRG -->
+<div id="wrap" class="clearfix jaguar">
+    <div class="main">
+
+        <h1 class="page-title" data-filename="CircularMap.js.html">Source: CircularMap.js</h1>
+
+
+
+
+    <section>
+        <article>
+            <pre class="source language-javascript "><code class="language-javascript">// Circular projection. Copyright 2016-2026 Jason R. Grant. Apache-2.0.
+import SegmentedMap from './SegmentedMap';
+const TAU = 2 * Math.PI;
+
+/**
+ * Immutable angular projection of the shared contig geometry.
+ * @private
+ */
+class CircularMap {
+  /**
+   * Add a gap after every contig, including the final or sole contig.
+   * @param {Number[]} lengths - Positive visible contig lengths in map order.
+   * @param {Number} ratio - Shared gap setting, from 0 to 1.
+   * @returns {CircularMap} Independent projection; no sequence changes.
+   */
+  constructor(lengths, ratio) {
+    this.geometry = new SegmentedMap(lengths, ratio, {circular: true});
+    this.length = this.geometry.length;
+    this.gapCount = this.geometry.gapCount;
+    this.gapFraction = this.geometry.gapFraction;
+    this.gapBp = this.geometry.gapBp;
+    this.gap = this.geometry.gapSize * TAU;
+    this.radiansPerBp = this.geometry.unitsPerBp * TAU;
+    // Keep the center of base 1 at twelve o'clock.
+    this.origin = -Math.PI / 2 - this.radiansPerBp / 2;
+    this.segments = this.geometry.segments.map(segment => Object.freeze({...segment,
+      startAngle: this.origin + segment.startPosition * TAU,
+      stopAngle: this.origin + segment.stopPosition * TAU}));
+    Object.freeze(this.segments);
+    Object.freeze(this);
+  }
+
+  /**
+   * Find the contig containing a biological base cell.
+   * @param {Number} bp - Biological position, possibly fractional or unwrapped.
+   * @returns {Object} Immutable segment; no model changes.
+   */
+  segmentForBp(bp) { return this.geometry.segmentForBp(bp); }
+
+  /**
+   * Project a bp, using segment context to disambiguate shared cell edges.
+   * @param {Number} bp - Biological bp, possibly fractional or unwrapped.
+   * @param {Object} [segment] - Segment returned by this mapping.
+   * @returns {Number} Display angle in radians; no state changes.
+   */
+  angleForBp(bp, segment) {
+    return this.origin + this.geometry.positionForBp(bp, segment) * TAU;
+  }
+
+  /**
+   * Invert an angle, distinguishing gaps from sequence cells.
+   * @param {Number} angle - Display angle in radians, on any turn.
+   * @param {Object} [options] - gap: 'none' returns undefined in gaps; otherwise
+   *   use the nearest boundary base, with ties choosing the preceding contig.
+   * @returns {Number|undefined} Biological bp; no state changes.
+   */
+  bpForAngle(angle, options) {
+    return this.geometry.bpForPosition((angle - this.origin) / TAU, options);
+  }
+
+  /**
+   * Split a biological range into continuous contig pieces.
+   * @param {Number} start - First biological position.
+   * @param {Number} stop - Last position, possibly preceding start across the origin.
+   * @param {Object} [options] - edges: include half-base cell edges.
+   * @returns {Object[]} New {start, stop, segment} pieces; inputs are unchanged.
+   */
+  rangesFor(start, stop, options) { return this.geometry.rangesFor(start, stop, options); }
+
+  /**
+   * Intersect a clockwise angular viewport with sequence cells.
+   * @param {Number} start - First display angle in radians.
+   * @param {Number} stop - Last angle, wrapping if less than start.
+   * @returns {Object[]} New biological ranges; gap-only intervals return none.
+   */
+  rangesForAngles(start, stop) {
+    return this.geometry.rangesForPositions((start - this.origin) / TAU, (stop - this.origin) / TAU);
+  }
+
+  /**
+   * Create a callable angular scale without changing this geometry.
+   * @returns {Function} Scale with inverse, independent copy, domain and range access.
+   */
+  scale() {
+    const scale = this.geometry.scale([this.origin, this.origin + TAU]);
+    scale.mapping = this;
+    scale.copy = () => this.scale();
+    return scale;
+  }
+}
+
+export default CircularMap;
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+
+
+        <footer>
+           Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a>. See <a href='index.html'>API Home</a> for documentation generation date.
+        </footer>
+    </div>
+</div>
+</main>
+    <!-- Bootstrap JavaScript -->
+    <script src="../scripts/bootstrap.min.js"></script>
+<script src="../scripts/prism.js" data-manual></script>
+<script src="scripts/highlight.js"></script>
+<script src="scripts/main.js"></script>
+</body>
+</html>
