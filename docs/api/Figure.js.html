@@ -101,6 +101,8 @@
 
 const MM_PER_INCH = 25.4;
 const UNITS_PER_INCH = 96;
+export const UNITS_PER_POINT = UNITS_PER_INCH / 72;
+const mmToUnits = mm => mm / MM_PER_INCH * UNITS_PER_INCH;
 
 // Limits apply before allocating a canvas, including its drawing layers.
 const MAX_FIGURE_SIDE = 16000;
@@ -115,11 +117,31 @@ function validateCanvas(width, height) {
   }
 }
 
-function frameSize({widthMm, heightMm} = {}) {
+function publicationLayout(layout) {
+  if (layout === undefined || layout === null) { return undefined; }
+  if (typeof layout !== 'object' || Array.isArray(layout)) { throw new TypeError('Figure layout must be an object.'); }
+  const result = {};
+  for (const key of ['marginMm', 'boxPaddingMm', 'majorTickWidthPt', 'minInlineLabelPt']) {
+    if (!Object.hasOwn(layout, key)) { continue; }
+    const value = layout[key];
+    const allowsZero = key === 'marginMm' || key === 'boxPaddingMm';
+    if (!Number.isFinite(value) || !Number.isFinite(allowsZero ? mmToUnits(value) : value * UNITS_PER_POINT) ||
+        (allowsZero ? value &lt; 0 : value &lt;= 0)) {
+      throw new RangeError(key + ' must be a finite ' + (allowsZero ? 'nonnegative' : 'positive') + ' number.');
+    }
+    result[key] = value;
+  }
+  return Object.freeze(result);
+}
+
+function frameSize({widthMm, heightMm}, layout) {
   if (![widthMm, heightMm].every(Number.isFinite)) { throw new TypeError('Figure dimensions must be numbers.'); }
-  const width = widthMm / MM_PER_INCH * UNITS_PER_INCH;
-  const height = heightMm / MM_PER_INCH * UNITS_PER_INCH;
+  const width = mmToUnits(widthMm);
+  const height = mmToUnits(heightMm);
   validateCanvas(width, height);
+  if (layout?.marginMm &amp;&amp; Math.min(width, height) - 2 * mmToUnits(layout.marginMm) &lt; 1) {
+    throw new RangeError('Reduce the figure margin to leave at least one drawing unit inside each dimension.');
+  }
   return {width, height};
 }
 
@@ -175,6 +197,28 @@ class Figure {
 
   get active() { return Boolean(this._dimensions); }
 
+  /** Optional, read-only publication layout. An empty object opts in to the derived typography and tick rules. */
+  get layout() { return this._layout; }
+
+  /** Outer frame size in logical drawing units, including its margins. */
+  get frameSize() {
+    return this.active ? {width: mmToUnits(this._dimensions.widthMm), height: mmToUnits(this._dimensions.heightMm)} :
+      {width: this.viewer.width, height: this.viewer.height};
+  }
+
+  /** Inset on each side in logical drawing units. The viewer canvas occupies the remaining area. */
+  get margin() { return mmToUnits(this.layout?.marginMm ?? 0); }
+
+  /** Shared legend and caption padding in drawing units, or undefined for the text-based default. */
+  get boxPadding() {
+    if (this.layout?.boxPaddingMm !== undefined) { return mmToUnits(this.layout.boxPaddingMm); }
+  }
+
+  /** Match the frame edges to the live background, including translucent colors. @private */
+  _setMarginColor(color) {
+    this._displayBox?.style.setProperty('--cgv-frame-background', color);
+  }
+
   /** Applied size, or the current logical canvas converted to millimetres. */
   get dimensions() {
     return this.active ? {...this._dimensions} : {
@@ -199,25 +243,35 @@ class Figure {
     this.viewport = {width, height};
     if (!this.active) { return; }
     const v = this.viewer;
-    this.displayScale = Math.min(width / v.width, height / v.height);
-    this._displayBox.style.width = (v.width * this.displayScale) + 'px';
-    this._displayBox.style.height = (v.height * this.displayScale) + 'px';
-    v._wrapper.style('transform', 'scale(' + this.displayScale + ')');
+    const frame = this.frameSize;
+    this.displayScale = Math.min(width / frame.width, height / frame.height);
+    const inset = this.margin * this.displayScale;
+    const box = this._displayBox;
+    box.style.width = (frame.width * this.displayScale) + 'px';
+    box.style.height = (frame.height * this.displayScale) + 'px';
+    box.classList.toggle('cgv-figure-inset', Boolean(inset));
+    box.style.boxShadow = inset ? `inset 0 0 0 ${inset}px var(--cgv-frame-background)` : '';
+    v._wrapper.style('transform', `translate(${inset}px, ${inset}px) scale(${this.displayScale})`);
   }
 
   /**
    * Apply physical dimensions to the existing map and retain its biological focus.
-   * @param {Object} dimensions Positive widthMm and heightMm.
+   * @param {Object} dimensions Positive widthMm and heightMm, with an optional layout.
+   * Omit layout to keep existing rules, pass an object to replace them, or null to clear them.
    * @returns {void} Resizes the logical drawing surface and emits figure-update.
    * @example cgv.figure.apply({widthMm: 89, heightMm: 89});
    */
-  apply({widthMm, heightMm}) {
+  apply({widthMm, heightMm, layout = this.layout}) {
     const v = this.viewer;
-    const {width, height} = frameSize({widthMm, heightMm});
+    const nextLayout = publicationLayout(layout);
+    const frame = frameSize({widthMm, heightMm}, nextLayout);
+    const inset = mmToUnits(nextLayout?.marginMm ?? 0);
+    const width = frame.width - 2 * inset, height = frame.height - 2 * inset;
     const oldView = !v.loading &amp;&amp; this.view;
     const oldWidth = v.width;
     const oldMin = v.minDimension;
     const entering = !this.active;
+    const layoutChanged = layout !== this.layout;
     if (entering) {
       this.automaticCenterLine = v.centerLine.toJSON();
       const wrapper = v._wrapper.node();
@@ -230,6 +284,7 @@ class Figure {
       this._displayBox = box;
     }
     this._dimensions = {widthMm, heightMm};
+    this._layout = nextLayout;
     if (Math.abs(width - oldWidth) > 1e-9 || Math.abs(height - v.height) > 1e-9) {
       v._resizeCanvas(width, height, false, false);
       const scale = v.format === 'linear' ? width / oldWidth : v.minDimension / oldMin;
@@ -237,7 +292,8 @@ class Figure {
         this.restoreView({...oldView, centerX: oldView.centerX * scale,
           centerY: oldView.centerY * (v.format === 'linear' ? 1 : scale)});
       }
-    } else if (entering &amp;&amp; !v.loading) {
+    } else if ((entering || layoutChanged) &amp;&amp; !v.loading) {
+      v.refreshCanvasLayer();
       v.drawFull();
     }
     this.fit();
@@ -246,7 +302,8 @@ class Figure {
 
   /** Validate the saved frame before IO replaces any part of the current map. @private */
   _validateRecord(record) {
-    frameSize(record);
+    if (record.layout === null) { throw new TypeError('Figure layout must be an object.'); }
+    frameSize(record, publicationLayout(record.layout));
     validateView(record.view);
   }
 
@@ -281,6 +338,7 @@ class Figure {
     this._displayBox.remove();
     this._displayBox = undefined;
     this._dimensions = undefined;
+    this._layout = undefined;
     this.displayScale = 1;
     v._wrapper.style('transform', null).style('transform-origin', null);
     v._resizeCanvas(this.viewport.width, this.viewport.height);
@@ -322,7 +380,8 @@ class Figure {
   /** Return the optional portable figure record for CGView JSON. */
   toJSON() {
     if (this.active) {
-      return {...this.dimensions, view: this.view, centerLine: this.viewer.centerLine.toJSON()};
+      return {...this.dimensions, ...(this.layout &amp;&amp; {layout: {...this.layout}}),
+        view: this.view, centerLine: this.viewer.centerLine.toJSON()};
     }
   }
 }

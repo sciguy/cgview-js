@@ -335,8 +335,7 @@ class Caption extends CGObject {
       return;
     }
 
-    // Padding is half line height/font size
-    box.padding = this.font.size / 2;
+    box.padding = this.viewer.figure?.boxPadding ?? this.font.size / 2;
 
     // Calculate Caption Width
     const lines = this.lines;
@@ -344,10 +343,7 @@ class Caption extends CGObject {
     const itemWidths = Font.calculateWidths(this.ctx, fonts, lines);
     const width = d3.max(itemWidths) + (box.padding * 2);
 
-    // Calculate height of Caption
-    // - height of each line; plus padding between line; plus padding;
-    const lineHeight = this.font.size + box.padding;
-    const height = (lineHeight * lines.length) + box.padding;
+    const height = this.font.size * lines.length + (this.font.size / 2) * (lines.length - 1) + 2 * box.padding;
 
     box.resize(width, height);
 
@@ -462,9 +458,8 @@ class Caption extends CGObject {
     ctx.fillStyle = this.fontColor.rgbaString;
 
     const lines = this.lines;
-    const lineHeight = (box.height - box.padding) / lines.length;
-    this.canvas.drawText(ctx, lines, this.textX(), box.y + lineHeight, {
-      lineHeight,
+    this.canvas.drawText(ctx, lines, this.textX(), box.y + box.padding + this.font.size, {
+      lineHeight: this.font.size * 1.5,
       haloColor: this.backgroundStyle === 'halo' ? this.backgroundColor.rgbaString : undefined,
       haloWidth: this.font.size * HALO_WIDTH_RATIO,
     });

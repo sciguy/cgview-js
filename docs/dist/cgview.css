@@ -7,6 +7,14 @@
   text-align: left;
 }
 
+.cgv-figure-inset {
+  outline: 1px solid #DDD;
+}
+
+.cgv-figure-inset > .cgv-wrapper {
+  border: 0;
+}
+
 .cgv-layer {
   position: absolute;
   left: 0;

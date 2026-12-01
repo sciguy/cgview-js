@@ -132,6 +132,22 @@ describe('Inline feature labels', () => {
 
     expect(plan.fontSize).toBe(11.7);
     expect(plan.widthScale).toBeCloseTo(11.7 / 16);
+
+    const size = {widthMm: 89, heightMm: 89};
+    cgv.figure.apply({...size, layout: {minInlineLabelPt: 9}});
+    expect(renderer._textPlan(feature, 73.4, 15.75, measurement)).toBeUndefined();
+    expect(renderer._textPlan(feature, 75, 15.75, measurement).fontSize).toBe(12);
+    cgv.figure.apply({...size, layout: {minInlineLabelPt: 18}});
+    expect(renderer._textPlan(feature, 150, 40, measurement)).toBeUndefined();
+    cgv.figure.apply({...size, layout: {minInlineLabelPt: 7.75}});
+    const floor = 7.75 * 96 / 72;
+    const widthAtFloor = 100 * floor / 16;
+    expect(renderer._textPlan(feature, 100, floor, measurement).fontSize).toBeCloseTo(floor);
+    expect(renderer._textPlan(feature, widthAtFloor, 16, measurement).fontSize).toBeCloseTo(floor);
+    expect(renderer._textPlan(feature, 100, 16, measurement, () => widthAtFloor).fontSize).toBeCloseTo(floor);
+    expect(renderer._textPlan(feature, widthAtFloor - 1, 16, measurement)).toBeUndefined();
+    cgv.figure.apply({...size, layout: {}});
+    expect(renderer._textPlan(feature, 73.4, 15.75, measurement).fontSize).toBe(11.7);
   });
 
   test('scales straight text around a stable baseline origin', () => {

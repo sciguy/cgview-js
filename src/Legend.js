@@ -480,7 +480,8 @@ class Legend extends CGObject {
       }
     }
 
-    box.padding = maxHeight / 2;
+    this._swatchPadding = maxHeight / 4;
+    box.padding = this.viewer.figure?.boxPadding ?? maxHeight / 2;
     height += box.padding * 2;
 
     // Calculate Legend Width
@@ -490,7 +491,7 @@ class Legend extends CGObject {
     for (let i = 0, len = itemWidths.length; i < len; i++) {
       const item = visibleItems[i];
       if (item.drawSwatch) {
-        itemWidths[i] += item.height + (box.padding / 2);
+        itemWidths[i] += item.height + this.swatchPadding;
       }
       item._width = itemWidths[i];
     }
@@ -530,7 +531,7 @@ class Legend extends CGObject {
    * @private
    */
   get swatchPadding() {
-    return this.box.padding / 2;
+    return this._swatchPadding;
   }
 
   /**

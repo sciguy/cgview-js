@@ -261,6 +261,7 @@ class Canvas {
       ctx.clearRect(0, 0, this.width, this.height);
       ctx.fillStyle = this.viewer.settings.backgroundColor.rgbaString;
       ctx.fillRect(0, 0, this.width, this.height);
+      if (this.viewer.figure?.margin) { this.viewer.figure._setMarginColor(ctx.fillStyle); }
     } else {
       // this.context(layerName).clearRect(0, 0, this.width, this.height);
       if (this._testDrawRange) {

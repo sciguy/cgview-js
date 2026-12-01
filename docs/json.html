@@ -365,6 +365,7 @@ A 183 by 80 mm figure can use this value.
 {
   "widthMm": 183,
   "heightMm": 80,
+  "layout": {"marginMm": 3, "boxPaddingMm": 1, "majorTickWidthPt": 0.5},
   "view": {"zoom": 10, "centerX": 125.5, "centerY": -12},
   "centerLine": {"visible": false, "color": "rgba(0,0,0,1)", "thickness": 1, "dashes": [1, 2]}
 }
@@ -374,6 +375,22 @@ The center is the map coordinate at the middle of the logical frame. Fonts, trac
 ruler, legend and captions use their usual records. The browser fits the frame to
 its available space. SVG uses the saved millimetres and PNG resolution is chosen
 at export. Maps that omit `figure` use automatic canvas sizing.
+
+The optional `figure.layout` object enables publication layout rules. All four keys are optional.
+
+| Key | Effect |
+| --- | --- |
+| `marginMm` | Inset on each edge, inside the physical frame. Defaults to zero. |
+| `boxPaddingMm` | Internal padding shared by the legend and captions. Omit for their usual text-based padding. |
+| `majorTickWidthPt` | Major ruler tick stroke in print points. Omit to use the ruler's ordinary width. |
+| `minInlineLabelPt` | Minimum print size for automatically shrinking inline feature labels. Omit for the existing 6 pt shrinking floor. |
+
+With a layout, track names follow the feature-label size and retain their own family
+and style. Major ticks are half the ruler font size with a 3 pt minimum. Minor ticks
+are 60% of the major length and 80% of the major width. An empty layout enables these
+derived rules. Omitting the layout when loading a map preserves the ordinary drawing
+rules. When editing a figure with `figure.apply()`, omitted layout keeps its current
+value and `layout: null` removes the rules while retaining the physical frame.
 
 ```js
 cgv.figure.apply({widthMm: 183, heightMm: 80});

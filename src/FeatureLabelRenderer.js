@@ -24,6 +24,7 @@
 
 import Color from './Color';
 import CGRange from './CGRange';
+import {UNITS_PER_POINT} from './Figure';
 
 const ELLIPSIS = '…';
 const MIN_TRUNCATED_CHARACTERS = 3;
@@ -245,16 +246,23 @@ class FeatureLabelRenderer {
     return Math.min(fullWidth, truncatedWidth);
   }
 
+  _minimumFontSize(naturalSize) {
+    if (!this.annotation.inlineLabelAllowShrinking) { return naturalSize; }
+    const points = this.viewer.figure?.layout?.minInlineLabelPt;
+    return points === undefined ? Math.min(naturalSize, INLINE_LABEL_MIN_FONT_SIZE) : points * UNITS_PER_POINT;
+  }
+
   _textPlan(feature, availableWidth, availableHeight, measurement, widthForFontSize) {
     const annotation = this.annotation;
     const font = feature.label.font;
     const allowShrinking = annotation.inlineLabelAllowShrinking;
     const naturalSize = font.size;
-    const minimumSize = allowShrinking ?
-      Math.min(naturalSize, INLINE_LABEL_MIN_FONT_SIZE) :
-      naturalSize;
+    const minimumSize = this._minimumFontSize(naturalSize);
+    // A physical floor such as 16 pt can fall between the renderer's tenth-pixel steps.
+    const exactFloor = allowShrinking && this.viewer.figure?.layout?.minInlineLabelPt !== undefined &&
+      availableHeight >= minimumSize ? minimumSize : 0;
     const maximumSize = allowShrinking ?
-      Math.min(naturalSize, fontSizeThatDoesNotExceed(availableHeight)) :
+      Math.min(naturalSize, Math.max(exactFloor, fontSizeThatDoesNotExceed(availableHeight))) :
       naturalSize;
     const fullBaseWidth = this._baseTextWidth(measurement);
     if (maximumSize < minimumSize || fullBaseWidth <= 0 ||
@@ -294,6 +302,9 @@ class FeatureLabelRenderer {
             high = step - 1;
           }
         }
+      }
+      if (fittedSize < exactFloor && fullBaseWidth * exactFloor / naturalSize <= widthAtSize(exactFloor) + FIT_TOLERANCE) {
+        fittedSize = exactFloor;
       }
       if (fittedSize >= minimumSize) {
         const scale = fittedSize / naturalSize;
@@ -422,9 +433,7 @@ class FeatureLabelRenderer {
     const padding = INLINE_LABEL_PADDING;
     const availableHeight = adjustedWidth - (padding * 2);
     const font = feature.label.font;
-    const minimumSize = this.annotation.inlineLabelAllowShrinking ?
-      Math.min(font.size, INLINE_LABEL_MIN_FONT_SIZE) :
-      font.size;
+    const minimumSize = this._minimumFontSize(font.size);
     if (availableHeight < minimumSize) { return; }
 
     const pixelsPerBp = this.canvas.pixelsPerBp(adjustedCenterOffset);

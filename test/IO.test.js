@@ -66,6 +66,58 @@ describe('IO', () => {
       await expect(cgv.io.getFigurePNG(600)).rejects.toThrow(/16,000/);
       expect(cgv.figure.toJSON()).toEqual(frame);
     });
+
+    test('keeps the outer frame fixed and applies layout only while it is present', () => {
+      const legacy = cgv.io.toJSON();
+      const size = {widthMm: 100, heightMm: 80};
+      const layout = {marginMm: 3, boxPaddingMm: 2, majorTickWidthPt: 0.5};
+      cgv.figure.apply(size);
+      const fixed = cgv.io.toJSON();
+      cgv.addCaptions({name: 'Two\nlines', font: 'serif,italic,12'});
+      cgv.legend.addItems({name: 'Key'});
+      cgv.figure.apply({...size, layout});
+      expect(cgv.width).toBeCloseTo(94 * 96 / 25.4, 10);
+      expect(cgv.height).toBeCloseTo(74 * 96 / 25.4, 10);
+      expect(cgv.figure.frameSize.width).toBeCloseTo(100 * 96 / 25.4, 10);
+      expect(cgv.figure.pixelsAt(254)).toEqual({width: 1000, height: 800});
+      expect(cgv.legend.box.padding).toBeCloseTo(2 * 96 / 25.4);
+      expect(cgv.captions(1).box.padding).toBe(cgv.legend.box.padding);
+      expect(cgv.addCaptions({name: 'Later'})[0].box.padding).toBe(cgv.legend.box.padding);
+      cgv.annotation.update({font: 'monospace,italic,24'});
+      cgv.ruler.update({font: 'serif,plain,20'});
+      expect(cgv.layout._trackLabelRenderer.font.string).toBe('sans-serif,bold,24');
+      expect(cgv.ruler.tickLength).toBe(10);
+      expect(cgv.ruler.minorTickLength).toBe(6);
+      expect(cgv.ruler.minorTickWidth).toBeCloseTo(0.5 * 96 / 72 * 0.8);
+      const saved = cgv.io.toJSON();
+      expect(saved.cgview.figure.layout).toEqual(layout);
+      cgv.io.loadJSON(saved);
+      expect(cgv.figure.layout).toEqual(layout);
+      cgv.figure.apply({widthMm: 110, heightMm: 80});
+      expect(cgv.figure.layout).toEqual(layout);
+      cgv.figure.apply({...size, layout: {boxPaddingMm: 0}});
+      expect(cgv.legend.box.padding).toBe(0);
+      cgv.io.loadJSON(fixed);
+      expect(cgv.figure.layout).toBeUndefined();
+      expect(cgv.ruler.tickLength).toBe(4);
+      expect(cgv.layout._trackLabelRenderer.font.string).toBe('sans-serif,bold,10');
+      cgv.figure.apply({...size, layout: {}});
+      expect(cgv.figure.toJSON().layout).toEqual({});
+      cgv.figure.apply({...size, layout: null});
+      expect(cgv.figure.toJSON().layout).toBeUndefined();
+      cgv.io.loadJSON(legacy);
+      expect(cgv.figure.active).toBe(false);
+    });
+
+    test.each([{marginMm: 45}, {marginMm: -1}, {boxPaddingMm: Infinity},
+      {minInlineLabelPt: 0}, {majorTickWidthPt: '1'}, []])('rejects invalid layout before modifying a map', layout => {
+      cgv.figure.apply({widthMm: 89, heightMm: 89, layout: {marginMm: 2}});
+      const saved = cgv.io.toJSON();
+      expect(() => cgv.figure.apply({widthMm: 89, heightMm: 89, layout})).toThrow();
+      const invalid = {...saved, cgview: {...saved.cgview, figure: {...saved.cgview.figure, layout}}};
+      expect(() => cgv.io.loadJSON(invalid)).toThrow();
+      expect(cgv.figure.toJSON()).toEqual(saved.cgview.figure);
+    });
   });
 
   describe('formatDate', () => {

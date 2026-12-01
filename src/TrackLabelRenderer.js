@@ -55,7 +55,7 @@ class TrackLabelRenderer {
 
   constructor(layout) {
     this.layout = layout;
-    this.font = new Font('sans-serif, bold, 10');
+    this._font = new Font('sans-serif, bold, 10');
     this._measurementCache = new Map();
     this._trackList = undefined;
     this._trackListEventsAttached = false;
@@ -67,6 +67,15 @@ class TrackLabelRenderer {
 
   get canvas() {
     return this.layout.canvas;
+  }
+
+  get font() {
+    const size = this.viewer.figure?.layout && this.viewer.annotation?.font.size;
+    if (size === undefined || size === this._font.size) { return this._font; }
+    if (this._figureFont?.size !== size) {
+      this._figureFont = new Font({family: this._font.family, style: this._font.style, size});
+    }
+    return this._figureFont;
   }
 
   isAtLabelZoom() {

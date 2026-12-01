@@ -320,7 +320,7 @@ class IO {
     viewer._bookmarks = new CGArray();
 
     if (data.figure) {
-      viewer.figure.apply(data.figure);
+      viewer.figure.apply({...data.figure, layout: data.figure.layout ?? null});
       if (data.figure.centerLine) { viewer.centerLine.update(data.figure.centerLine); }
     } else if (viewer.figure.active) {
       viewer.centerLine.update(viewer.figure.automaticCenterLine);
@@ -650,6 +650,12 @@ class IO {
   downloadImage(width, height, filename = 'image.png') {
     const viewer = this._viewer;
     const canvas = viewer.canvas;
+    if (viewer.figure.margin) {
+      const frame = viewer.figure.frameSize;
+      const output = this._figureRaster(width || Math.round(frame.width), height || Math.round(frame.height), true);
+      output.toBlob(blob => this.download(blob, filename, 'image/png'));
+      return;
+    }
     width = width || viewer.width;
     height = height || viewer.height;
 
@@ -697,16 +703,29 @@ class IO {
     const {figure} = this.viewer;
     if (!figure.active) { throw new Error('Apply a figure size before exporting at a print resolution.'); }
     const {width, height} = figure.pixelsAt(dpi);
+    const output = this._figureRaster(width, height);
+    const blob = await new Promise(resolve => output.toBlob(resolve, 'image/png'));
+    if (!blob) { throw new Error('Unable to create the PNG. Reduce its size or download SVG.'); }
+    return pngWithResolution(new Uint8Array(await blob.arrayBuffer()), dpi);
+  }
+
+  /** Paint a full frame into a new bitmap. Fit arbitrary pixel requests without stretching the map. @private */
+  _figureRaster(width, height, fit = false) {
     const output = document.createElement('canvas');
     output.width = width;
     output.height = height;
     const ctx = output.getContext('2d');
     if (!ctx) { throw new Error('Unable to create the PNG canvas. Reduce its size or download SVG.'); }
-    ctx.scale(width / this.viewer.width, height / this.viewer.height);
+    const frame = this.viewer.figure.frameSize;
+    if (fit) {
+      const scale = Math.min(width / frame.width, height / frame.height);
+      ctx.translate((width - frame.width * scale) / 2, (height - frame.height * scale) / 2);
+      ctx.scale(scale, scale);
+    } else {
+      ctx.scale(width / frame.width, height / frame.height);
+    }
     this._drawIllustration(ctx);
-    const blob = await new Promise(resolve => output.toBlob(resolve, 'image/png'));
-    if (!blob) { throw new Error('Unable to create the PNG. Reduce its size or download SVG.'); }
-    return pngWithResolution(new Uint8Array(await blob.arrayBuffer()), dpi);
+    return output;
   }
 
   /**
@@ -721,7 +740,7 @@ class IO {
       return;
     }
     const viewer = this._viewer;
-    const {width, height} = viewer;
+    const {width, height} = viewer.figure.frameSize;
     const svgContext = new SVGContext(width, height);
     this._drawIllustration(svgContext);
     if (viewer.figure.active) {
@@ -730,6 +749,8 @@ class IO {
       svg.setAttribute('width', widthMm + 'mm');
       svg.setAttribute('height', heightMm + 'mm');
       svg.setAttribute('viewBox', [0, 0, width, height].join(' '));
+      // Keep glyph positions fractional when a publication SVG is placed at print or slide size.
+      if (viewer.figure.layout) { svg.setAttribute('text-rendering', 'geometricPrecision'); }
     }
     return svgContext.getSerializedSvg();
   }
@@ -743,12 +764,22 @@ class IO {
       for (const name of ['map', 'labels', 'foreground', 'canvas']) { layers[name].ctx = context; }
       context.clearRect = () => {};
       context.fillStyle = viewer.settings.backgroundColor.rgbaString;
-      context.fillRect(0, 0, viewer.width, viewer.height);
+      const {width, height} = viewer.figure.frameSize;
+      context.fillRect(0, 0, width, height);
+      const margin = viewer.figure.margin;
+      if (margin) {
+        context.save();
+        context.translate(margin, margin);
+        context.beginPath();
+        context.rect(0, 0, viewer.width, viewer.height);
+        context.clip();
+      }
       viewer.drawExport();
       for (const caption of viewer._captions) {
         if (caption.onCanvas) { caption._draw(); }
       }
       if (viewer.legend.on === 'canvas') { viewer.legend._draw(); }
+      if (margin) { context.restore(); }
     });
   }
 

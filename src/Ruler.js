@@ -22,6 +22,7 @@
 import CGObject from './CGObject';
 import Color from './Color';
 import Font from './Font';
+import {UNITS_PER_POINT} from './Figure';
 import utils from './Utils';
 import * as d3 from 'd3';
 
@@ -142,7 +143,8 @@ class Ruler extends CGObject {
   }
 
   get tickWidth() {
-    return this._tickWidth;
+    const points = this.viewer.figure?.layout?.majorTickWidthPt;
+    return points === undefined ? this._tickWidth : points * UNITS_PER_POINT;
   }
 
   set tickWidth(width) {
@@ -150,15 +152,21 @@ class Ruler extends CGObject {
   }
 
   get tickLength() {
-    return this._tickLength;
+    return this.viewer.figure?.layout ? Math.max(3 * UNITS_PER_POINT, this.font.size / 2) : this._tickLength;
   }
+
+  /** Effective minor tick length in drawing units. */
+  get minorTickLength() { return this.tickLength * (this.viewer.figure?.layout ? 0.6 : 0.5); }
+
+  /** Effective minor tick width in drawing units. */
+  get minorTickWidth() { return this.tickWidth * (this.viewer.figure?.layout ? 0.8 : 1); }
 
   set tickLength(length) {
     this._tickLength = length;
   }
 
   get rulerPadding() {
-    return this._rulerPadding;
+    return this.viewer.figure?.layout ? this.tickLength + Math.max(0, this._rulerPadding - this._tickLength) : this._rulerPadding;
   }
 
   set rulerPadding(padding) {
@@ -473,7 +481,8 @@ class Ruler extends CGObject {
 
   drawForCenterOffset(centerOffset, position = 'inner', drawLabels = true, layer = 'map') {
     const ctx = this.canvas.context(layer);
-    const tickLength = (position === 'inner') ? -this.tickLength : this.tickLength;
+    const direction = position === 'inner' ? -1 : 1;
+    const tickLength = direction * this.tickLength;
     // ctx.fillStyle = 'black'; // Label Color
     ctx.fillStyle = this.color.rgbaString; // Label Color
     ctx.font = this.font.css;
@@ -499,7 +508,7 @@ class Ruler extends CGObject {
     for (const bp of this.minorTicks) {
       if (bp > this.sequence.length) { break; }
       if (this.layout.segmentedMap && bp < 1) { continue; }
-      this.canvas.radiantLine(layer, bp, centerOffset, tickLength / 2, this.tickWidth, this.color.rgbaString, this.lineCap);
+      this.canvas.radiantLine(layer, bp, centerOffset, direction * this.minorTickLength, this.minorTickWidth, this.color.rgbaString, this.lineCap);
     }
   }
 
