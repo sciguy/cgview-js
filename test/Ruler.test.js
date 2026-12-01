@@ -140,6 +140,65 @@ describe('Ruler labels', () => {
       .toBeLessThan(ctx.fillText.mock.invocationCallOrder[0]);
   });
 
+  test('spaces printed numbers around each circular ring while retaining every tick', () => {
+    const cgv = viewer({sequence: {length: 60000}, ruler: {font: 'sans-serif,plain,16'}});
+    cgv.figure.apply({widthMm: 180, heightMm: 100, layout: {}});
+    const ruler = cgv.ruler;
+    ruler._majorTickStep = 5000;
+    ruler._majorTicks = Array.from({length: 12}, (_, i) => (i + 1) * 5000);
+    ruler._minorTicks = [];
+    ruler._tickFormater = ruler._createTickFormatter(5000);
+    ruler._curvedLabelMeasurementCache.clear();
+    const ctx = cgv.canvas.context('foreground');
+    ctx.measureText.mockImplementation(text => ({width: text === ' ' ? 4 : text.length * 8}));
+    const draw = jest.spyOn(ruler, 'drawLabel').mockImplementation(() => {});
+    const tick = jest.spyOn(cgv.canvas, 'radiantLine').mockImplementation(() => {});
+    ruler.drawForCenterOffset(100, 'inner', true, 'foreground');
+    expect(draw.mock.calls.map(([bp]) => bp)).toEqual([10000, 20000, 30000, 40000, 50000, 60000]);
+    expect(tick.mock.calls.map(call => call[1])).toEqual([1, ...ruler.majorTicks]);
+    draw.mockClear();
+    ruler.drawForCenterOffset(200, 'outer', true, 'foreground');
+    expect(draw.mock.calls.map(([bp]) => bp)).toEqual(ruler.majorTicks);
+    expect(ruler._spacedCircularTicks(ctx, 1, 'inner').size).toBe(0);
+    ruler.labelOrientation = 'horizontal';
+    const horizontal = [...ruler._spacedCircularTicks(ctx, 65, 'inner')];
+    expect(horizontal.length).toBeGreaterThan(1);
+    expect(horizontal.length).toBeLessThan(ruler.majorTicks.length);
+    expect([...ruler._spacedCircularTicks(ctx, 300, 'outer')]).toEqual(expect.arrayContaining(ruler.majorTicks));
+  });
+
+  test.each([['inside', -32], ['outside', 32]])('clears the %s linear ruler with a map caption', (labelPosition, mapOffset) => {
+    const cgv = viewer({ruler: {labelPosition, font: 'serif,italic,24'}});
+    cgv.format = 'linear';
+    const position = {lengthPercent: 50, mapOffset};
+    const caption = cgv.addCaptions({name: 'Region', position, anchor: 'middle-center', font: 'serif,bold,32'})[0];
+    const size = {widthMm: 160, heightMm: 100};
+    cgv.figure.apply({...size, layout: {boxPaddingMm: 3}});
+    cgv.drawFull();
+    const box = caption.box;
+    const naturalY = () => caption.position.y - box.height / 2;
+    const placedY = box.y;
+    expect((placedY - naturalY()) * Math.sign(-mapOffset)).toBeGreaterThan(0);
+    expect(box.centerX).toBeCloseTo(caption.position.x);
+    expect(box.containsPt(box.centerX, placedY + box.height / 2)).toBe(true);
+    box.refresh(true);
+    expect(box.y).toBe(placedY);
+    const erase = jest.spyOn(box, 'clear');
+    caption.draw();
+    expect(erase).not.toHaveBeenCalled();
+    const saved = cgv.io.toJSON();
+    expect(saved.cgview.captions[0].position).toEqual(position);
+    cgv.io.loadJSON(saved);
+    expect(cgv.captions(1).box.y).toBeCloseTo(placedY);
+    cgv.ruler.update({visible: false});
+    cgv.drawFull();
+    const loaded = cgv.captions(1);
+    expect(loaded.box.centerY).toBeCloseTo(loaded.position.y);
+    cgv.ruler.update({visible: true});
+    cgv.figure.apply({...size, layout: null});
+    expect(loaded.box.centerY).toBeCloseTo(loaded.position.y);
+  });
+
   test('draws the ruler on the foreground after map data and track labels', () => {
     const cgv = viewer();
     const drawSlots = jest.spyOn(cgv.layout, 'drawAllSlots').mockImplementation(() => {});

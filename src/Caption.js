@@ -28,6 +28,16 @@ import * as d3 from 'd3';
 
 const HALO_WIDTH_RATIO = 0.25;
 
+// Drawing, hit testing and label placement all use this same projected box.
+class CaptionBox extends Box {
+  refresh(force = false) {
+    super.refresh(force);
+    if (this.on === 'map' && this.viewer.figure?.layout && this.viewer.format === 'linear' && this.viewer.ruler) {
+      this._y = this.viewer.ruler._topForFigureCaption(this);
+    }
+  }
+}
+
 /**
  * Captions are used to add additional annotation to the map.
  *
@@ -96,7 +106,7 @@ class Caption extends CGObject {
     // this.backgroundColor = 'black';
     this.fontColor = utils.defaultFor(options.fontColor, 'black');
     this.textAlignment = utils.defaultFor(options.textAlignment, 'left');
-    this.box = new Box(viewer, {
+    this.box = new CaptionBox(viewer, {
       position: utils.defaultFor(options.position, 'middle-center'),
       anchor: utils.defaultFor(options.anchor, 'middle-center')
     });
@@ -358,7 +368,9 @@ class Caption extends CGObject {
     if (this.backgroundStyle === 'halo') { return; }
     const box = this.box;
     this.ctx.fillStyle = this.backgroundColor.rgbaString;
-    box.clear(this.ctx);
+    // Publication draws start with clean layers. Clearing around the box would
+    // erase a strip of foreground artwork that is present in the exported figure.
+    if (!this.viewer.figure?.layout) { box.clear(this.ctx); }
     this.ctx.fillRect(box.x, box.y, box.width, box.height);
   }
 

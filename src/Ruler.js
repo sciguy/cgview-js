@@ -31,6 +31,10 @@ const LABEL_ORIENTATIONS = ['horizontal', 'curved'];
 const COORDINATE_SYSTEMS = ['map', 'contig'];
 const LABEL_HALO_WIDTH = 5;
 const CURVED_LABEL_CACHE_LIMIT = 64;
+const FULL_TURN = 2 * Math.PI;
+const tickText = label => label.replace(/([kM])?$/, ' $1bp');
+const boxesOverlap = (a, b, gap) => a.x < b.x + b.width + gap && b.x < a.x + a.width + gap &&
+  a.y < b.y + b.height + gap && b.y < a.y + a.height + gap;
 
 /**
  * The Ruler controls and draws the sequence ruler in bp.
@@ -463,7 +467,35 @@ class Ruler extends CGObject {
    * @private
    */
   prepareTicks(innerCenterOffset, outerCenterOffset) {
-    if (this.visible) { this._updateTicks(innerCenterOffset - this.spacing, outerCenterOffset + this.spacing); }
+    this._figureLabelRows = undefined;
+    if (!this.visible) { return; }
+    const inner = innerCenterOffset - this.spacing, outer = outerCenterOffset + this.spacing;
+    this._updateTicks(inner, outer);
+    if (this.viewer.figure?.layout && this.viewer.format === 'linear' &&
+        this.viewer.captions().some(caption => caption.visible && caption.box?.position.offsetType === 'map')) {
+      const ctx = this.canvas.context('foreground');
+      this._figureLabelRows = {};
+      for (const [side, offset, labelSide] of [['inner', inner, 'inside'], ['outer', outer, 'outside']]) {
+        if (this.labelPosition !== labelSide && this.labelPosition !== 'both') { continue; }
+        this._figureLabelRows[side] = this.majorTicks.map(bp =>
+          this._horizontalLabelBox(ctx, bp, tickText(this._labelForTick(bp)), offset, side)).filter(Boolean);
+      }
+    }
+  }
+
+  /** Find the nearest top edge that clears the printed ruler on the caption's chosen side. @private */
+  _topForFigureCaption(box) {
+    const y = box.y;
+    const {mapOffset: offset, lengthPercent} = box.position.value;
+    const row = this._figureLabelRows?.[offset < 0 ? 'inner' : 'outer'];
+    if (!row || offset === undefined || (offset === 0 && lengthPercent === 50)) { return y; }
+    // The center-caption anchor is independent of the map edges. Edge captions
+    // keep their genomic position and move only as far as the figure permits.
+    const gap = LABEL_HALO_WIDTH / 2 + 2;
+    const label = row.find(bounds => boxesOverlap(box, bounds, gap));
+    if (!label) { return y; }
+    return offset < 0 ? Math.max(y, Math.min(label.y + label.height + gap, this.canvas.height - box.height)) :
+      Math.min(y, Math.max(0, label.y - gap - box.height));
   }
 
   draw(innerCenterOffset, outerCenterOffset, layer = 'map', ticksPrepared = false) {
@@ -489,6 +521,8 @@ class Ruler extends CGObject {
     ctx.textAlign = 'left';
     // ctx.textBaseline = 'top';
     ctx.textBaseline = 'alphabetic'; // The default baseline works best across canvas and svg
+    const printedTicks = drawLabels && this.viewer.figure?.layout && this.viewer.format === 'circular' ?
+      this._spacedCircularTicks(ctx, centerOffset, position) : undefined;
     // Mark the map origin, or the visible origin of each contig.
     const origins = this.coordinateSystem === 'contig' ? this._contigOrigins : new Set([1]);
     for (const bp of origins) {
@@ -499,7 +533,7 @@ class Ruler extends CGObject {
       if (this.coordinateSystem === 'map' || !origins.has(bp)) {
         this.canvas.radiantLine(layer, bp, centerOffset, tickLength, this.tickWidth, this.color.rgbaString, this.lineCap);
       }
-      if (drawLabels) {
+      if (drawLabels && (!printedTicks || printedTicks.has(bp))) {
         const label = this._labelForTick(bp);
         this.drawLabel(bp, label, centerOffset, position, layer);
       }
@@ -514,13 +548,17 @@ class Ruler extends CGObject {
 
   drawLabel(bp, label, centerOffset, position = 'inner', layer = 'map') {
     const ctx = this.canvas.context(layer);
-    // Put space between number and units
-    label = label.replace(/([kM])?$/, ' $1bp');
+    label = tickText(label);
     if (this.labelOrientation === 'curved' && this.viewer.format === 'circular') {
       this.drawCurvedLabel(bp, label, centerOffset, position, layer);
       return;
     }
 
+    const box = this._horizontalLabelBox(ctx, bp, label, centerOffset, position);
+    if (box) { this._drawHorizontalLabel(ctx, label, box.x, box.y + this.font.height); }
+  }
+
+  _horizontalLabelBox(ctx, bp, label, centerOffset, position) {
     const direction = position === 'inner' ? -1 : 1;
     const labelAnchor = this.canvas.pointForBp(bp, centerOffset + (direction * this.rulerPadding));
     const attachmentPosition = this.layout.clockPositionForBp(bp, position === 'outer');
@@ -531,7 +569,8 @@ class Ruler extends CGObject {
       if (labelAnchor.x < -0.5 || labelAnchor.x > this.canvas.width + 0.5) { return; }
       labelPt.x = utils.constrain(labelPt.x, 1, Math.max(1, this.canvas.width - labelWidth - 1));
     }
-    this._drawHorizontalLabel(ctx, label, labelPt.x, labelPt.y + this.font.height);
+    // The alphabetic baseline is one font height below the top. Include descenders in collision checks.
+    return {...labelPt, width: labelWidth, height: this.font.height * 1.25};
   }
 
   _drawHorizontalLabel(ctx, label, x, y) {
@@ -561,11 +600,45 @@ class Ruler extends CGObject {
     return measurement;
   }
 
+  _curvedLabelRadius(centerOffset, position) {
+    const radialDirection = position === 'inner' ? -1 : 1;
+    return centerOffset + radialDirection * (this.rulerPadding + this.font.height / 2);
+  }
+
+  /** Thin the printed numbers on their own ring, including the gap across the map origin. @private */
+  _spacedCircularTicks(ctx, centerOffset, position) {
+    const curved = this.labelOrientation === 'curved';
+    const radius = this._curvedLabelRadius(centerOffset, position);
+    const gap = LABEL_HALO_WIDTH + this.font.width(ctx, ' ');
+    const labels = this.majorTicks.map(bp => {
+      const text = tickText(this._labelForTick(bp));
+      const value = this.coordinateSystem === 'contig' ? this._contigTickValues.get(bp) : bp;
+      // Give coarser multiples of the original tick interval first choice.
+      const index = Math.round(value / this.majorTickStep);
+      let stride = 1;
+      while (stride < this.majorTicks.length && index % (2 * stride) === 0) { stride *= 2; }
+      const label = {bp, stride, angle: this.viewer.scale.bp(bp)};
+      if (curved) { label.width = this._curvedLabelMeasurement(ctx, text).totalWidth; }
+      else { label.box = this._horizontalLabelBox(ctx, bp, text, centerOffset, position); }
+      return label;
+    }).sort((a, b) => b.stride - a.stride || a.bp - b.bp);
+    const crowded = (a, b) => {
+      if (!curved) { return boxesOverlap(a.box, b.box, gap); }
+      const angle = Math.abs(a.angle - b.angle) % FULL_TURN;
+      const arc = Math.min(angle, FULL_TURN - angle) * radius;
+      return arc < (a.width + b.width) / 2 + gap;
+    };
+    const placed = [];
+    for (const label of labels) {
+      if (curved && label.width + gap > FULL_TURN * radius) { continue; }
+      if (!placed.some(other => crowded(label, other))) { placed.push(label); }
+    }
+    return new Set(placed.map(label => label.bp));
+  }
+
   drawCurvedLabel(bp, label, centerOffset, position, layer = 'map') {
     const ctx = this.canvas.context(layer);
-    const radialDirection = position === 'inner' ? -1 : 1;
-    const labelCenterOffset = centerOffset +
-      radialDirection * (this.rulerPadding + (this.font.height / 2));
+    const labelCenterOffset = this._curvedLabelRadius(centerOffset, position);
     const measurement = this._curvedLabelMeasurement(ctx, label);
     this.canvas.drawTextAlongArc({
       layer,

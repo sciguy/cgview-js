@@ -388,7 +388,11 @@ The optional `figure.layout` object enables publication layout rules. All four k
 With a layout, track names follow the feature-label size and retain their own family
 and style. Major ticks are half the ruler font size with a 3 pt minimum. Minor ticks
 are 60% of the major length and 80% of the major width. An empty layout enables these
-derived rules. Omitting the layout when loading a map preserves the ordinary drawing
+derived rules. The circular ruler spaces its printed numbers to fit each ring and
+draws every tick mark. On linear figures, a caption positioned off the map edge
+moves vertically within the frame when it covers a ruler value. Its saved genomic
+anchor and offset still describe the author's chosen position.
+Omitting the layout when loading a map preserves the ordinary drawing
 rules. When editing a figure with `figure.apply()`, omitted layout keeps its current
 value and `layout: null` removes the rules while retaining the physical frame.
 
