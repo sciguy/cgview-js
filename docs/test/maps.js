@@ -42,6 +42,17 @@ maps = {
     type: 'contigs',
     url: 'maps/contigs_ecoli_pa2.json',
   },
+  gcf_002285535_2_genbank: {
+    name: 'GCF_002285535.2 (full GenBank via CGParse)',
+    type: 'contigs',
+    format: 'genbank',
+    url: '../data/seq/GCF_002285535.2.gbk',
+  },
+  gcf_002285535_2: {
+    name: 'GCF_002285535.2 (compact fixture, 3 wrapped CDS)',
+    type: 'contigs',
+    url: 'maps/contigs_gcf_002285535_2.json',
+  },
 
   // WRAPPED FEATURES
   wrapped_contig_origin: {
