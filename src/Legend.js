@@ -485,7 +485,7 @@ class Legend extends CGObject {
     height += box.padding * 2;
 
     // Calculate Legend Width
-    const itemFonts = visibleItems.map( i => i.font.css );
+    const itemFonts = visibleItems.map( i => i.drawingFont.css );
     const itemNames = visibleItems.map( i => i.name );
     const itemWidths = Font.calculateWidths(this.ctx, itemFonts, itemNames);
     for (let i = 0, len = itemWidths.length; i < len; i++) {
@@ -705,8 +705,8 @@ class Legend extends CGObject {
       const y = legendItem.textY();
       const drawSwatch = legendItem.drawSwatch;
       const swatchWidth = legendItem.swatchWidth;
-      const haloWidth = legendItem.font.size * HALO_WIDTH_RATIO;
-      ctx.font = legendItem.font.css;
+      const haloWidth = legendItem.drawingFont.size * HALO_WIDTH_RATIO;
+      ctx.font = legendItem.drawingFont.css;
       ctx.textAlign = legendItem.textAlignment;
       if (drawSwatch) {
         const swatchX = legendItem.swatchX();

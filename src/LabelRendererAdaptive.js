@@ -95,7 +95,7 @@ export default class LabelRendererAdaptive {
   /** Snapshot geometry and viewport spacing for planning, previews and export. @private */
   _layoutOptions() {
     const gap = this.geometry.options.gap;
-    return {...this.geometry.options, lineWidth: this.annotation.labelLineThickness,
+    return {...this.geometry.options, lineWidth: this.annotation.drawingLabelLineThickness,
       contigSpacing: this.annotation.viewer.sequence?.contigSettings.gap > 0 ? gap * 3 : gap,
       obstacles: labelOverlayBounds(this.annotation.viewer), viewportPadding: gap};
   }
@@ -118,10 +118,10 @@ export default class LabelRendererAdaptive {
     const g = this.geometry, map = g._map(frame.outerCenterOffset);
     const candidates = g._candidates(frame.labels, map);
     const options = this._layoutOptions();
-    // Contig bounds follow the camera. They change the target layout without
+    // Foreground labels follow the camera. They change the target layout without
     // cancelling a cooperative solve on every pixel of a pan.
-    const epoch = JSON.stringify([map.circular, map.width, map.height, this.annotation.font.css, options]);
-    options.obstacles = options.obstacles.concat(frame.contigLabelBounds ?? []);
+    const epoch = JSON.stringify([map.circular, map.width, map.height, this.annotation.drawingFont.css, options]);
+    options.obstacles = options.obstacles.concat(frame.contigLabelBounds ?? [], frame.rulerUnitBounds ?? []);
     // A pending job must not read changing viewer scales to recover feature bp.
     const scale = this.annotation.viewer.layout.scale, bp = scale.bp.copy(), x = scale.x.copy();
     const length = this.annotation.viewer.sequence.length;
@@ -422,7 +422,7 @@ export default class LabelRendererAdaptive {
     const ctx = frame.context, a = this.annotation;
     // Projections and springs can cross an overlay before the new layout is
     // ready. Hide the text, leader, and hit target together until it clears.
-    const obstacles = labelOverlayBounds(a.viewer).concat(frame.contigLabelBounds ?? []);
+    const obstacles = labelOverlayBounds(a.viewer).concat(frame.contigLabelBounds ?? [], frame.rulerUnitBounds ?? []);
     const {gap} = this.geometry.options;
     placements = placements.filter(({rect: r}) => !obstacles.some(b =>
       r.x < b.x + b.width + gap - 1e-7 && r.x + r.width + gap > b.x + 1e-7 &&
@@ -431,10 +431,10 @@ export default class LabelRendererAdaptive {
     ctx.save();
     try {
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = ctx.lineCap = 'round';
-      ctx.lineWidth = a.labelLineThickness;
+      ctx.lineWidth = a.drawingLabelLineThickness;
       for (const item of placements) {
         ctx.globalAlpha = item.opacity;
-        this._stroke(ctx, item, a.labelLineThickness);
+        this._stroke(ctx, item, a.drawingLabelLineThickness);
       }
       for (const {label, rect, opacity} of placements) {
         ctx.globalAlpha = opacity;
@@ -461,7 +461,7 @@ export default class LabelRendererAdaptive {
     const placement = this.displayed.get(label.feature);
     if (!placement) { return; }
     ctx.save();
-    try { ctx.lineJoin = ctx.lineCap = 'round'; this._stroke(ctx, placement, width || this.annotation.labelLineThickness); }
+    try { ctx.lineJoin = ctx.lineCap = 'round'; this._stroke(ctx, placement, width || this.annotation.drawingLabelLineThickness); }
     finally { ctx.restore(); }
   }
 }

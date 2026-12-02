@@ -88,16 +88,9 @@ class ContigLabelRenderer {
     if (ruler.visible) {
       let labelDepth = 0;
       if (ruler.labelPosition === position || ruler.labelPosition === 'both') {
-        labelDepth = ruler.font.height;
-        if (this.viewer.format === 'circular' && ruler.labelOrientation === 'horizontal') {
-          // Horizontal ruler labels near the sides can extend by their full width.
-          const widths = ruler.majorTicks.map(bp =>
-            ruler.font.width(ctx, ruler._labelForTick(bp).replace(/([kM])?$/, ' $1bp')));
-          labelDepth = Math.hypot(Math.max(0, ...widths), ruler.font.height);
-        }
-        labelDepth += ruler.rulerPadding + 2.5; // Ruler text halo.
+        labelDepth = ruler._labelDepth(ctx) + ruler.rulerPadding + 2.5; // Ruler text halo.
       }
-      inset = this.viewer.dividers.track.adjustedThickness + ruler.spacing +
+      inset = this.viewer.dividers.drawingThickness('track') + ruler.spacing +
         Math.max(ruler.tickLength + ruler.tickWidth / 2, labelDepth);
     }
     const spacing = inset + RULER_SPACING;
@@ -280,7 +273,7 @@ class ContigLabelRenderer {
       // At unit radius the circular scale gives radians per bp. Linear spans are in pixels.
       const unitsPerBp = this.canvas.pixelsPerBp(1);
       if (!Number.isFinite(unitsPerBp) || unitsPerBp <= 0) { return []; }
-      const overlays = labelOverlayBounds(this.viewer, PADDING);
+      const overlays = labelOverlayBounds(this.viewer, PADDING).concat(this.viewer.ruler._unitLabelBounds);
       const positions = settings.labelPosition === 'both' ? ['inside', 'outside'] : [settings.labelPosition];
       return positions.flatMap(position => this._plansForSide(ctx, position, overlays, unitsPerBp));
     } finally {

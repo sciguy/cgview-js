@@ -268,6 +268,15 @@ class Dividers {
     }
   }
 
+  /** Measure a slot or track divider without splitting a mirrored pair on the working map.
+   * @param {string} type One of slot or track.
+   * @returns {number} Effective visible stroke in logical drawing units.
+   */
+  drawingThickness(type) {
+    const divider = this[type];
+    return divider.visible ? this.viewer.figure.lineWidth(type + 'Divider', divider.adjustedThickness) : 0;
+  }
+
   /**
    * Draw the dividers
    * @private
@@ -284,7 +293,7 @@ class Dividers {
       const visibleRange = canvas.visibleRangeForCenterOffset(centerOffset, { margin: 100 });
       if (visibleRange) {
         // canvas.drawElement('map', visibleRange.start, visibleRange.stop, centerOffset, this[bbOffset.type].color.rgbaString, this[bbOffset.type].adjustedThickness);
-        canvas.drawElement({start: visibleRange.start, stop: visibleRange.stop, centerOffset, color: this[bbOffset.type].color.rgbaString, width: this[bbOffset.type].adjustedThickness, showShading: false, showBorder: false});
+        canvas.drawElement({start: visibleRange.start, stop: visibleRange.stop, centerOffset, color: this[bbOffset.type].color.rgbaString, width: this.drawingThickness(bbOffset.type), showShading: false, showBorder: false});
       }
     }
   }

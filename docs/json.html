@@ -358,38 +358,58 @@ The same `sequence.contigSettings.labelOrientation` applies to both formats.
 
 ## Publication figures
 
-The optional `figure` property inside `cgview` fixes the layout at 96 drawing units per inch.
-A 183 by 80 mm figure can use this value.
+The optional `cgview.figures` array saves named compositions of the same map.
+Opening a document starts in automatic sizing. Selecting a figure fixes its outer
+dimensions at 96 drawing units per inch. Resizing the browser fits that frame
+to the available space. SVG uses the saved millimetres and PNG uses the resolution
+chosen at export.
 
 ```json
 {
-  "widthMm": 183,
-  "heightMm": 80,
-  "layout": {"marginMm": 3, "boxPaddingMm": 1, "majorTickWidthPt": 0.5},
-  "view": {"zoom": 10, "centerX": 125.5, "centerY": -12},
-  "centerLine": {"visible": false, "color": "rgba(0,0,0,1)", "thickness": 1, "dashes": [1, 2]}
+  "figures": [
+    {
+      "name": "Overview", "widthMm": 89, "heightMm": 89,
+      "view": {"format": "circular", "bp": 0, "zoom": 1, "bbOffset": 0}
+    },
+    {
+      "name": "32 to 42 kb", "widthMm": 183, "heightMm": 80,
+      "view": {"format": "linear", "bp": 37000, "zoom": 10, "bbOffset": 35},
+      "layout": {"marginMm": 3, "boxPaddingMm": 1},
+      "textSizePt": {"featureLabels": 7, "ruler": 5},
+      "lineWidthPt": {"labelConnector": 0.5, "majorTick": 0.5},
+      "centerLine": {"visible": false}
+    }
+  ]
 }
 ```
 
-The center is the map coordinate at the middle of the logical frame. Fonts, tracks,
-ruler, legend and captions use their usual records. The browser fits the frame to
-its available space. SVG uses the saved millimetres and PNG resolution is chosen
-at export. Maps that omit `figure` use automatic canvas sizing.
+The view copies bookmark coordinates. `bp` can be fractional, `zoom` is the
+magnification, and `bbOffset` is the signed distance between the frame center and the
+backbone in logical pixels. A `bp` of zero centers the map origin. For a frame
+centered in a drawn contig gap, `displayPosition` replaces `bp` with a fraction
+along the linear span or around the circle. A figure can use an existing bookmark
+even if the user later edits or deletes the bookmark.
 
-The optional `figure.layout` object enables publication layout rules. All four keys are optional.
-
-| Key | Effect |
+| Optional group | Fields and behavior |
 | --- | --- |
-| `marginMm` | Inset on each edge, inside the physical frame. Defaults to zero. |
-| `boxPaddingMm` | Internal padding shared by the legend and captions. Omit for their usual text-based padding. |
-| `majorTickWidthPt` | Major ruler tick stroke in print points. Omit to use the ruler's ordinary width. |
-| `minInlineLabelPt` | Minimum print size for automatically shrinking inline feature labels. Omit for the existing 6 pt shrinking floor. |
+| `textSizePt` | Print sizes for `featureLabels`, `ruler`, `legend`, and `captions`. Each keeps its underlying font family and style. |
+| `lineWidthPt` | Print weights for `backbone`, `labelConnector`, `trackDivider`, `slotDivider`, `featureOutline`, and `majorTick`. |
+| `layout` | `marginMm` sets the inset on each edge. `boxPaddingMm` sets padding inside legends and captions. `minInlineLabelPt` sets the shrinking floor for inline labels (default 6 pt). |
+| `centerLine` | Overrides the working center line's `visible`, `color`, `thickness`, or `dashes` while this figure is selected. |
+
+Omitted overrides follow the working map. Sequence, features, tracks, captions,
+and legend items remain shared. Panning or zooming an active figure updates its
+own view. Returning to automatic restores the working camera and appearance.
+The selected figure and PNG resolution are session choices.
 
 With a layout, track names follow the feature-label size and retain their own family
 and style. Major ticks are half the ruler font size with a 3 pt minimum. Minor ticks
 are 60% of the major length and 80% of the major width. An empty layout enables these
-derived rules. The circular ruler spaces its printed numbers to fit each ring and
-draws every tick mark. On linear figures, a caption positioned off the map edge
+derived rules. The ruler shows one position indicator in bp, kb, Mb, or Gb, chosen
+from the full reference length. Numeric labels on either side use that unit at
+every zoom level. Tick spacing determines decimal precision, and contig
+coordinates still restart at each contig origin. Printed numbers are spaced to
+fit while the ticks follow the regular base-pair grid. On linear figures, a caption positioned off the map edge
 moves vertically within the frame when it covers a ruler value. Its saved genomic
 anchor and offset still describe the author's chosen position.
 Omitting the layout when loading a map preserves the ordinary drawing
@@ -397,7 +417,10 @@ rules. When editing a figure with `figure.apply()`, omitted layout keeps its cur
 value and `layout: null` removes the rules while retaining the physical frame.
 
 ```js
-cgv.figure.apply({widthMm: 183, heightMm: 80});
+// Save the current view, or supply view: cgv.bookmarks(1) to copy a bookmark.
+const index = cgv.figure.add({name: 'Detail', widthMm: 183, heightMm: 80});
+cgv.figure.release();
+cgv.figure.select(index);
 const png = await cgv.io.getFigurePNG(300);
 cgv.io.download(png, 'figure.png', 'image/png');
 ```

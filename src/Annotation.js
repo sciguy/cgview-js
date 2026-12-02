@@ -173,6 +173,9 @@ class Annotation extends CGObject {
     return this._font;
   }
 
+  /** Effective font for measurement and painting in the selected figure. */
+  get drawingFont() { return this.viewer.figure.fontFor('featureLabels', this.font); }
+
   set font(value) {
     if (value.toString() === 'Font') {
       this._font = value;
@@ -492,6 +495,7 @@ class Annotation extends CGObject {
 
   /** External label stroke thickness in pixels. */
   get labelLineThickness() { return this._labelLineThickness; }
+  get drawingLabelLineThickness() { return this.viewer.figure.lineWidth('labelConnector', this.labelLineThickness); }
   set labelLineThickness(value) {
     const thickness = Number(value);
     if (!Number.isFinite(thickness) || thickness <= 0) { throw new RangeError('labelLineThickness must be positive'); }

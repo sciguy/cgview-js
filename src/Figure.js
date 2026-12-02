@@ -1,4 +1,5 @@
-import * as d3 from 'd3';
+import Font from './Font';
+import {captureView, readView, restoreView} from './MapView';
 
 const MM_PER_INCH = 25.4;
 const UNITS_PER_INCH = 96;
@@ -18,15 +19,17 @@ function validateCanvas(width, height) {
   }
 }
 
-function publicationLayout(layout) {
-  if (layout === undefined || layout === null) { return undefined; }
-  if (typeof layout !== 'object' || Array.isArray(layout)) { throw new TypeError('Figure layout must be an object.'); }
+function numericOptions(options, keys, distances = false) {
+  if (options === undefined) { return undefined; }
+  if (!options || typeof options !== 'object' || Array.isArray(options)) {
+    throw new TypeError('Figure settings must be an object.');
+  }
   const result = {};
-  for (const key of ['marginMm', 'boxPaddingMm', 'majorTickWidthPt', 'minInlineLabelPt']) {
-    if (!Object.hasOwn(layout, key)) { continue; }
-    const value = layout[key];
-    const allowsZero = key === 'marginMm' || key === 'boxPaddingMm';
-    if (!Number.isFinite(value) || !Number.isFinite(allowsZero ? mmToUnits(value) : value * UNITS_PER_POINT) ||
+  for (const key of keys) {
+    if (!Object.hasOwn(options, key)) { continue; }
+    const value = options[key];
+    const allowsZero = distances && key !== 'minInlineLabelPt';
+    if (!Number.isFinite(value) || !Number.isFinite(value * UNITS_PER_INCH) ||
         (allowsZero ? value < 0 : value <= 0)) {
       throw new RangeError(key + ' must be a finite ' + (allowsZero ? 'nonnegative' : 'positive') + ' number.');
     }
@@ -46,10 +49,42 @@ function frameSize({widthMm, heightMm}, layout) {
   return {width, height};
 }
 
-function validateView({zoom, centerX, centerY} = {}) {
-  if (![zoom, centerX, centerY].every(Number.isFinite) || zoom <= 0) {
-    throw new TypeError('A figure view requires positive zoom and finite centerX and centerY.');
+function copyCenterLine(line) { return {...line, dashes: [...line.dashes]}; }
+
+function readRecord(record) {
+  const {name, widthMm, heightMm, centerLine} = record;
+  if (typeof name !== 'string' || !name.trim()) { throw new TypeError('Enter a figure name.'); }
+  const layout = numericOptions(record.layout, ['marginMm', 'boxPaddingMm', 'minInlineLabelPt'], true);
+  frameSize(record, layout);
+  const textSizePt = numericOptions(record.textSizePt, ['featureLabels', 'ruler', 'legend', 'captions']);
+  const lineWidthPt = numericOptions(record.lineWidthPt,
+    ['backbone', 'labelConnector', 'trackDivider', 'slotDivider', 'featureOutline', 'majorTick']);
+  const result = {name: name.trim(), widthMm, heightMm, view: Object.freeze(readView(record.view))};
+  if (layout) { result.layout = layout; }
+  if (textSizePt && Object.keys(textSizePt).length) { result.textSizePt = textSizePt; }
+  if (lineWidthPt && Object.keys(lineWidthPt).length) { result.lineWidthPt = lineWidthPt; }
+  if (centerLine !== undefined) {
+    if (!centerLine || typeof centerLine !== 'object' || Array.isArray(centerLine) ||
+        (centerLine.visible !== undefined && typeof centerLine.visible !== 'boolean') ||
+        (centerLine.color !== undefined && typeof centerLine.color !== 'string') ||
+        (centerLine.thickness !== undefined && !(Number.isFinite(centerLine.thickness) && centerLine.thickness >= 0)) ||
+        (centerLine.dashes !== undefined && !(Array.isArray(centerLine.dashes) && centerLine.dashes.every(n => Number.isFinite(n) && n >= 0)))) {
+      throw new TypeError('Invalid figure center line.');
+    }
+    const {visible, color, thickness, dashes} = centerLine;
+    const line = {};
+    if (visible !== undefined) { line.visible = visible; }
+    if (color !== undefined) { line.color = color; }
+    if (thickness !== undefined) { line.thickness = thickness; }
+    if (dashes !== undefined) { line.dashes = Object.freeze([...dashes]); }
+    result.centerLine = Object.freeze(line);
   }
+  return Object.freeze(result);
+}
+
+function sameView(a, b) {
+  return a.format === b.format && ['zoom', 'bp', 'bbOffset', 'displayPosition'].every(key =>
+    a[key] === b[key] || Math.abs(a[key] - b[key]) < 1e-9);
 }
 
 /**
@@ -88,22 +123,39 @@ export function pngWithResolution(bytes, dpi) {
   return new Blob(parts, {type: 'image/png'});
 }
 
-/** Physical dimensions, display fit, and saved framing for one CGView viewer. */
+/** Named publication figures and their shared drawing surface. A selection lasts for the current session. */
 class Figure {
   constructor(viewer) {
     this.viewer = viewer;
+    this._records = [];
+    this._index = -1;
+    this.switching = false;
+    this._fonts = new WeakMap();
     this.displayScale = 1;
     this.viewport = {width: viewer.width, height: viewer.height};
   }
 
-  get active() { return Boolean(this._dimensions); }
+  /** Read-only saved figures in document order. */
+  get records() { return this._records.slice(); }
+  get length() { return this._records.length; }
+  /** Zero-based index, or -1 for the automatic map. */
+  get index() { return this._index; }
+  get current() { return this._records[this._index]; }
+  get active() { return this._index >= 0; }
+  /** Working camera and center line, including while a figure is selected. */
+  get automaticView() { return {...(this._automatic?.view ?? this.view)}; }
+  get automaticCenterLine() {
+    const line = this._automatic?.centerLine ?? this.viewer.centerLine.toJSON();
+    return copyCenterLine(line);
+  }
+  get automaticFormat() { return this._automatic?.view.format ?? this.viewer.format; }
 
   /** Optional, read-only publication layout. An empty object opts in to the derived typography and tick rules. */
-  get layout() { return this._layout; }
+  get layout() { return this.current?.layout; }
 
   /** Outer frame size in logical drawing units, including its margins. */
   get frameSize() {
-    return this.active ? {width: mmToUnits(this._dimensions.widthMm), height: mmToUnits(this._dimensions.heightMm)} :
+    return this.active ? {width: mmToUnits(this.current.widthMm), height: mmToUnits(this.current.heightMm)} :
       {width: this.viewer.width, height: this.viewer.height};
   }
 
@@ -122,7 +174,7 @@ class Figure {
 
   /** Applied size, or the current logical canvas converted to millimetres. */
   get dimensions() {
-    return this.active ? {...this._dimensions} : {
+    return this.active ? {widthMm: this.current.widthMm, heightMm: this.current.heightMm} : {
       widthMm: this.viewer.width * MM_PER_INCH / UNITS_PER_INCH,
       heightMm: this.viewer.height * MM_PER_INCH / UNITS_PER_INCH,
     };
@@ -130,8 +182,34 @@ class Figure {
 
   /** Current biological view in map coordinates, independent of CSS display size. */
   get view() {
-    const {width, height, scale, zoomFactor} = this.viewer;
-    return {zoom: zoomFactor, centerX: scale.x.invert(width / 2), centerY: scale.y.invert(height / 2)};
+    return captureView(this.viewer);
+  }
+
+  /** Resolve a figure text size against a map font without editing its family, style or size.
+   * @param {string} key Group in textSizePt.
+   * @param {Font} font Underlying map font.
+   * @returns {Font} Font to use for measurement and painting.
+   */
+  fontFor(key, font) {
+    const points = this.current?.textSizePt?.[key];
+    if (points === undefined) { return font; }
+    const size = points * UNITS_PER_POINT;
+    let cached = this._fonts.get(font);
+    if (cached?.size !== size || cached.family !== font.family || cached.style !== font.style) {
+      cached = new Font({family: font.family, style: font.style, size});
+      this._fonts.set(font, cached);
+    }
+    return cached;
+  }
+
+  /** Resolve a stroke in logical drawing units without modifying the map.
+   * @param {string} key Group in lineWidthPt.
+   * @param {number} [inherited] Working map's effective stroke.
+   * @returns {number|undefined} Selected print weight converted to drawing units, or inherited.
+   */
+  lineWidth(key, inherited) {
+    const points = this.current?.lineWidthPt?.[key];
+    return points === undefined ? inherited : points * UNITS_PER_POINT;
   }
 
   /**
@@ -155,95 +233,179 @@ class Figure {
     v._wrapper.style('transform', `translate(${inset}px, ${inset}px) scale(${this.displayScale})`);
   }
 
-  /**
-   * Apply physical dimensions to the existing map and retain its biological focus.
-   * @param {Object} dimensions Positive widthMm and heightMm, with an optional layout.
-   * Omit layout to keep existing rules, pass an object to replace them, or null to clear them.
-   * @returns {void} Resizes the logical drawing surface and emits figure-update.
-   * @example cgv.figure.apply({widthMm: 89, heightMm: 89});
+  /** Add and select a figure. Unspecified dimensions and camera come from the current frame.
+   * @param {Object} [options] Figure details, optionally including a view copied from a bookmark.
+   * @returns {number} Zero-based position in the collection. Marks the document changed.
    */
-  apply({widthMm, heightMm, layout = this.layout}) {
+  add(options = {}) {
+    let number = this._records.length + 1;
+    while (this._records.some(record => record.name === 'Figure ' + number)) { number++; }
+    const record = readRecord({name: 'Figure ' + number, ...this.dimensions, view: this.view,
+      centerLine: this.viewer.centerLine.toJSON(), ...options});
+    const index = this._records.push(record) - 1;
+    this._select(index, options.view === undefined ? this._relativeRadius() : undefined);
+    this.viewer.trigger('figures-update', {index});
+    return index;
+  }
+
+  /** Apply a draft to the selected figure, creating one in automatic mode.
+   * @param {Object} options Fields to replace. Pass null to clear an optional appearance group.
+   * @returns {void} Reframes the drawing and marks the figure changed.
+   */
+  apply(options) {
+    if (!this.active) {
+      const fields = Object.fromEntries(Object.entries(options).filter(([, value]) => value !== null));
+      this.add(fields);
+      return;
+    }
+    this._captureEdits();
+    const fields = {...this.current, ...options};
+    for (const key of ['layout', 'textSizePt', 'lineWidthPt', 'centerLine']) {
+      if (fields[key] === null) { delete fields[key]; }
+    }
+    const record = readRecord(fields);
+    if (JSON.stringify(record) === JSON.stringify(this.current)) { return; }
+    const dimensionsChanged = record.widthMm !== this.current.widthMm || record.heightMm !== this.current.heightMm ||
+      record.layout?.marginMm !== this.current.layout?.marginMm;
+    const radius = dimensionsChanged && options.view === undefined ? this._relativeRadius() : undefined;
+    const nameOnly = Object.keys(options).every(key => key === 'name');
+    this._records[this.index] = record;
+    if (!nameOnly) { this._show(record, radius); }
+    this.viewer.trigger('figures-update', {index: this.index});
+  }
+
+  /** Select an existing figure by its zero-based position. Selection is session state.
+   * @param {number} index Figure position, or -1 to return to automatic.
+   * @returns {void} Restores the chosen frame, appearance and camera immediately.
+   */
+  select(index) { this._select(index); }
+
+  _select(index, radius) {
+    if (!Number.isInteger(index) || index < -1 || index >= this._records.length) {
+      throw new RangeError('Unknown figure position.');
+    }
+    if (index === this.index) { return; }
+    if (!this.active) {
+      this._automatic = {view: this.view, centerLine: this.automaticCenterLine};
+    }
+    this._captureEdits();
+    this._index = index;
+    this._show(this.current, radius);
+    if (!this.active) { this._automatic = undefined; }
+  }
+
+  /** Return to the working map, retaining every saved figure. */
+  release() { this.select(-1); }
+
+  /** Remove a figure, returning to automatic if it was selected.
+   * @param {number} [index] Zero-based position, defaulting to the active figure.
+   * @returns {void} Removes the record and marks the document changed.
+   */
+  remove(index = this.index) {
+    if (!Number.isInteger(index) || !this._records[index]) { throw new RangeError('Unknown figure position.'); }
+    if (index === this.index) { this.release(); }
+    this._records.splice(index, 1);
+    if (index < this.index) { this._index--; }
+    this.viewer.trigger('figures-update', {index});
+  }
+
+  /** Load a collection, opening the automatic working map.
+   * @param {Object[]} [records] Portable figure records in document order.
+   * @returns {void} Replaces the collection only after validating every record.
+   * @private
+   */
+  load(records = []) {
+    if (!Array.isArray(records)) { throw new TypeError('figures must be an array.'); }
+    const next = records.map(readRecord);
+    this.release();
+    this._records = next;
+  }
+
+  /** Relative radial displacement preserves an off-center circle when authoring a new frame size. */
+  _relativeRadius() {
     const v = this.viewer;
-    const nextLayout = publicationLayout(layout);
-    const frame = frameSize({widthMm, heightMm}, nextLayout);
-    const inset = mmToUnits(nextLayout?.marginMm ?? 0);
-    const width = frame.width - 2 * inset, height = frame.height - 2 * inset;
-    const oldView = !v.loading && this.view;
-    const oldWidth = v.width;
-    const oldMin = v.minDimension;
-    const entering = !this.active;
-    const layoutChanged = layout !== this.layout;
-    if (entering) {
-      this.automaticCenterLine = v.centerLine.toJSON();
+    if (v.format === 'circular') {
+      return Math.hypot(v.scale.x.invert(v.width / 2), v.scale.y.invert(v.height / 2)) / v.minDimension;
+    }
+  }
+
+  /** Apply the current record to the physical surface without modifying document data. @private */
+  _show(record, radius) {
+    const v = this.viewer;
+    this.switching = true;
+    try {
       const wrapper = v._wrapper.node();
-      const box = document.createElement('div');
-      box.className = 'cgv-figure-display';
-      box.style.cssText = 'position:relative;overflow:clip';
-      wrapper.before(box);
-      box.appendChild(wrapper);
-      v._wrapper.style('transform-origin', 'top left');
-      this._displayBox = box;
-    }
-    this._dimensions = {widthMm, heightMm};
-    this._layout = nextLayout;
-    if (Math.abs(width - oldWidth) > 1e-9 || Math.abs(height - v.height) > 1e-9) {
-      v._resizeCanvas(width, height, false, false);
-      const scale = v.format === 'linear' ? width / oldWidth : v.minDimension / oldMin;
-      if (oldView) {
-        this.restoreView({...oldView, centerX: oldView.centerX * scale,
-          centerY: oldView.centerY * (v.format === 'linear' ? 1 : scale)});
+      if (record && !this._displayBox) {
+        const box = document.createElement('div');
+        box.className = 'cgv-figure-display';
+        box.style.cssText = 'position:relative;overflow:clip';
+        wrapper.before(box);
+        box.appendChild(wrapper);
+        v._wrapper.style('transform-origin', 'top left');
+        this._displayBox = box;
+      } else if (!record && this._displayBox) {
+        this._displayBox.before(wrapper);
+        this._displayBox.remove();
+        this._displayBox = undefined;
+        this.displayScale = 1;
+        v._wrapper.style('transform', null).style('transform-origin', null);
       }
-    } else if ((entering || layoutChanged) && !v.loading) {
-      v.refreshCanvasLayer();
-      v.drawFull();
+      let view = record?.view ?? this._automatic.view;
+      const size = record ? this.frameSize : this.viewport;
+      if (v.format !== view.format) { v.settings.update({format: view.format}); }
+      v.centerLine.update(copyCenterLine({...this._automatic.centerLine, ...record?.centerLine}));
+      v._resizeCanvas(size.width - 2 * this.margin, size.height - 2 * this.margin, false, false);
+      this.fit();
+      v.annotation.refreshLabelWidths();
+      if (radius !== undefined && view.bp !== 0) {
+        view = Object.freeze({...view, bbOffset: v.backbone.adjustedCenterOffset - radius * v.minDimension});
+        this._records[this.index] = Object.freeze({...record, view});
+      }
+      this.restoreView(view);
+      this._renderedView = record && this.view;
+      this._renderedCenterLine = record && copyCenterLine(v.centerLine.toJSON());
+      v.trigger('figure-update', {index: this.index, dimensions: this.active ? this.dimensions : null});
+    } finally {
+      this.switching = false;
     }
-    this.fit();
-    v.trigger('figure-update', {dimensions: this.dimensions});
   }
 
-  /** Validate the saved frame before IO replaces any part of the current map. @private */
-  _validateRecord(record) {
-    if (record.layout === null) { throw new TypeError('Figure layout must be an object.'); }
-    frameSize(record, publicationLayout(record.layout));
-    validateView(record.view);
-  }
-
-  /**
-   * Restore the biological view after sizing the frame and tracks.
-   * @param {Object} view Saved zoom, centerX and centerY in logical map coordinates.
-   * @returns {void} Redraws the map and signals the camera change.
+  /** Restore a bookmark-style view to the current frame without animating.
+   * @param {Object} view Saved camera or a bookmark.
+   * @returns {void} Applies the map format and redraws at the saved position.
    */
-  restoreView(view) {
-    validateView(view);
-    const {zoom, centerX, centerY} = view;
-    const v = this.viewer;
-    const node = v.canvas.node('ui');
-    d3.select(node).interrupt();
-    v._zoomFactor = Math.max(v.minZoomFactor, Math.min(zoom, v.maxZoomFactor));
-    d3.zoomTransform(node).k = v.zoomFactor;
-    v.layout.adjustBpScaleRange();
-    v.scale.x.domain([centerX - v.width / 2, centerX + v.width / 2]);
-    v.scale.y.domain([centerY + v.height / 2, centerY - v.height / 2]);
-    v.layout.updateLayout(true);
-    v.refreshCanvasLayer();
-    v.drawFull();
-    v.trigger('zoom');
+  restoreView(view) { restoreView(this.viewer, readView(view)); }
+
+  /** Record edits to the active camera or center line while leaving selection and resize transient. @private */
+  observe(event, payload) {
+    if (!this.active || this.switching || this.viewer.loading) { return false; }
+    const record = this.current;
+    let fields;
+    if (event === 'zoom' || event === 'zoom-end' || (event === 'settings-update' && payload?.attributes?.format)) {
+      const view = this.view;
+      if (!sameView(view, this._renderedView ?? record.view)) {
+        this._renderedView = view;
+        fields = {view: Object.freeze(view)};
+      }
+    } else if (event === 'centerLine-update') {
+      const resolved = this._renderedCenterLine;
+      const actual = this.viewer.centerLine.toJSON();
+      const changes = Object.fromEntries(Object.keys(actual).filter(key =>
+        JSON.stringify(actual[key]) !== JSON.stringify(resolved[key])).map(key => [key, actual[key]]));
+      if (Object.keys(changes).length) {
+        this._renderedCenterLine = copyCenterLine(actual);
+        fields = {centerLine: readRecord({...record, centerLine: {...record.centerLine, ...changes}}).centerLine};
+      }
+    }
+    if (fields) { this._records[this.index] = Object.freeze({...record, ...fields}); }
+    return Boolean(fields);
   }
 
-  /** Release the frame and resume host sizing with the current map appearance. */
-  release() {
+  // Public setters can also move the map or edit the center line without emitting an update event.
+  _captureEdits() {
     if (!this.active) { return; }
-    const v = this.viewer;
-    const wrapper = v._wrapper.node();
-    this._displayBox.before(wrapper);
-    this._displayBox.remove();
-    this._displayBox = undefined;
-    this._dimensions = undefined;
-    this._layout = undefined;
-    this.displayScale = 1;
-    v._wrapper.style('transform', null).style('transform-origin', null);
-    v._resizeCanvas(this.viewport.width, this.viewport.height);
-    v.trigger('figure-update', {dimensions: null});
+    this.observe('zoom');
+    this.observe('centerLine-update');
   }
 
   /**
@@ -260,30 +422,10 @@ class Figure {
     return {width, height};
   }
 
-  /** Remember the view and center line that were last marked saved. @private */
-  markClean() {
-    this._cleanView = this.view;
-    this._cleanCenterLine = JSON.stringify(this.viewer.centerLine.toJSON());
-  }
-
-  /** Check only figure fields affected by otherwise transient viewer events. @private */
-  hasChanged(event) {
-    if (event === 'centerLine-update') {
-      return JSON.stringify(this.viewer.centerLine.toJSON()) !== this._cleanCenterLine;
-    }
-    if (event === 'zoom' && this._cleanView) {
-      const view = this.view;
-      return Object.keys(view).some(key => Math.abs(view[key] - this._cleanView[key]) > 1e-9);
-    }
-    return false;
-  }
-
-  /** Return the optional portable figure record for CGView JSON. */
+  /** Return detached records suitable for a portable CGView document. */
   toJSON() {
-    if (this.active) {
-      return {...this.dimensions, ...(this.layout && {layout: {...this.layout}}),
-        view: this.view, centerLine: this.viewer.centerLine.toJSON()};
-    }
+    this._captureEdits();
+    return JSON.parse(JSON.stringify(this._records));
   }
 }
 

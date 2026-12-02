@@ -102,7 +102,7 @@
     Figure
     </h2>
 
-        <div class="class-description"><p>Physical dimensions, display fit, and saved framing for one CGView viewer.</p></div>
+        <div class="class-description"><p>Named publication figures and their shared drawing surface. A selection lasts for the current session.</p></div>
 
 </header>
 
@@ -121,7 +121,7 @@
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line92">line 92</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line127">line 127</a>
         </div>
 
     </div>
@@ -194,6 +194,51 @@
         <h3 class="subsection-title">Members</h3>
 
         <dl>
+
+<dt>
+    <div class="nameContainer">
+        <h4 class="name" id="automaticView">automaticView</h4>
+    </div>
+
+
+</dt>
+<dd>
+
+    <div class="description">
+        <p>Working camera and center line, including while a figure is selected.</p>
+    </div>
+
+
+
+<dl class="details">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</dl>
+
+
+
+</dd>
+
+
 
 <dt>
     <div class="nameContainer">
@@ -332,6 +377,51 @@
 
 <dt>
     <div class="nameContainer">
+        <h4 class="name" id="index">index</h4>
+    </div>
+
+
+</dt>
+<dd>
+
+    <div class="description">
+        <p>Zero-based index, or -1 for the automatic map.</p>
+    </div>
+
+
+
+<dl class="details">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</dl>
+
+
+
+</dd>
+
+
+
+<dt>
+    <div class="nameContainer">
         <h4 class="name" id="layout">layout</h4>
     </div>
 
@@ -422,6 +512,51 @@
 
 <dt>
     <div class="nameContainer">
+        <h4 class="name" id="records">records</h4>
+    </div>
+
+
+</dt>
+<dd>
+
+    <div class="description">
+        <p>Read-only saved figures in document order.</p>
+    </div>
+
+
+
+<dl class="details">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</dl>
+
+
+
+</dd>
+
+
+
+<dt>
+    <div class="nameContainer">
         <h4 class="name" id="view">view</h4>
     </div>
 
@@ -473,6 +608,77 @@
 
 <dt>
     <div class="nameContainer">
+        <h4 class="name" id="_relativeRadius">
+
+            _relativeRadius<span class="signature">()</span>
+        </h4>
+
+
+        <div class="tag-source">
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line325">line 325</a>
+        </div>
+
+    </div>
+
+
+</dt>
+<dd>
+
+
+    <div class="description">
+        <p>Relative radial displacement preserves an off-center circle when authoring a new frame size.</p>
+    </div>
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+</dd>
+
+
+
+<dt>
+    <div class="nameContainer">
         <h4 class="name" id="_setMarginColor">
 
             _setMarginColor<span class="signature">()</span>
@@ -480,7 +686,7 @@
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line119">line 119</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line171">line 171</a>
         </div>
 
     </div>
@@ -544,14 +750,14 @@
 
 <dt>
     <div class="nameContainer">
-        <h4 class="name" id="_validateRecord">
+        <h4 class="name" id="_show">
 
-            _validateRecord<span class="signature">()</span>
+            _show<span class="signature">()</span>
         </h4>
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line205">line 205</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line333">line 333</a>
         </div>
 
     </div>
@@ -562,7 +768,7 @@
 
 
     <div class="description">
-        <p>Validate the saved frame before IO replaces any part of the current map. @private</p>
+        <p>Apply the current record to the physical surface without modifying document data. @private</p>
     </div>
 
 
@@ -615,14 +821,14 @@
 
 <dt>
     <div class="nameContainer">
-        <h4 class="name" id="apply">
+        <h4 class="name" id="add">
 
-            apply<span class="signature">(dimensions)</span><span class="return-arrow" aria-hidden="true">➜</span><span class="type-signature returnType">{void}</span>
+            add<span class="signature">(<span class="optional">options</span>)</span><span class="return-arrow" aria-hidden="true">➜</span><span class="type-signature returnType">{number}</span>
         </h4>
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line165">line 165</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line240">line 240</a>
         </div>
 
     </div>
@@ -633,7 +839,7 @@
 
 
     <div class="description">
-        <p>Apply physical dimensions to the existing map and retain its biological focus.</p>
+        <p>Add and select a figure. Unspecified dimensions and camera come from the current frame.</p>
     </div>
 
 
@@ -664,7 +870,7 @@
 
         <tr>
 
-                <td class="name"><code>dimensions</code></td>
+                <td class="name"><code>options</code></td>
 
 
             <td class="type">
@@ -680,8 +886,160 @@
 
             <td class="description last">
 
-                <p>Positive widthMm and heightMm, with an optional layout.
-Omit layout to keep existing rules, pass an object to replace them, or null to clear them.</p></td>
+
+                        <span class="optional">optional</span>
+
+
+
+
+
+                <p>Figure details, optionally including a view copied from a bookmark.</p></td>
+        </tr>
+
+
+	</tbody>
+</table>
+
+
+
+<dl class="details">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+    <h5>Returns:</h5>
+
+
+
+<table class="params">
+    <thead>
+    <tr>
+
+        <th>Type</th>
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+    <tbody>
+
+        <tr>
+
+            <td class="type">
+
+                        number
+
+
+            </td>
+            <td class="description last">Zero-based position in the collection. Marks the document changed.</td>
+        </tr>
+
+    </tbody>
+</table>
+
+
+
+
+
+</dd>
+
+
+
+<dt>
+    <div class="nameContainer">
+        <h4 class="name" id="apply">
+
+            apply<span class="signature">(options)</span><span class="return-arrow" aria-hidden="true">➜</span><span class="type-signature returnType">{void}</span>
+        </h4>
+
+
+        <div class="tag-source">
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line255">line 255</a>
+        </div>
+
+    </div>
+
+
+</dt>
+<dd>
+
+
+    <div class="description">
+        <p>Apply a draft to the selected figure, creating one in automatic mode.</p>
+    </div>
+
+
+
+
+
+
+
+
+
+<table class="params">
+    <thead>
+	<tr>
+
+		<th>Name</th>
+
+
+		<th>Type</th>
+
+
+
+		<th class="last">Description</th>
+	</tr>
+	</thead>
+
+	<tbody>
+
+
+        <tr>
+
+                <td class="name"><code>options</code></td>
+
+
+            <td class="type">
+
+
+<span class="param-type">Object</span>
+
+
+
+            </td>
+
+
+
+            <td class="description last">
+
+                <p>Fields to replace. Pass null to clear an optional appearance group.</p></td>
         </tr>
 
 
@@ -746,21 +1104,13 @@ Omit layout to keep existing rules, pass an object to replace them, or null to c
 
 
             </td>
-            <td class="description last">Resizes the logical drawing surface and emits figure-update.</td>
+            <td class="description last">Reframes the drawing and marks the figure changed.</td>
         </tr>
 
     </tbody>
 </table>
 
 
-
-
-
-        <h5>Example</h5>
-
-
-
-    <pre class="language-javascript"><code><p>cgv.figure.apply({widthMm: 89, heightMm: 89});</p></code></pre>
 
 
 
@@ -777,7 +1127,7 @@ Omit layout to keep existing rules, pass an object to replace them, or null to c
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line143">line 143</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line221">line 221</a>
         </div>
 
     </div>
@@ -953,14 +1303,14 @@ Omit layout to keep existing rules, pass an object to replace them, or null to c
 
 <dt>
     <div class="nameContainer">
-        <h4 class="name" id="hasChanged">
+        <h4 class="name" id="fontFor">
 
-            hasChanged<span class="signature">()</span>
+            fontFor<span class="signature">(key, font)</span><span class="return-arrow" aria-hidden="true">➜</span><span class="type-signature returnType">{<a href="Font.html">Font</a>}</span>
         </h4>
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line270">line 270</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line193">line 193</a>
         </div>
 
     </div>
@@ -971,7 +1321,7 @@ Omit layout to keep existing rules, pass an object to replace them, or null to c
 
 
     <div class="description">
-        <p>Check only figure fields affected by otherwise transient viewer events. @private</p>
+        <p>Resolve a figure text size against a map font without editing its family, style or size.</p>
     </div>
 
 
@@ -979,6 +1329,74 @@ Omit layout to keep existing rules, pass an object to replace them, or null to c
 
 
 
+
+
+
+<table class="params">
+    <thead>
+	<tr>
+
+		<th>Name</th>
+
+
+		<th>Type</th>
+
+
+
+		<th class="last">Description</th>
+	</tr>
+	</thead>
+
+	<tbody>
+
+
+        <tr>
+
+                <td class="name"><code>key</code></td>
+
+
+            <td class="type">
+
+
+<span class="param-type">string</span>
+
+
+
+            </td>
+
+
+
+            <td class="description last">
+
+                <p>Group in textSizePt.</p></td>
+        </tr>
+
+
+
+        <tr>
+
+                <td class="name"><code>font</code></td>
+
+
+            <td class="type">
+
+
+<span class="param-type"><a href="Font.html">Font</a></span>
+
+
+
+            </td>
+
+
+
+            <td class="description last">
+
+                <p>Underlying map font.</p></td>
+        </tr>
+
+
+	</tbody>
+</table>
 
 
 
@@ -1016,6 +1434,36 @@ Omit layout to keep existing rules, pass an object to replace them, or null to c
 
 
 
+    <h5>Returns:</h5>
+
+
+
+<table class="params">
+    <thead>
+    <tr>
+
+        <th>Type</th>
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+    <tbody>
+
+        <tr>
+
+            <td class="type">
+
+                        <a href="Font.html">Font</a>
+
+
+            </td>
+            <td class="description last">Font to use for measurement and painting.</td>
+        </tr>
+
+    </tbody>
+</table>
+
+
+
 
 
 </dd>
@@ -1024,14 +1472,14 @@ Omit layout to keep existing rules, pass an object to replace them, or null to c
 
 <dt>
     <div class="nameContainer">
-        <h4 class="name" id="markClean">
+        <h4 class="name" id="lineWidth">
 
-            markClean<span class="signature">()</span>
+            lineWidth<span class="signature">(key, <span class="optional">inherited</span>)</span><span class="return-arrow" aria-hidden="true">➜</span><span class="type-signature returnType">{number|undefined}</span>
         </h4>
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line264">line 264</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line210">line 210</a>
         </div>
 
     </div>
@@ -1042,7 +1490,191 @@ Omit layout to keep existing rules, pass an object to replace them, or null to c
 
 
     <div class="description">
-        <p>Remember the view and center line that were last marked saved. @private</p>
+        <p>Resolve a stroke in logical drawing units without modifying the map.</p>
+    </div>
+
+
+
+
+
+
+
+
+
+<table class="params">
+    <thead>
+	<tr>
+
+		<th>Name</th>
+
+
+		<th>Type</th>
+
+
+
+		<th class="last">Description</th>
+	</tr>
+	</thead>
+
+	<tbody>
+
+
+        <tr>
+
+                <td class="name"><code>key</code></td>
+
+
+            <td class="type">
+
+
+<span class="param-type">string</span>
+
+
+
+            </td>
+
+
+
+            <td class="description last">
+
+
+
+
+
+
+                <p>Group in lineWidthPt.</p></td>
+        </tr>
+
+
+
+        <tr>
+
+                <td class="name"><code>inherited</code></td>
+
+
+            <td class="type">
+
+
+<span class="param-type">number</span>
+
+
+
+            </td>
+
+
+
+            <td class="description last">
+
+
+                        <span class="optional">optional</span>
+
+
+
+
+
+                <p>Working map's effective stroke.</p></td>
+        </tr>
+
+
+	</tbody>
+</table>
+
+
+
+<dl class="details">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+    <h5>Returns:</h5>
+
+
+
+<table class="params">
+    <thead>
+    <tr>
+
+        <th>Type</th>
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+    <tbody>
+
+        <tr>
+
+            <td class="type">
+
+                        number
+                         |
+
+                        undefined
+
+
+            </td>
+            <td class="description last">Selected print weight converted to drawing units, or inherited.</td>
+        </tr>
+
+    </tbody>
+</table>
+
+
+
+
+
+</dd>
+
+
+
+<dt>
+    <div class="nameContainer">
+        <h4 class="name" id="observe">
+
+            observe<span class="signature">()</span>
+        </h4>
+
+
+        <div class="tag-source">
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line380">line 380</a>
+        </div>
+
+    </div>
+
+
+</dt>
+<dd>
+
+
+    <div class="description">
+        <p>Record edits to the active camera or center line while leaving selection and resize transient. @private</p>
     </div>
 
 
@@ -1102,7 +1734,7 @@ Omit layout to keep existing rules, pass an object to replace them, or null to c
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line254">line 254</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line416">line 416</a>
         </div>
 
     </div>
@@ -1248,7 +1880,7 @@ Omit layout to keep existing rules, pass an object to replace them, or null to c
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line234">line 234</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line298">line 298</a>
         </div>
 
     </div>
@@ -1259,7 +1891,7 @@ Omit layout to keep existing rules, pass an object to replace them, or null to c
 
 
     <div class="description">
-        <p>Release the frame and resume host sizing with the current map appearance.</p>
+        <p>Return to the working map, retaining every saved figure.</p>
     </div>
 
 
@@ -1312,14 +1944,14 @@ Omit layout to keep existing rules, pass an object to replace them, or null to c
 
 <dt>
     <div class="nameContainer">
-        <h4 class="name" id="restoreView">
+        <h4 class="name" id="remove">
 
-            restoreView<span class="signature">(view)</span><span class="return-arrow" aria-hidden="true">➜</span><span class="type-signature returnType">{void}</span>
+            remove<span class="signature">(<span class="optional">index</span>)</span><span class="return-arrow" aria-hidden="true">➜</span><span class="type-signature returnType">{void}</span>
         </h4>
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line216">line 216</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line304">line 304</a>
         </div>
 
     </div>
@@ -1330,7 +1962,7 @@ Omit layout to keep existing rules, pass an object to replace them, or null to c
 
 
     <div class="description">
-        <p>Restore the biological view after sizing the frame and tracks.</p>
+        <p>Remove a figure, returning to automatic if it was selected.</p>
     </div>
 
 
@@ -1361,13 +1993,13 @@ Omit layout to keep existing rules, pass an object to replace them, or null to c
 
         <tr>
 
-                <td class="name"><code>view</code></td>
+                <td class="name"><code>index</code></td>
 
 
             <td class="type">
 
 
-<span class="param-type">Object</span>
+<span class="param-type">number</span>
 
 
 
@@ -1377,7 +2009,14 @@ Omit layout to keep existing rules, pass an object to replace them, or null to c
 
             <td class="description last">
 
-                <p>Saved zoom, centerX and centerY in logical map coordinates.</p></td>
+
+                        <span class="optional">optional</span>
+
+
+
+
+
+                <p>Zero-based position, defaulting to the active figure.</p></td>
         </tr>
 
 
@@ -1442,7 +2081,299 @@ Omit layout to keep existing rules, pass an object to replace them, or null to c
 
 
             </td>
-            <td class="description last">Redraws the map and signals the camera change.</td>
+            <td class="description last">Removes the record and marks the document changed.</td>
+        </tr>
+
+    </tbody>
+</table>
+
+
+
+
+
+</dd>
+
+
+
+<dt>
+    <div class="nameContainer">
+        <h4 class="name" id="restoreView">
+
+            restoreView<span class="signature">(view)</span><span class="return-arrow" aria-hidden="true">➜</span><span class="type-signature returnType">{void}</span>
+        </h4>
+
+
+        <div class="tag-source">
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line377">line 377</a>
+        </div>
+
+    </div>
+
+
+</dt>
+<dd>
+
+
+    <div class="description">
+        <p>Restore a bookmark-style view to the current frame without animating.</p>
+    </div>
+
+
+
+
+
+
+
+
+
+<table class="params">
+    <thead>
+	<tr>
+
+		<th>Name</th>
+
+
+		<th>Type</th>
+
+
+
+		<th class="last">Description</th>
+	</tr>
+	</thead>
+
+	<tbody>
+
+
+        <tr>
+
+                <td class="name"><code>view</code></td>
+
+
+            <td class="type">
+
+
+<span class="param-type">Object</span>
+
+
+
+            </td>
+
+
+
+            <td class="description last">
+
+                <p>Saved camera or a bookmark.</p></td>
+        </tr>
+
+
+	</tbody>
+</table>
+
+
+
+<dl class="details">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+    <h5>Returns:</h5>
+
+
+
+<table class="params">
+    <thead>
+    <tr>
+
+        <th>Type</th>
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+    <tbody>
+
+        <tr>
+
+            <td class="type">
+
+                        void
+
+
+            </td>
+            <td class="description last">Applies the map format and redraws at the saved position.</td>
+        </tr>
+
+    </tbody>
+</table>
+
+
+
+
+
+</dd>
+
+
+
+<dt>
+    <div class="nameContainer">
+        <h4 class="name" id="select">
+
+            select<span class="signature">(index)</span><span class="return-arrow" aria-hidden="true">➜</span><span class="type-signature returnType">{void}</span>
+        </h4>
+
+
+        <div class="tag-source">
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line281">line 281</a>
+        </div>
+
+    </div>
+
+
+</dt>
+<dd>
+
+
+    <div class="description">
+        <p>Select an existing figure by its zero-based position. Selection is session state.</p>
+    </div>
+
+
+
+
+
+
+
+
+
+<table class="params">
+    <thead>
+	<tr>
+
+		<th>Name</th>
+
+
+		<th>Type</th>
+
+
+
+		<th class="last">Description</th>
+	</tr>
+	</thead>
+
+	<tbody>
+
+
+        <tr>
+
+                <td class="name"><code>index</code></td>
+
+
+            <td class="type">
+
+
+<span class="param-type">number</span>
+
+
+
+            </td>
+
+
+
+            <td class="description last">
+
+                <p>Figure position, or -1 to return to automatic.</p></td>
+        </tr>
+
+
+	</tbody>
+</table>
+
+
+
+<dl class="details">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+    <h5>Returns:</h5>
+
+
+
+<table class="params">
+    <thead>
+    <tr>
+
+        <th>Type</th>
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+    <tbody>
+
+        <tr>
+
+            <td class="type">
+
+                        void
+
+
+            </td>
+            <td class="description last">Restores the chosen frame, appearance and camera immediately.</td>
         </tr>
 
     </tbody>
@@ -1465,7 +2396,7 @@ Omit layout to keep existing rules, pass an object to replace them, or null to c
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line282">line 282</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line426">line 426</a>
         </div>
 
     </div>
@@ -1476,7 +2407,7 @@ Omit layout to keep existing rules, pass an object to replace them, or null to c
 
 
     <div class="description">
-        <p>Return the optional portable figure record for CGView JSON.</p>
+        <p>Return detached records suitable for a portable CGView document.</p>
     </div>
 
 

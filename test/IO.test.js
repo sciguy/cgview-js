@@ -27,18 +27,20 @@ describe('IO', () => {
 
     test('restores the frame, camera and center line, then resumes automatic sizing on a legacy load', () => {
       const legacy = cgv.io.toJSON();
-      expect(legacy.cgview.figure).toBeUndefined();
+      expect(legacy.cgview.figures).toBeUndefined();
       const originalCenterLine = cgv.centerLine.toJSON();
       cgv.figure.apply({widthMm: 89, heightMm: 89});
-      cgv.figure.restoreView({zoom: 1.25, centerX: 12.5, centerY: -9.25});
+      cgv.figure.restoreView({format: 'circular', bp: 125.25, zoom: 1.25, bbOffset: 10});
       cgv.centerLine.update({visible: !originalCenterLine.visible});
       const saved = cgv.io.toJSON();
       cgv.resize(425, 360);
       cgv.io.loadJSON(saved);
-      expect(cgv.figure.toJSON()).toEqual(saved.cgview.figure);
+      expect(cgv.figure.active).toBe(false);
+      cgv.figure.select(0);
+      expect(cgv.figure.toJSON()).toEqual(saved.cgview.figures);
       expect(cgv.dataHasChanged).toBe(false);
       cgv.resize(350, 320);
-      expect(cgv.figure.toJSON()).toEqual(saved.cgview.figure);
+      expect(cgv.figure.toJSON()).toEqual(saved.cgview.figures);
       expect(cgv.dataHasChanged).toBe(false);
       cgv.layout.translate(5, -2);
       cgv.trigger('zoom');
@@ -54,10 +56,104 @@ describe('IO', () => {
       cgv.figure.apply({widthMm: 89, heightMm: 89});
       const before = cgv.figure.toJSON();
       const incoming = cgv.io.toJSON();
-      incoming.cgview.figure.view = {zoom: 1, centerX: Infinity, centerY: 0};
-      expect(() => cgv.io.loadJSON(incoming)).toThrow(/centerX/);
+      incoming.cgview.figures[0].view.bp = Infinity;
+      expect(() => cgv.io.loadJSON(incoming)).toThrow(/bp/);
       expect(cgv.figure.toJSON()).toEqual(before);
       expect(cgv.annotation._externalLabels.renderer).toBeDefined();
+    });
+
+    test('switches named figures by value while preserving the working map and shared edits', () => {
+      cgv.addCaptions({name: 'Title', font: 'serif,italic,12'});
+      cgv.legend.addItems({name: 'Key', font: 'monospace,bold,13'});
+      const {figure} = cgv;
+      const base = cgv.io.toJSON().cgview;
+      const normal = figure.view;
+      const bookmark = cgv.addBookmarks({name: 'Locus', format: 'linear', bp: 600.49, zoom: 2, bbOffset: 3})[0];
+      const a = figure.add({name: 'Overview', widthMm: 89, heightMm: 89,
+        layout: {}, lineWidthPt: {trackDivider: 1, slotDivider: 0.5, majorTick: 0.25}});
+      const b = figure.add({name: 'Detail', widthMm: 183, heightMm: 80, view: bookmark,
+        textSizePt: {legend: 18, captions: 24}, lineWidthPt: {backbone: 2, labelConnector: 1}});
+      bookmark.remove();
+      expect(figure.view.bp).toBeCloseTo(600.49, 8);
+      expect(cgv.legend.items(1).drawingFont.string).toBe('monospace,bold,24');
+      expect(cgv.captions(1).drawingFont.string).toBe('serif,italic,32');
+      expect(cgv.addCaptions({name: 'Shared', font: 'monospace,plain,9'})[0].drawingFont.size).toBe(32);
+      const edited = cgv.io.toJSON().cgview;
+      for (const key of ['settings', 'legend', 'dividers', 'backbone', 'ruler', 'annotation']) {
+        expect(edited[key]).toEqual(base[key]);
+      }
+      expect(edited.captions[1].font).toBe('monospace,plain,9');
+      expect(edited.figures[1].view).toEqual({format: 'linear', bp: 600.49, zoom: 2, bbOffset: 3});
+      cgv.update({dataHasChanged: false});
+      figure.select(a);
+      expect(cgv.dividers.drawingThickness('track')).toBeCloseTo(96 / 72);
+      expect(cgv.dividers.drawingThickness('slot')).toBeCloseTo(0.5 * 96 / 72);
+      expect(cgv.captions(1).drawingFont.size).toBe(12);
+      figure.release();
+      expect(figure.view).toEqual(normal);
+      figure.select(b);
+      expect(cgv.dataHasChanged).toBe(false);
+      expect(figure.toJSON()).toEqual(edited.figures);
+      cgv.io.loadJSON({cgview: edited});
+      expect(figure.index).toBe(-1);
+      figure.select(b);
+      expect(figure.current).toEqual(edited.figures[b]);
+      figure.remove(a);
+      expect(figure.index).toBe(0);
+      expect(figure.current.name).toBe('Detail');
+      figure.remove();
+      expect(figure.active).toBe(false);
+      expect(cgv.io.toJSON().cgview.figures).toBeUndefined();
+    });
+
+    test('selecting and saving retain sparse figure overrides and authored colors', () => {
+      const doc = cgv.io.toJSON();
+      const record = {name: 'Print', widthMm: 89, heightMm: 89,
+        view: {format: 'circular', bp: 0, zoom: 1, bbOffset: 0},
+        centerLine: {color: 'black'}, textSizePt: {ruler: 7}};
+      doc.cgview.figures = [record];
+      cgv.io.loadJSON(doc);
+      cgv.figure.select(0);
+      expect(cgv.io.toJSON().cgview.figures).toEqual([record]);
+      expect(cgv.dataHasChanged).toBe(false);
+      cgv.centerLine.update({visible: !cgv.centerLine.visible});
+      const saved = cgv.io.toJSON().cgview.figures[0];
+      expect(saved.centerLine).toEqual({color: 'black', visible: cgv.centerLine.visible});
+      cgv.figure.release();
+      expect(cgv.figure.current).toBeUndefined();
+      expect(cgv.io.toJSON().cgview.figures).toEqual([saved]);
+    });
+
+    test('returning and resizing keep the working linear locus and vertical pan', () => {
+      const view = {format: 'linear', bp: 333.125, zoom: 4, bbOffset: 19};
+      cgv.figure.restoreView(view);
+      cgv.figure.add({name: 'Circle', widthMm: 89, heightMm: 89,
+        view: {format: 'circular', bp: 0, bbOffset: 0, zoom: 1}});
+      cgv.resize(500, 450);
+      cgv.figure.release();
+      cgv.resize(410, 305);
+      expect(cgv.figure.view.bbOffset).toBeCloseTo(19, 9);
+      expect(cgv.figure.view.bp).toBeCloseTo(333.125, 9);
+      expect(cgv.figure.view.zoom).toBe(4);
+    });
+
+    test.each(['circular', 'linear'])('restores a frame centered in a %s contig gap', format => {
+      cgv.io.loadJSON({cgview: {version: '1.9.0', settings: {format},
+        sequence: {contigs: [{name: 'A', length: 10000}, {name: 'B', length: 10000}], contigSettings: {gap: 0.4}}}});
+      const position = format === 'circular' ? 0.44 : 0.48;
+      const view = {format, displayPosition: position, zoom: 2, bbOffset: 15};
+      cgv.figure.add({name: 'Gap', widthMm: 100, heightMm: 80, view});
+      const before = [cgv.scale.x.domain(), cgv.scale.y.domain()];
+      expect(cgv.figure.view.displayPosition).toBeCloseTo(position, 12);
+      expect(cgv.figure.view.bp).toBeUndefined();
+      const doc = cgv.io.toJSON();
+      cgv.resize(345, 278);
+      cgv.io.loadJSON(doc);
+      cgv.figure.select(0);
+      expect(cgv.figure.current.view).toEqual(view);
+      [cgv.scale.x.domain(), cgv.scale.y.domain()].forEach((axis, i) =>
+        axis.forEach((value, j) => expect(value).toBeCloseTo(before[i][j], 10)));
+      expect(cgv.dataHasChanged).toBe(false);
     });
 
     test('rejects excessive raster sizes before rendering and preserves the frame', async () => {
@@ -70,12 +166,12 @@ describe('IO', () => {
     test('keeps the outer frame fixed and applies layout only while it is present', () => {
       const legacy = cgv.io.toJSON();
       const size = {widthMm: 100, heightMm: 80};
-      const layout = {marginMm: 3, boxPaddingMm: 2, majorTickWidthPt: 0.5};
+      const layout = {marginMm: 3, boxPaddingMm: 2};
       cgv.figure.apply(size);
       const fixed = cgv.io.toJSON();
       cgv.addCaptions({name: 'Two\nlines', font: 'serif,italic,12'});
       cgv.legend.addItems({name: 'Key'});
-      cgv.figure.apply({...size, layout});
+      cgv.figure.apply({...size, layout, lineWidthPt: {majorTick: 0.5}});
       expect(cgv.width).toBeCloseTo(94 * 96 / 25.4, 10);
       expect(cgv.height).toBeCloseTo(74 * 96 / 25.4, 10);
       expect(cgv.figure.frameSize.width).toBeCloseTo(100 * 96 / 25.4, 10);
@@ -90,33 +186,35 @@ describe('IO', () => {
       expect(cgv.ruler.minorTickLength).toBe(6);
       expect(cgv.ruler.minorTickWidth).toBeCloseTo(0.5 * 96 / 72 * 0.8);
       const saved = cgv.io.toJSON();
-      expect(saved.cgview.figure.layout).toEqual(layout);
+      expect(saved.cgview.figures[0].layout).toEqual(layout);
       cgv.io.loadJSON(saved);
+      cgv.figure.select(0);
       expect(cgv.figure.layout).toEqual(layout);
       cgv.figure.apply({widthMm: 110, heightMm: 80});
       expect(cgv.figure.layout).toEqual(layout);
       cgv.figure.apply({...size, layout: {boxPaddingMm: 0}});
       expect(cgv.legend.box.padding).toBe(0);
       cgv.io.loadJSON(fixed);
+      cgv.figure.select(0);
       expect(cgv.figure.layout).toBeUndefined();
       expect(cgv.ruler.tickLength).toBe(4);
       expect(cgv.layout._trackLabelRenderer.font.string).toBe('sans-serif,bold,10');
       cgv.figure.apply({...size, layout: {}});
-      expect(cgv.figure.toJSON().layout).toEqual({});
+      expect(cgv.figure.current.layout).toEqual({});
       cgv.figure.apply({...size, layout: null});
-      expect(cgv.figure.toJSON().layout).toBeUndefined();
+      expect(cgv.figure.current.layout).toBeUndefined();
       cgv.io.loadJSON(legacy);
       expect(cgv.figure.active).toBe(false);
     });
 
     test.each([{marginMm: 45}, {marginMm: -1}, {boxPaddingMm: Infinity},
-      {minInlineLabelPt: 0}, {majorTickWidthPt: '1'}, []])('rejects invalid layout before modifying a map', layout => {
+      {minInlineLabelPt: 0}, {minInlineLabelPt: '1'}, []])('rejects invalid layout before modifying a map', layout => {
       cgv.figure.apply({widthMm: 89, heightMm: 89, layout: {marginMm: 2}});
       const saved = cgv.io.toJSON();
       expect(() => cgv.figure.apply({widthMm: 89, heightMm: 89, layout})).toThrow();
-      const invalid = {...saved, cgview: {...saved.cgview, figure: {...saved.cgview.figure, layout}}};
+      const invalid = {...saved, cgview: {...saved.cgview, figures: [{...saved.cgview.figures[0], layout}]}};
       expect(() => cgv.io.loadJSON(invalid)).toThrow();
-      expect(cgv.figure.toJSON()).toEqual(saved.cgview.figure);
+      expect(cgv.figure.toJSON()).toEqual(saved.cgview.figures);
     });
   });
 

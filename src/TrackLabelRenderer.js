@@ -70,7 +70,7 @@ class TrackLabelRenderer {
   }
 
   get font() {
-    const size = this.viewer.figure?.layout && this.viewer.annotation?.font.size;
+    const size = this.viewer.figure?.layout && this.viewer.annotation?.drawingFont.size;
     if (size === undefined || size === this._font.size) { return this._font; }
     if (this._figureFont?.size !== size) {
       this._figureFont = new Font({family: this._font.family, style: this._font.style, size});

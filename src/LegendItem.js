@@ -166,7 +166,7 @@ class LegendItem extends CGObject {
    * @member {Number} - Get the height in pixels. This will be the same as the font size.
    */
   get height() {
-    return this.font.height;
+    return this.drawingFont.height;
   }
 
   /**
@@ -189,6 +189,9 @@ class LegendItem extends CGObject {
   get font() {
     return this._font || this.legend.defaultFont;
   }
+
+  /** Effective font for measurement and painting in the selected figure. */
+  get drawingFont() { return this.viewer.figure.fontFor('legend', this.font); }
 
   set font(value) {
     if (value === undefined) {

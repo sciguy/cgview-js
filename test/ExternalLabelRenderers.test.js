@@ -295,4 +295,25 @@ describe('external label renderer boundary', () => {
     caption.update({visible: false});
     expect(renderer.frame.contigLabelBounds).toEqual([outside.bounds]);
   });
+
+  test('reserves the publication unit in live and export frames and moves it clear of captions', () => {
+    const renderer = select(viewer);
+    expect(renderer.frame.rulerUnitBounds).toEqual([]);
+    viewer.centerLine.visible = false;
+    viewer.figure.apply({widthMm: 89, heightMm: 89, layout: {}});
+    viewer.drawFull();
+    const [unit] = renderer.frame.rulerUnitBounds;
+    const xPercent = (unit.x + unit.width / 2) * 100 / viewer.width;
+    const yPercent = (unit.y + unit.height / 2) * 100 / viewer.height;
+    const caption = viewer.addCaptions({name: 'Map title', position: {xPercent, yPercent}, anchor: 'middle-center'})[0];
+    const [moved] = renderer.frame.rulerUnitBounds;
+    expect(moved).not.toEqual(unit);
+    const box = caption.box;
+    expect(moved.x + moved.width <= box.x || moved.x >= box.right ||
+      moved.y + moved.height <= box.y || moved.y >= box.bottom).toBe(true);
+    viewer.drawExport();
+    expect(ProbeRenderer.lastDraw.frame.rulerUnitBounds).toEqual([moved]);
+    caption.update({visible: false});
+    expect(renderer.frame.rulerUnitBounds).toEqual([unit]);
+  });
 });

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CGView.js</title>
+
+
+
+
+
+    <meta property="og:title" content=""/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:image" content=""/>
+
+    <meta property="og:url" content=""/>
+
+    <script src="../scripts/theme.js"></script>
+    <link rel="shortcut icon" type="image/png" href="../images/logo-tab.png">
+    <!-- CG Apps Logo -->
+    <script src='../scripts/logo.js'></script>
+    <link href="../styles/logo.css" rel="stylesheet">
+
+    <link rel="stylesheet" href="../styles/bootstrap.min.css" />
+    <link rel="stylesheet" href="../styles/prism.css" />
+    <link rel="stylesheet" href="../styles/tables.css" />
+    <link rel="stylesheet" href="../styles/general.css" />
+    <script src='../scripts/general.js'></script>
+
+    <!-- Plausible Analytics -->
+    <script defer data-domain="js.cgview.ca" src="https://stats.stothardresearch.ca/js/plausible.outbound-links.js"></script>
+
+    <link type="text/css" rel="stylesheet" href="styles/jaguar.css">
+
+
+
+</head>
+<body>
+
+
+
+<!-- Nav Bar -->
+<nav class="navbar navbar-expand-sm navbar-dark bg-dark fixed-top">
+  <div class="container-fluid">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavDropdown" aria-controls="navbarNavDropdown" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <!-- CG Apps Logo -->
+      <div id="logo-container">
+        <div class="logo-wrap">
+          <a href="/" id="app-logo" aria-haspopup="true" aria-expanded="false">
+            <img src="../images/cgview-logo.png" alt="CG Apps" />
+          </a>
+          <div id="cg-apps" role="menu" aria-label="CG Apps">
+            <a role="menuitem" href="https://js.cgview.ca"><img src='../images/cgview-logo.png' />CGView.js</a>
+            <a role="menuitem" href="https://parse.cgview.ca"><img src='../images/cgparse-logo.png' />CGParse.js</a>
+          </div>
+        </div>
+        <a class="navbar-brand" href="../index.html">CGView.js</a>
+      </div>
+
+      <!-- Docs Toggle -->
+      <button class="btn sidebar-toggle d-sm-none collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar-nav" aria-controls="sidebar-nav" aria-expanded="false" aria-label="Toggle docs navigation">
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" class="bi bi-expand" fill="currentColor" viewBox="0 0 16 16"> <title>Expand</title> <path fill-rule="evenodd" d="M1 8a.5.5 0 0 1 .5-.5h13a.5.5 0 0 1 0 1h-13A.5.5 0 0 1 1 8zM7.646.146a.5.5 0 0 1 .708 0l2 2a.5.5 0 0 1-.708.708L8.5 1.707V5.5a.5.5 0 0 1-1 0V1.707L6.354 2.854a.5.5 0 1 1-.708-.708l2-2zM8 10a.5.5 0 0 1 .5.5v3.793l1.146-1.147a.5.5 0 0 1 .708.708l-2 2a.5.5 0 0 1-.708 0l-2-2a.5.5 0 0 1 .708-.708L7.5 14.293V10.5A.5.5 0 0 1 8 10z"></path> </svg>
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" class="bi bi-collapse" fill="currentColor" viewBox="0 0 16 16"> <title>Collapse</title> <path fill-rule="evenodd" d="M1 8a.5.5 0 0 1 .5-.5h13a.5.5 0 0 1 0 1h-13A.5.5 0 0 1 1 8zm7-8a.5.5 0 0 1 .5.5v3.793l1.146-1.147a.5.5 0 0 1 .708.708l-2 2a.5.5 0 0 1-.708 0l-2-2a.5.5 0 1 1 .708-.708L7.5 4.293V.5A.5.5 0 0 1 8 0zm-.5 11.707l-1.146 1.147a.5.5 0 0 1-.708-.708l2-2a.5.5 0 0 1 .708 0l2 2a.5.5 0 0 1-.708.708L8.5 11.707V15.5a.5.5 0 0 1-1 0v-3.793z"></path> </svg>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarNavDropdown">
+      <div class="navbar-nav">
+        <a class="nav-link" href="../examples/index.html">Examples</a>
+        <a class="nav-link" href="../tutorials/index.html">Tutorials</a>
+        <a class="nav-link" href="../docs.html">Docs</a>
+        <a class="nav-link active" aria-current="page" href="index.html">API</a>
+        <a class="nav-link" href="../json.html">JSON</a>
+        <a class="nav-link" href="../test/index.html">Test</a>
+        <a class="nav-link github-logo" href="https://github.com/sciguy/cgview-js"><img src='../images/GitHub-Mark-Light-64px.png' /></a>
+      </div>
+    </div>
+  </div>
+</nav>
+
+
+<nav id='sidebar-nav' class='collapse' data-navigation-url='navigation.html' aria-busy='true'>
+  <a class='side-link nav-index' href='index.html'>API Home</a>
+  <p role='status'>API navigation requires JavaScript.</p>
+</nav>
+
+<main>
+<!-- Add 'jaguar' class to provide API-specific styling - JRG -->
+<div id="wrap" class="clearfix jaguar">
+    <div class="main">
+
+        <h1 class="page-title" data-filename="MapView.js.html">Source: MapView.js</h1>
+
+
+
+
+    <section>
+        <article>
+            <pre class="source language-javascript "><code class="language-javascript">import * as d3 from 'd3';
+
+const TAU = 2 * Math.PI;
+
+/** Capture the current camera in bookmark coordinates. A figure can retain the exact
+ * position in a drawn contig gap, where there is no corresponding base.
+ * @param {Viewer} viewer Viewer with an initialized map.
+ * @param {boolean} [allowDisplayPosition=true] Allow a display fraction in place of bp.
+ * @returns {Object} A detached view. Does not move the camera.
+ */
+export function captureView(viewer, allowDisplayPosition = true) {
+  const format = viewer.format;
+  const zoom = viewer.zoomFactor;
+  const center = {x: viewer.width / 2, y: viewer.height / 2};
+  const x = viewer.scale.x.invert(center.x), y = viewer.scale.y.invert(center.y);
+  if (allowDisplayPosition &amp;&amp; Math.abs(x) &lt; 1e-9 &amp;&amp; Math.abs(y) &lt; 1e-9) {
+    return {format, bp: 0, zoom, bbOffset: 0};
+  }
+  const bbOffset = viewer.bbOffset;
+  const bp = viewer.canvas.bpForCanvasCenter({float: true, gap: allowDisplayPosition ? 'none' : 'nearest'});
+  const mapping = viewer.layout.segmentedMap;
+  if (allowDisplayPosition &amp;&amp; (mapping || bp === 0)) {
+    const position = viewer.layout.delegate.displayPositionForPoint(center);
+    const origin = mapping?.origin ?? (-Math.PI / 2 - Math.PI / viewer.sequence.length);
+    const fraction = format === 'circular' ? ((position - origin) / TAU % 1 + 1) % 1 : position;
+    // At a boundary the inverse can clamp to the nearest base as well.
+    const geometry = mapping?.geometry ?? mapping;
+    if (bp === 0 || bp === undefined || Math.abs(geometry.positionForBp(bp) - fraction) > 1e-12) {
+      return {format, displayPosition: fraction, zoom, bbOffset};
+    }
+  }
+  return {format, bp, zoom, bbOffset};
+}
+
+/** Validate and copy just the camera fields, including when copying a named bookmark.
+ * @param {Object} view Bookmark-style camera.
+ * @returns {Object} Detached normalized camera. Throws before modifying the viewer.
+ */
+export function readView(view) {
+  const {format, bp, displayPosition, zoom, bbOffset} = view ?? {};
+  if (!['circular', 'linear'].includes(format) || !Number.isFinite(zoom) || zoom &lt;= 0 || !Number.isFinite(bbOffset)) {
+    throw new TypeError('A figure view requires a map format, positive zoom and finite bbOffset.');
+  }
+  if ((bp === undefined) === (displayPosition === undefined) || !Number.isFinite(bp ?? displayPosition)) {
+    throw new TypeError('A figure view requires either a finite bp or a finite displayPosition.');
+  }
+  return {format, ...(bp === undefined ? {displayPosition} : {bp}), zoom, bbOffset};
+}
+
+/** Resolve a saved position for both animated bookmark navigation and immediate figure restoration. */
+function target(viewer, view) {
+  if (view.displayPosition === undefined) { return {bp: view.bp}; }
+  const fraction = view.displayPosition;
+  const mapping = viewer.layout.segmentedMap;
+  const geometry = mapping?.geometry ?? mapping;
+  const bp = geometry?.bpForPosition(fraction) ?? 1;
+  if (view.format === 'linear') { return {bp, position: fraction}; }
+  const origin = mapping?.origin ?? (-Math.PI / 2 - Math.PI / viewer.sequence.length);
+  return {bp, position: origin + TAU * fraction};
+}
+
+/** Restore a captured camera after the frame and format have been established.
+ * @param {Viewer} viewer The destination viewer.
+ * @param {Object} view A validated bookmark-style camera.
+ * @param {number} [duration] Animate a bookmark for this many ms, or restore a figure synchronously.
+ * @returns {void} Updates the zoom transform and redraws the viewer.
+ */
+export function restoreView(viewer, view, duration) {
+  if (viewer.format !== view.format) { viewer.settings.update({format: view.format}); }
+  const {bp, position} = target(viewer, view);
+  if (duration !== undefined) {
+    const options = {duration, bbOffset: view.bbOffset};
+    if (position !== undefined) { options[view.format === 'linear' ? '_centerPosition' : '_centerAngle'] = position; }
+    viewer.zoomTo(bp, view.zoom, options);
+    return;
+  }
+  const node = viewer.canvas.node('ui');
+  d3.select(node).interrupt();
+  viewer._zoomFactor = Math.max(viewer.minZoomFactor, Math.min(view.zoom, viewer.maxZoomFactor));
+  d3.zoomTransform(node).k = viewer.zoomFactor;
+  viewer.layout.adjustBpScaleRange();
+  viewer.layout._adjustProportions({duration: 0});
+  const [x0, x1, y0, y1] = viewer.layout.domainsFor(bp, viewer.zoomFactor, view.bbOffset, position);
+  viewer.scale.x.domain([x0, x1]);
+  viewer.scale.y.domain([y0, y1]);
+  viewer.layout.updateLayout(true);
+  viewer.refreshCanvasLayer();
+  viewer.drawFull();
+  viewer.trigger('zoom');
+}
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+
+
+        <footer>
+           Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a>. See <a href='index.html'>API Home</a> for documentation generation date.
+        </footer>
+    </div>
+</div>
+</main>
+    <!-- Bootstrap JavaScript -->
+    <script src="../scripts/bootstrap.min.js"></script>
+<script src="../scripts/prism.js" data-manual></script>
+<script src="scripts/highlight.js"></script>
+<script src="scripts/main.js"></script>
+</body>
+</html>

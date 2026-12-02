@@ -250,8 +250,9 @@ export default class LabelRendererClassic {
         rect: {x: origin.x, y: origin.y, width: label.width, height: label.height},
         root: a.canvas.pointForBp(label.bp, base), direction: {x: next.x - point.x, y: next.y - point.y}};
     }).filter(node => node.label.feature.visible);
-    const options = {width: frame.width, height: frame.height, step: Math.max(3, a.font.height + this.gap), gap: this.gap,
-      labelDensity: this.labelDensity, constrainToViewport: this.constrainToViewport, obstacles: frame.contigLabelBounds ?? []};
+    const options = {width: frame.width, height: frame.height, step: Math.max(3, a.drawingFont.height + this.gap), gap: this.gap,
+      labelDensity: this.labelDensity, constrainToViewport: this.constrainToViewport,
+      obstacles: (frame.contigLabelBounds ?? []).concat(frame.rulerUnitBounds ?? [])};
     const old = this.layout;
     const cached = old &amp;&amp; sameLabelBounds(options.obstacles, old.options.obstacles) &amp;&amp;
       Object.keys(options).every(key => key === 'obstacles' || old.options[key] === options[key]) &amp;&amp;
@@ -265,8 +266,8 @@ export default class LabelRendererClassic {
     this.layout = layout;
     const placements = layout.placed.map(node => ({label: node.label, bp: node.bp, rect: node.rect,
       points: [node.root, node.rect.ptForClockPosition(node.attachment)]}));
-    ctx.font = a.font.css; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-    ctx.lineCap = a.lineCap; ctx.lineWidth = a.labelLineThickness;
+    ctx.font = a.drawingFont.css; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.lineCap = a.lineCap; ctx.lineWidth = a.drawingLabelLineThickness;
     for (const {label, points: [root, end]} of placements) {
       ctx.beginPath(); ctx.moveTo(root.x, root.y); ctx.lineTo(end.x, end.y);
       ctx.strokeStyle = (a.color || label.feature.color).rgbaString; ctx.stroke();

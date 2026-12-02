@@ -132,7 +132,7 @@ class Label {
    * @member {Font} - Get or set the font. When setting the font, a string representing the font or a {@link Font} object can be used. For details see {@link Font}.
    */
   get font() {
-    return this._font || this.annotation.font;
+    return this._font ? this.viewer.figure.fontFor('featureLabels', this._font) : this.annotation.drawingFont;
   }
 
   set font(value) {

@@ -153,18 +153,76 @@ describe('Ruler labels', () => {
     ctx.measureText.mockImplementation(text => ({width: text === ' ' ? 4 : text.length * 8}));
     const draw = jest.spyOn(ruler, 'drawLabel').mockImplementation(() => {});
     const tick = jest.spyOn(cgv.canvas, 'radiantLine').mockImplementation(() => {});
-    ruler.drawForCenterOffset(100, 'inner', true, 'foreground');
+    ruler.drawForCenterOffset(58, 'inner', true, 'foreground');
     expect(draw.mock.calls.map(([bp]) => bp)).toEqual([10000, 20000, 30000, 40000, 50000, 60000]);
     expect(tick.mock.calls.map(call => call[1])).toEqual([1, ...ruler.majorTicks]);
     draw.mockClear();
     ruler.drawForCenterOffset(200, 'outer', true, 'foreground');
     expect(draw.mock.calls.map(([bp]) => bp)).toEqual(ruler.majorTicks);
-    expect(ruler._spacedCircularTicks(ctx, 1, 'inner').size).toBe(0);
+    expect(ruler._spacedTicks(ctx, 1, 'inner')).toHaveLength(0);
     ruler.labelOrientation = 'horizontal';
-    const horizontal = [...ruler._spacedCircularTicks(ctx, 65, 'inner')];
+    const horizontal = ruler._spacedTicks(ctx, 48, 'inner');
     expect(horizontal.length).toBeGreaterThan(1);
     expect(horizontal.length).toBeLessThan(ruler.majorTicks.length);
-    expect([...ruler._spacedCircularTicks(ctx, 300, 'outer')]).toEqual(expect.arrayContaining(ruler.majorTicks));
+    expect(ruler._spacedTicks(ctx, 300, 'outer').map(label => label.bp)).toEqual(expect.arrayContaining(ruler.majorTicks));
+  });
+
+  test.each([
+    [999, 'bp', 50, '500'], [1000, 'kb', 50, '0.5'], [999999, 'kb', 1, '500.001'],
+    [1000000, 'Mb', 1, '0.500001'], [1000000000, 'Gb', 1, '0.000500001'],
+  ])('derives the shared unit and precision for a %i bp reference', (length, symbol, step, expected) => {
+    const cgv = viewer({sequence: {length}});
+    cgv.figure.apply({widthMm: 89, heightMm: 89, layout: {}});
+    const ruler = cgv.ruler;
+    const value = length <= 1000 ? 500 : 500001;
+    expect(ruler._unitLabel.text).toBe('Position (' + symbol + ')');
+    expect(ruler._createTickFormatter(step)(value)).toBe(expected);
+  });
+
+  test('retains the regular grid and exact coordinates at a non-round end and across the origin', () => {
+    const cgv = viewer({sequence: {length: 4641652}, ruler: {tickCount: 50}});
+    const ruler = cgv.ruler;
+    cgv.figure.apply({widthMm: 183, heightMm: 160, layout: {}});
+    expect(ruler.majorTickStep).toBe(100000);
+    expect(ruler.majorTicks.at(-1)).toBe(4600000);
+    expect(ruler.minorTicks.slice(-2)).toEqual([4620000, 4640000]);
+    expect(ruler._labelForTick(4600000)).toBe('4.6');
+    expect(ruler._labelForTick(500000)).toBe('0.5');
+    ruler._updateGridTicks(4641608, 18, 6);
+    expect(ruler.majorTicks).toEqual([4641610, 4641620, 4641630, 4641640, 4641650, 10]);
+    expect(ruler._labelForTick(4641650)).toBe('4.64165');
+    expect(ruler._labelForTick(10)).toBe('0.00001');
+    ruler._updateGridTicks(500000, 500001, 10);
+    expect(ruler.majorTicks.map(bp => ruler._labelForTick(bp))).toEqual(['0.5', '0.500001']);
+  });
+
+  test.each(['circular', 'linear'])('prints one shared unit with a hidden legend on a %s figure', format => {
+    const cgv = viewer({settings: {format}, sequence: {length: 60000}, legend: {visible: false},
+      ruler: {labelPosition: 'both', labelOrientation: 'horizontal'}});
+    const ruler = cgv.ruler;
+    const oldRuler = ruler.toJSON();
+    const size = {widthMm: 183, heightMm: 160};
+    cgv.figure.apply({...size, layout: {}});
+    const ctx = cgv.canvas.context('foreground');
+    const printed = () => {
+      ctx.fillText.mockClear();
+      ruler.draw(cgv.layout.centerInsideOffset, cgv.layout.centerOutsideOffset, 'foreground');
+      return ctx.fillText.mock.calls.map(([text]) => text);
+    };
+    const values = printed();
+    expect(values.filter(text => text === 'Position (kb)')).toHaveLength(1);
+    expect(values.filter(text => text !== 'Position (kb)')).toContain('10');
+    expect(values.some(text => text.endsWith('bp'))).toBe(false);
+    ruler.labelPosition = 'none';
+    expect(printed()).toEqual(['Position (kb)']);
+    ruler.visible = false;
+    expect(printed()).toEqual([]);
+    ruler.visible = true;
+    ruler.labelPosition = 'both';
+    expect(ruler.toJSON()).toEqual(oldRuler);
+    cgv.figure.apply({...size, layout: null});
+    expect(printed()).toContain('10 kbp');
+    expect(ruler._unitLabelBounds).toEqual([]);
   });
 
   test.each([['inside', -32], ['outside', 32]])('clears the %s linear ruler with a map caption', (labelPosition, mapOffset) => {
@@ -189,6 +247,7 @@ describe('Ruler labels', () => {
     const saved = cgv.io.toJSON();
     expect(saved.cgview.captions[0].position).toEqual(position);
     cgv.io.loadJSON(saved);
+    cgv.figure.select(0);
     expect(cgv.captions(1).box.y).toBeCloseTo(placedY);
     cgv.ruler.update({visible: false});
     cgv.drawFull();

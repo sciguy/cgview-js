@@ -1750,6 +1750,200 @@ transform. This lets horizontal letters sit inside directional circular cells.</
 
 <dt>
     <div class="nameContainer">
+        <h4 class="name" id="captureView">
+
+            captureView<span class="signature">(viewer, <span class="optional">allowDisplayPosition</span>)</span><span class="return-arrow" aria-hidden="true">➜</span><span class="type-signature returnType">{Object}</span>
+        </h4>
+
+
+        <div class="tag-source">
+            <a href="MapView.js.html">MapView.js</a>, <a href="MapView.js.html#line11">line 11</a>
+        </div>
+
+    </div>
+
+
+</dt>
+<dd>
+
+
+    <div class="description">
+        <p>Capture the current camera in bookmark coordinates. A figure can retain the exact
+position in a drawn contig gap, where there is no corresponding base.</p>
+    </div>
+
+
+
+
+
+
+
+
+
+<table class="params">
+    <thead>
+	<tr>
+
+		<th>Name</th>
+
+
+		<th>Type</th>
+
+
+		<th>Default</th>
+
+
+		<th class="last">Description</th>
+	</tr>
+	</thead>
+
+	<tbody>
+
+
+        <tr>
+
+                <td class="name"><code>viewer</code></td>
+
+
+            <td class="type">
+
+
+<span class="param-type"><a href="Viewer.html">Viewer</a></span>
+
+
+
+            </td>
+
+
+                <td class="default">
+
+                </td>
+
+
+            <td class="description last">
+
+
+
+
+
+
+                <p>Viewer with an initialized map.</p></td>
+        </tr>
+
+
+
+        <tr>
+
+                <td class="name"><code>allowDisplayPosition</code></td>
+
+
+            <td class="type">
+
+
+<span class="param-type">boolean</span>
+
+
+
+            </td>
+
+
+                <td class="default">
+
+                    true
+
+                </td>
+
+
+            <td class="description last">
+
+
+                        <span class="optional">optional</span>
+
+
+
+
+
+                <p>Allow a display fraction in place of bp.</p></td>
+        </tr>
+
+
+	</tbody>
+</table>
+
+
+
+<dl class="details">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+    <h5>Returns:</h5>
+
+
+
+<table class="params">
+    <thead>
+    <tr>
+
+        <th>Type</th>
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+    <tbody>
+
+        <tr>
+
+            <td class="type">
+
+                        Object
+
+
+            </td>
+            <td class="description last">A detached view. Does not move the camera.</td>
+        </tr>
+
+    </tbody>
+</table>
+
+
+
+
+
+</dd>
+
+
+
+<dt>
+    <div class="nameContainer">
         <h4 class="name" id="draw">
 
             draw<span class="signature">()</span>
@@ -2093,7 +2287,7 @@ background contrast are selected.</p>
 
 
         <div class="tag-source">
-            <a href="ExternalLabelRenderers.js.html">ExternalLabelRenderers.js</a>, <a href="ExternalLabelRenderers.js.html#line61">line 61</a>
+            <a href="ExternalLabelRenderers.js.html">ExternalLabelRenderers.js</a>, <a href="ExternalLabelRenderers.js.html#line62">line 62</a>
         </div>
 
     </div>
@@ -2164,7 +2358,7 @@ background contrast are selected.</p>
 
 
         <div class="tag-source">
-            <a href="ExternalLabelRenderers.js.html">ExternalLabelRenderers.js</a>, <a href="ExternalLabelRenderers.js.html#line55">line 55</a>
+            <a href="ExternalLabelRenderers.js.html">ExternalLabelRenderers.js</a>, <a href="ExternalLabelRenderers.js.html#line56">line 56</a>
         </div>
 
     </div>
@@ -2435,6 +2629,152 @@ background contrast are selected.</p>
 
 <dt>
     <div class="nameContainer">
+        <h4 class="name" id="readView">
+
+            readView<span class="signature">(view)</span><span class="return-arrow" aria-hidden="true">➜</span><span class="type-signature returnType">{Object}</span>
+        </h4>
+
+
+        <div class="tag-source">
+            <a href="MapView.js.html">MapView.js</a>, <a href="MapView.js.html#line39">line 39</a>
+        </div>
+
+    </div>
+
+
+</dt>
+<dd>
+
+
+    <div class="description">
+        <p>Validate and copy just the camera fields, including when copying a named bookmark.</p>
+    </div>
+
+
+
+
+
+
+
+
+
+<table class="params">
+    <thead>
+	<tr>
+
+		<th>Name</th>
+
+
+		<th>Type</th>
+
+
+
+		<th class="last">Description</th>
+	</tr>
+	</thead>
+
+	<tbody>
+
+
+        <tr>
+
+                <td class="name"><code>view</code></td>
+
+
+            <td class="type">
+
+
+<span class="param-type">Object</span>
+
+
+
+            </td>
+
+
+
+            <td class="description last">
+
+                <p>Bookmark-style camera.</p></td>
+        </tr>
+
+
+	</tbody>
+</table>
+
+
+
+<dl class="details">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+    <h5>Returns:</h5>
+
+
+
+<table class="params">
+    <thead>
+    <tr>
+
+        <th>Type</th>
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+    <tbody>
+
+        <tr>
+
+            <td class="type">
+
+                        Object
+
+
+            </td>
+            <td class="description last">Detached normalized camera. Throws before modifying the viewer.</td>
+        </tr>
+
+    </tbody>
+</table>
+
+
+
+
+
+</dd>
+
+
+
+<dt>
+    <div class="nameContainer">
         <h4 class="name" id="registerExternalLabelRenderer">
 
             registerExternalLabelRenderer<span class="signature">(id, Renderer, <span class="optional">metadata</span>)</span><span class="return-arrow" aria-hidden="true">➜</span><span class="type-signature returnType">{void}</span>
@@ -2442,7 +2782,7 @@ background contrast are selected.</p>
 
 
         <div class="tag-source">
-            <a href="ExternalLabelRenderers.js.html">ExternalLabelRenderers.js</a>, <a href="ExternalLabelRenderers.js.html#line20">line 20</a>
+            <a href="ExternalLabelRenderers.js.html">ExternalLabelRenderers.js</a>, <a href="ExternalLabelRenderers.js.html#line21">line 21</a>
         </div>
 
     </div>
@@ -2454,8 +2794,9 @@ background contrast are selected.</p>
 
     <div class="description">
         <p>Register a renderer class for annotation.labelMethod.
-Its draw frame includes <code>contigLabelBounds</code>, the screen rectangles reserved
-for outside contig names. Feature text should clear these rectangles.</p>
+Its draw frame includes <code>contigLabelBounds</code> for outside contig names and
+<code>rulerUnitBounds</code> for the publication ruler title. Feature text should clear
+the screen rectangles in both arrays.</p>
     </div>
 
 
@@ -2663,6 +3004,286 @@ controls specify min, step and max (optional for numbers). Ranges can add minLab
 
 
     <pre class="language-javascript"><code><p>registerExternalLabelRenderer('renderer-1', ExternalLabelRenderer1, {label: 'Renderer 1'});</p></code></pre>
+
+
+
+</dd>
+
+
+
+<dt>
+    <div class="nameContainer">
+        <h4 class="name" id="restoreView">
+
+            restoreView<span class="signature">(viewer, view, <span class="optional">duration</span>)</span><span class="return-arrow" aria-hidden="true">➜</span><span class="type-signature returnType">{void}</span>
+        </h4>
+
+
+        <div class="tag-source">
+            <a href="MapView.js.html">MapView.js</a>, <a href="MapView.js.html#line68">line 68</a>
+        </div>
+
+    </div>
+
+
+</dt>
+<dd>
+
+
+    <div class="description">
+        <p>Restore a captured camera after the frame and format have been established.</p>
+    </div>
+
+
+
+
+
+
+
+
+
+<table class="params">
+    <thead>
+	<tr>
+
+		<th>Name</th>
+
+
+		<th>Type</th>
+
+
+
+		<th class="last">Description</th>
+	</tr>
+	</thead>
+
+	<tbody>
+
+
+        <tr>
+
+                <td class="name"><code>viewer</code></td>
+
+
+            <td class="type">
+
+
+<span class="param-type"><a href="Viewer.html">Viewer</a></span>
+
+
+
+            </td>
+
+
+
+            <td class="description last">
+
+
+
+
+
+
+                <p>The destination viewer.</p></td>
+        </tr>
+
+
+
+        <tr>
+
+                <td class="name"><code>view</code></td>
+
+
+            <td class="type">
+
+
+<span class="param-type">Object</span>
+
+
+
+            </td>
+
+
+
+            <td class="description last">
+
+
+
+
+
+
+                <p>A validated bookmark-style camera.</p></td>
+        </tr>
+
+
+
+        <tr>
+
+                <td class="name"><code>duration</code></td>
+
+
+            <td class="type">
+
+
+<span class="param-type">number</span>
+
+
+
+            </td>
+
+
+
+            <td class="description last">
+
+
+                        <span class="optional">optional</span>
+
+
+
+
+
+                <p>Animate a bookmark for this many ms, or restore a figure synchronously.</p></td>
+        </tr>
+
+
+	</tbody>
+</table>
+
+
+
+<dl class="details">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+    <h5>Returns:</h5>
+
+
+
+<table class="params">
+    <thead>
+    <tr>
+
+        <th>Type</th>
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+    <tbody>
+
+        <tr>
+
+            <td class="type">
+
+                        void
+
+
+            </td>
+            <td class="description last">Updates the zoom transform and redraws the viewer.</td>
+        </tr>
+
+    </tbody>
+</table>
+
+
+
+
+
+</dd>
+
+
+
+<dt>
+    <div class="nameContainer">
+        <h4 class="name" id="target">
+
+            target<span class="signature">()</span>
+        </h4>
+
+
+        <div class="tag-source">
+            <a href="MapView.js.html">MapView.js</a>, <a href="MapView.js.html#line51">line 51</a>
+        </div>
+
+    </div>
+
+
+</dt>
+<dd>
+
+
+    <div class="description">
+        <p>Resolve a saved position for both animated bookmark navigation and immediate figure restoration.</p>
+    </div>
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</dl>
+
+
+
+
+
+
+
+
+
+
 
 
 

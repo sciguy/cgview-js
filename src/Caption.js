@@ -254,6 +254,9 @@ class Caption extends CGObject {
     return this._font;
   }
 
+  /** Effective font for measurement and painting in the selected figure. */
+  get drawingFont() { return this.viewer.figure.fontFor('captions', this.font); }
+
   set font(value) {
     if (value.toString() === 'Font') {
       this._font = value;
@@ -345,15 +348,15 @@ class Caption extends CGObject {
       return;
     }
 
-    box.padding = this.viewer.figure?.boxPadding ?? this.font.size / 2;
+    box.padding = this.viewer.figure?.boxPadding ?? this.drawingFont.size / 2;
 
     // Calculate Caption Width
     const lines = this.lines;
-    const fonts = lines.map( () => this.font.css );
+    const fonts = lines.map( () => this.drawingFont.css );
     const itemWidths = Font.calculateWidths(this.ctx, fonts, lines);
     const width = d3.max(itemWidths) + (box.padding * 2);
 
-    const height = this.font.size * lines.length + (this.font.size / 2) * (lines.length - 1) + 2 * box.padding;
+    const height = this.drawingFont.size * lines.length + (this.drawingFont.size / 2) * (lines.length - 1) + 2 * box.padding;
 
     box.resize(width, height);
 
@@ -465,15 +468,15 @@ class Caption extends CGObject {
     this.fillBackground();
     ctx.save();
     ctx.textBaseline = 'alphabetic'; // The default baseline works best across canvas and svg
-    ctx.font = this.font.css;
+    ctx.font = this.drawingFont.css;
     ctx.textAlign = this.textAlignment;
     ctx.fillStyle = this.fontColor.rgbaString;
 
     const lines = this.lines;
-    this.canvas.drawText(ctx, lines, this.textX(), box.y + box.padding + this.font.size, {
-      lineHeight: this.font.size * 1.5,
+    this.canvas.drawText(ctx, lines, this.textX(), box.y + box.padding + this.drawingFont.size, {
+      lineHeight: this.drawingFont.size * 1.5,
       haloColor: this.backgroundStyle === 'halo' ? this.backgroundColor.rgbaString : undefined,
-      haloWidth: this.font.size * HALO_WIDTH_RATIO,
+      haloWidth: this.drawingFont.size * HALO_WIDTH_RATIO,
     });
     ctx.restore();
   }

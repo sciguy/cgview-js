@@ -157,7 +157,9 @@ class Canvas {
       if (this.viewer.figure.active) {
         layerNode.width = Math.max(1, Math.round(width * this.pixelRatio));
         layerNode.height = Math.max(1, Math.round(height * this.pixelRatio));
-        layerNode.getContext('2d').setTransform(layerNode.width / width, 0, 0, layerNode.height / height, 0, 0);
+        const ctx = layerNode.getContext('2d');
+        ctx.setTransform(layerNode.width / width, 0, 0, layerNode.height / height, 0, 0);
+        ctx.textRendering = 'geometricPrecision';
       } else {
         layerNode.width = width;
         layerNode.height = height;
@@ -468,10 +470,11 @@ class Canvas {
     stop += 0.5;
 
     // Measure before minimum arc/arrow lengths enlarge barely visible features.
-    const configuredBorderWidth = Number(borderThickness === undefined ? settings.borderThickness : borderThickness);
+    const figureWidth = this.viewer.figure?.lineWidth('featureOutline');
+    const configuredBorderWidth = Number(borderThickness ?? figureWidth ?? settings.borderThickness);
     let borderWidth = Number.isFinite(configuredBorderWidth) ? Math.max(0, configuredBorderWidth) : 0;
     const selectedBorderDash = [3, 1];
-    if (showBorder && !selected && borderThickness === undefined && settings.adaptiveBorderThickness) {
+    if (showBorder && !selected && borderThickness === undefined && figureWidth === undefined && settings.adaptiveBorderThickness) {
       const lengthPixels = this.sequence.lengthOfRange(start, stop) * this.pixelsPerBp(centerOffset);
       const availableSize = Math.max(0, Math.min(lengthPixels, width) - ADAPTIVE_BORDER_MIN_SIZE_PIXELS);
       // Each edge uses at most a quarter of the available smaller dimension,

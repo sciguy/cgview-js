@@ -326,16 +326,19 @@ class Backbone extends CGObject {
   //   return (Math.min(this.adjustedCenterOffset, this.viewer.maxZoomedRadius()) * (this.thickness / this.centerOffset)) + (this.bpThicknessAddition / CGV.pixel(1));
   // }
 
-  /**
-   * @member {Number} - Get the backbone thickness adjusted for visibility, zoom level and space for the sequence.
-   */
+  /** Nominal painted width before adding space for sequence letters. */
+  get drawingThickness() {
+    return this.viewer.figure.lineWidth('backbone', Math.min(this.viewer.zoomFactor, 4) * this.thickness);
+  }
+
+  /** @member {Number} - Backbone thickness adjusted for visibility, zoom and space for sequence letters. */
   get adjustedThickness() {
     if (!this.visible) { return 0; }
     // FIXME: need to calculate the max zoom level for changing backbone thickness
     //        - should depend on the zoomFactor to at which pont the map thickness is at the maximum?
     //        - Used to depend on the maxZoomedRadius which was set to minDimension
     //        - for now set to 4
-    return (Math.min(this.viewer.zoomFactor, 4) * this.thickness) + this.bpThicknessAddition;
+    return this.drawingThickness + this.bpThicknessAddition;
   }
 
   /**
@@ -479,7 +482,7 @@ class Backbone extends CGObject {
     if (pixelsPerBp > 1 &amp;&amp; this.visible &amp;&amp; this.sequence.visible) {
       // const zoomedThicknessWithoutAddition = Math.min(this.adjustedCenterOffset, this.viewer.maxZoomedRadius()) * (this.thickness / this.centerOffset);
       // FIXME: see adjustedThickness for note. Use 4 for now.
-      const zoomedThicknessWithoutAddition = Math.min(this.viewer.zoomFactor, 4) * this.thickness;
+      const zoomedThicknessWithoutAddition = this.drawingThickness;
       const baseThickness = this.sequence.baseThickness;
       // Larger nucleotide cells must fit even when their configured spacing
       // reaches full detail before the old pixels-per-bp expansion does.

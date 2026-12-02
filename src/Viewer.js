@@ -169,7 +169,7 @@ class Viewer {
     this._pendingLayerClears = new Set();
 
     /**
-     * Fixed publication frame and saved camera.
+     * Named publication figures and the selected frame.
      * @member {Figure} Viewer#figure
      */
     this.figure = new Figure(this);
@@ -574,7 +574,6 @@ class Viewer {
   set dataHasChanged(value) {
     // console.log('DATA', value)
     this._dataHasChanged = value;
-    if (!value && this.figure.active) { this.figure.markClean(); }
   }
 
   /**
@@ -661,6 +660,9 @@ class Viewer {
 
   /** Resize the logical drawing layers. Browser fitting of a prepared figure skips this step. @private */
   _resizeCanvas(width, height, fast, redraw = true) {
+    // A host resize must retain a zoomed working map's offset, including after leaving a figure.
+    const workingView = redraw && !this.loading && !this.figure.active && (this.figure.length || this.zoomFactor > 1)
+      ? this.figure.view : undefined;
     this._width = width;
     this._height = height;
 
@@ -674,8 +676,12 @@ class Viewer {
 
     // Hide Color Picker: otherwise it may disappear off the screen
     this.colorPicker.close();
+    if (workingView) {
+      this.figure.restoreView(workingView);
+      return;
+    }
 
-    this.layout._adjustProportions(this.figure.active ? {duration: 0} : {});
+    this.layout._adjustProportions(this.figure.active || this.figure.switching ? {duration: 0} : {});
     if (redraw) {
       this.refreshCanvasLayer();
       this.draw(fast);
@@ -2019,11 +2025,11 @@ class Viewer {
    * See [Events.trigger()](Events.html#trigger) 
    */
   trigger(event, object) {
+    const changedFigure = this.figure.observe(event, object);
     this.events.trigger(event, object);
+    if (this.figure.switching) { return; }
     // Almost all events will results in data changing with the following exceptions
-    const eventsToIgnoreForDataChange = ['viewer-update', 'cgv-json-load', 'bookmarks-shortcut', 'zoom-start', 'zoom', 'zoom-end', 'centerLine-update'];
-    const changedFigure = !this.loading && !this.dataHasChanged && this.figure.active &&
-      this.figure.hasChanged(event);
+    const eventsToIgnoreForDataChange = ['viewer-update', 'figure-update', 'cgv-json-load', 'bookmarks-shortcut', 'zoom-start', 'zoom', 'zoom-end', 'centerLine-update'];
     if (!this.loading && (changedFigure || !eventsToIgnoreForDataChange.includes(event))) {
       // console.log(event, object)
       // Also need to ignore track-update with loadProgress

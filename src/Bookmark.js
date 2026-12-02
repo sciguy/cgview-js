@@ -21,6 +21,7 @@
 
 import CGObject from './CGObject';
 import utils from './Utils';
+import {captureView, restoreView} from './MapView';
 
 /**
  * Bookmarks are saved map locations. Bookmarks store the base pair (bp),
@@ -91,7 +92,8 @@ class Bookmark extends CGObject {
     super(viewer, options, meta);
     this.viewer = viewer;
 
-    this.bp = utils.defaultFor(options.bp, viewer.canvas.bpForCanvasCenter());
+    const view = options.bp === undefined ? captureView(viewer, false) : options;
+    this.bp = view.bp;
     this.zoom = utils.defaultFor(options.zoom, viewer.zoomFactor);
     this.format = utils.defaultFor(options.format, viewer.format);
     this.name = utils.defaultFor(options.name, this.incrementalName());
@@ -102,7 +104,7 @@ class Bookmark extends CGObject {
      * Defaults to the viewer's current [bbOffset](Viewer.html#bbOffset).
      * @member {Number} Bookmark#bbOffset
      */
-    this.bbOffset = utils.defaultFor(options.bbOffset, viewer.bbOffset);
+    this.bbOffset = options.bbOffset ?? view.bbOffset ?? viewer.bbOffset;
   }
 
   //////////////////////////////////////////////////////////////////////////
@@ -236,12 +238,7 @@ class Bookmark extends CGObject {
    * @param {Number} duration - length of time for the animation
    */
   moveTo(duration = 1000) {
-    if (this.viewer.format !== this.format) {
-      this.viewer.settings.update({ format: this.format });
-    }
-    setTimeout( () => {
-      this.viewer.zoomTo(this.bp, this.zoom, {duration, bbOffset: this.bbOffset});
-    }, 0);
+    restoreView(this.viewer, this, duration);
   }
 
   incrementalName() {

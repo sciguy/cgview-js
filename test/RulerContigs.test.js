@@ -39,6 +39,16 @@ describe.each(['circular', 'linear'])('Contig ruler on %s maps', format => {
       start == null ? undefined : new CGRange(cgv.sequence.mapContig, start, stop));
   }
 
+  test('uses the reference unit for local numbering, including a wrapped publication view', () => {
+    create();
+    cgv.figure.apply({widthMm: 183, heightMm: 160, layout: {}});
+    visibleRange(3900, 100);
+    draw();
+    expect(cgv.ruler._unitLabel.text).toBe('Position (kb)');
+    expect(cgv.ruler.majorTicks).toEqual([3900, 3950, 4000, 50, 100]);
+    expect(cgv.ruler.majorTicks.map(bp => cgv.ruler._labelForTick(bp))).toEqual(['1.9', '1.95', '2', '0.05', '0.1']);
+  });
+
   test('defaults to map coordinates and persists the selected system through JSON', () => {
     create({ruler: {coordinateSystem: undefined}});
     expect(cgv.ruler.coordinateSystem).toBe('map');

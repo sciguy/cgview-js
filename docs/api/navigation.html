@@ -69,6 +69,8 @@
 
                         <li data-name="Annotation#color"><a href="Annotation.html#color">color</a></li>
 
+                        <li data-name="Annotation#drawingFont"><a href="Annotation.html#drawingFont">drawingFont</a></li>
+
                         <li data-name="Annotation#externalLabelPlacements"><a href="Annotation.html#externalLabelPlacements">externalLabelPlacements</a></li>
 
                         <li data-name="Annotation#externalLabelStats"><a href="Annotation.html#externalLabelStats">externalLabelStats</a></li>
@@ -181,6 +183,8 @@
                         <li data-name="Backbone#colorAlternate"><a href="Backbone.html#colorAlternate">colorAlternate</a></li>
 
                         <li data-name="Backbone#decoration"><a href="Backbone.html#decoration">decoration</a></li>
+
+                        <li data-name="Backbone#drawingThickness"><a href="Backbone.html#drawingThickness">drawingThickness</a></li>
 
                         <li data-name="Backbone#layout"><a href="Backbone.html#layout">layout</a></li>
 
@@ -656,6 +660,8 @@
                         <li data-name="Caption#backgroundStyle"><a href="Caption.html#backgroundStyle">backgroundStyle</a></li>
 
                         <li data-name="Caption#canvas"><a href="Caption.html#canvas">canvas</a></li>
+
+                        <li data-name="Caption#drawingFont"><a href="Caption.html#drawingFont">drawingFont</a></li>
 
                         <li data-name="Caption#font"><a href="Caption.html#font">font</a></li>
 
@@ -1196,6 +1202,8 @@
                     <h3 class="subtitle">Methods</h3>
                     <ul class="methods">
 
+                        <li data-name="Dividers#drawingThickness"><a href="Dividers.html#drawingThickness">drawingThickness</a></li>
+
                         <li data-name="Dividers#invertColors"><a href="Dividers.html#invertColors">invertColors</a></li>
 
                         <li data-name="Dividers#toJSON"><a href="Dividers.html#toJSON">toJSON</a></li>
@@ -1417,15 +1425,21 @@
                     <h3 class="subtitle">Members</h3>
                     <ul class="members">
 
+                        <li data-name="Figure#automaticView"><a href="Figure.html#automaticView">automaticView</a></li>
+
                         <li data-name="Figure#boxPadding"><a href="Figure.html#boxPadding">boxPadding</a></li>
 
                         <li data-name="Figure#dimensions"><a href="Figure.html#dimensions">dimensions</a></li>
 
                         <li data-name="Figure#frameSize"><a href="Figure.html#frameSize">frameSize</a></li>
 
+                        <li data-name="Figure#index"><a href="Figure.html#index">index</a></li>
+
                         <li data-name="Figure#layout"><a href="Figure.html#layout">layout</a></li>
 
                         <li data-name="Figure#margin"><a href="Figure.html#margin">margin</a></li>
+
+                        <li data-name="Figure#records"><a href="Figure.html#records">records</a></li>
 
                         <li data-name="Figure#view"><a href="Figure.html#view">view</a></li>
 
@@ -1436,23 +1450,33 @@
                     <h3 class="subtitle">Methods</h3>
                     <ul class="methods">
 
+                        <li data-name="Figure#_relativeRadius"><a href="Figure.html#_relativeRadius">_relativeRadius</a></li>
+
                         <li data-name="Figure#_setMarginColor"><a href="Figure.html#_setMarginColor">_setMarginColor</a></li>
 
-                        <li data-name="Figure#_validateRecord"><a href="Figure.html#_validateRecord">_validateRecord</a></li>
+                        <li data-name="Figure#_show"><a href="Figure.html#_show">_show</a></li>
+
+                        <li data-name="Figure#add"><a href="Figure.html#add">add</a></li>
 
                         <li data-name="Figure#apply"><a href="Figure.html#apply">apply</a></li>
 
                         <li data-name="Figure#fit"><a href="Figure.html#fit">fit</a></li>
 
-                        <li data-name="Figure#hasChanged"><a href="Figure.html#hasChanged">hasChanged</a></li>
+                        <li data-name="Figure#fontFor"><a href="Figure.html#fontFor">fontFor</a></li>
 
-                        <li data-name="Figure#markClean"><a href="Figure.html#markClean">markClean</a></li>
+                        <li data-name="Figure#lineWidth"><a href="Figure.html#lineWidth">lineWidth</a></li>
+
+                        <li data-name="Figure#observe"><a href="Figure.html#observe">observe</a></li>
 
                         <li data-name="Figure#pixelsAt"><a href="Figure.html#pixelsAt">pixelsAt</a></li>
 
                         <li data-name="Figure#release"><a href="Figure.html#release">release</a></li>
 
+                        <li data-name="Figure#remove"><a href="Figure.html#remove">remove</a></li>
+
                         <li data-name="Figure#restoreView"><a href="Figure.html#restoreView">restoreView</a></li>
+
+                        <li data-name="Figure#select"><a href="Figure.html#select">select</a></li>
 
                         <li data-name="Figure#toJSON"><a href="Figure.html#toJSON">toJSON</a></li>
 
@@ -1883,6 +1907,8 @@
 
                         <li data-name="LegendItem#drawSwatch"><a href="LegendItem.html#drawSwatch">drawSwatch</a></li>
 
+                        <li data-name="LegendItem#drawingFont"><a href="LegendItem.html#drawingFont">drawingFont</a></li>
+
                         <li data-name="LegendItem#font"><a href="LegendItem.html#font">font</a></li>
 
                         <li data-name="LegendItem#fontColor"><a href="LegendItem.html#fontColor">fontColor</a></li>
@@ -2177,6 +2203,8 @@
 
                         <li data-name="Ruler#coordinateSystem"><a href="Ruler.html#coordinateSystem">coordinateSystem</a></li>
 
+                        <li data-name="Ruler#drawingFont"><a href="Ruler.html#drawingFont">drawingFont</a></li>
+
                         <li data-name="Ruler#font"><a href="Ruler.html#font">font</a></li>
 
                         <li data-name="Ruler#labelOrientation"><a href="Ruler.html#labelOrientation">labelOrientation</a></li>
@@ -2213,8 +2241,6 @@
                 <div class="member-section">
                     <h3 class="subtitle">Methods</h3>
                     <ul class="methods">
-
-                        <li data-name="Ruler#_spacedCircularTicks"><a href="Ruler.html#_spacedCircularTicks">_spacedCircularTicks</a></li>
 
                         <li data-name="Ruler#_topForFigureCaption"><a href="Ruler.html#_topForFigureCaption">_topForFigureCaption</a></li>
 

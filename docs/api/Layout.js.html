@@ -661,10 +661,10 @@ class Layout {
       // Add track start and end divider spacing
       space += dividers.track.adjustedSpacing * 2;
       // Add track divider thickness
-      space += dividers.track.adjustedThickness;
+      space += dividers.drawingThickness('track');
       // Add slot divider spacing and thickness
       const slotDividerCount = slots.length - 1;
-      space += slotDividerCount * ((dividers.slot.adjustedSpacing * 2) + dividers.slot.adjustedThickness);
+      space += slotDividerCount * ((dividers.slot.adjustedSpacing * 2) + dividers.drawingThickness('slot'));
     }
     return space;
     // return 3;
@@ -1121,7 +1121,7 @@ class Layout {
   }
 
   _prepareForeground() {
-    const thickness = this.viewer.dividers.track.adjustedThickness;
+    const thickness = this.viewer.dividers.drawingThickness('track');
     const inner = this.centerInsideOffset - thickness, outer = this.centerOutsideOffset + thickness;
     this.viewer.ruler.prepareTicks(inner, outer);
     const contigLabels = this._contigLabelRenderer.plans();
@@ -1132,10 +1132,12 @@ class Layout {
   // Draw foreground layer (centerLine, map-based captions/legend)
   drawForeground(prepared) {
     const viewer = this.viewer;
+    const previousUnit = !prepared &amp;&amp; viewer.ruler._unitLabelBounds;
     const foreground = prepared ?? this._prepareForeground();
-    // Moving a caption or legend can reveal a contig name on a foreground-only redraw.
+    // Moving a caption or legend can reveal a contig name or move the ruler title.
     if (!prepared &amp;&amp; viewer.annotation.visible &amp;&amp; viewer.annotation.labelPosition !== 'inline' &amp;&amp;
-        !sameLabelBounds(foreground.contigLabelBounds, viewer.annotation._externalLabels.contigLabelBounds)) {
+        (!sameLabelBounds(foreground.contigLabelBounds, viewer.annotation._externalLabels.contigLabelBounds) ||
+         !sameLabelBounds(previousUnit, viewer.ruler._unitLabelBounds))) {
       this.drawFull();
       return;
     }
@@ -1264,7 +1266,7 @@ class Layout {
     let bbOffset = backboneThickness / 2;
     // let bbOffset = 0;
     // Distance between slots
-    const slotGap = (dividers.slot.adjustedSpacing * 2) + dividers.slot.adjustedThickness;
+    const slotGap = (dividers.slot.adjustedSpacing * 2) + dividers.drawingThickness('slot');
     const visibleTracks = this.tracks().filter( t =>  t.visible );
     for (let i = 0, tracksLength = visibleTracks.length; i &lt; tracksLength; i++) {
       const track = visibleTracks[i];
@@ -1295,8 +1297,8 @@ class Layout {
           if (j === (slotsLength - 1)) {
             // Last slot for track - Use track divider
             bbOffset += dividers.track.adjustedSpacing;
-            dividers.addBbOffset(direction * (bbOffset + (dividers.track.adjustedThickness / 2)), 'track');
-            bbOffset += dividers.track.adjustedThickness;
+            dividers.addBbOffset(direction * (bbOffset + (dividers.drawingThickness('track') / 2)), 'track');
+            bbOffset += dividers.drawingThickness('track');
           } else {
             // More slots for track - Use slot divider
             dividers.addBbOffset(direction * (bbOffset + (slotGap / 2)), 'slot');

@@ -99,10 +99,10 @@ class IO {
         id: v.id,
         name: v.name,
         ...(theme && {theme}),
-        ...(v.figure.active && {figure: v.figure.toJSON()}),
+        ...(v.figure.length && {figures: v.figure.toJSON()}),
         // format: v.format,
         // geneticCode: v.geneticCode,
-        settings: v.settings.toJSON(options),
+        settings: {...v.settings.toJSON(options), format: v.figure.automaticFormat},
         backbone: v.backbone.toJSON(options),
         ruler: v.ruler.toJSON(options),
         annotation: v.annotation.toJSON(options),
@@ -190,7 +190,7 @@ class IO {
     data = data && data.cgview;
 
     const viewer = this._viewer;
-    if (data.figure !== undefined) { viewer.figure._validateRecord(data.figure); }
+    viewer.figure.load(data.figures);
     viewer._loading = true;
     viewer.clear('all');
     viewer.annotation?._externalLabels?.destroy();
@@ -219,14 +219,6 @@ class IO {
     viewer._plots = new CGArray();
     viewer._captions = new CGArray();
     viewer._bookmarks = new CGArray();
-
-    if (data.figure) {
-      viewer.figure.apply({...data.figure, layout: data.figure.layout ?? null});
-      if (data.figure.centerLine) { viewer.centerLine.update(data.figure.centerLine); }
-    } else if (viewer.figure.active) {
-      viewer.centerLine.update(viewer.figure.automaticCenterLine);
-      viewer.figure.release();
-    }
 
     // Load Sequence
     viewer._sequence = new Sequence(viewer, data.sequence);
@@ -300,13 +292,8 @@ class IO {
     viewer.trigger('cgv-json-loaded', data);
 
     viewer._loading = false;
-    if (data.figure) {
-      viewer.layout._adjustProportions({duration: 0});
-      viewer.figure.restoreView(data.figure.view);
-    } else {
-      viewer.layout._adjustProportions();
-      viewer.zoomTo(0, 1, {duration: 0});
-    }
+    viewer.layout._adjustProportions();
+    viewer.zoomTo(0, 1, {duration: 0});
     viewer.update({dataHasChanged: false});
   }
 
@@ -617,6 +604,8 @@ class IO {
     output.height = height;
     const ctx = output.getContext('2d');
     if (!ctx) { throw new Error('Unable to create the PNG canvas. Reduce its size or download SVG.'); }
+    // Keep printed glyph positions independent of the display device's pixel grid.
+    ctx.textRendering = 'geometricPrecision';
     const frame = this.viewer.figure.frameSize;
     if (fit) {
       const scale = Math.min(width / frame.width, height / frame.height);
@@ -651,7 +640,7 @@ class IO {
       svg.setAttribute('height', heightMm + 'mm');
       svg.setAttribute('viewBox', [0, 0, width, height].join(' '));
       // Keep glyph positions fractional when a publication SVG is placed at print or slide size.
-      if (viewer.figure.layout) { svg.setAttribute('text-rendering', 'geometricPrecision'); }
+      svg.setAttribute('text-rendering', 'geometricPrecision');
     }
     return svgContext.getSerializedSvg();
   }

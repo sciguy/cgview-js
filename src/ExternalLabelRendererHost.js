@@ -87,6 +87,7 @@ class ExternalLabelRendererHost {
       annotation: a, viewer, canvas: a.canvas, context, layer, exporting, fast: !!fast,
       width: a.canvas.width, height: a.canvas.height, format: viewer.format,
       innerCenterOffset, outerCenterOffset, visibleRange: a._visibleRange, contigLabelBounds,
+      rulerUnitBounds: viewer.ruler._unitLabelBounds,
       options: a._labelRendererOptions,
       reducedMotion: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches,
       // Live hit targets and animation belong to the live renderer.
@@ -156,7 +157,7 @@ class ExternalLabelRendererHost {
     context.moveTo(points[0].x, points[0].y);
     for (const point of points.slice(1)) { context.lineTo(point.x, point.y); }
     context.strokeStyle = (this.annotation.color || label.feature.color).rgbaString;
-    context.lineWidth = width || this.annotation.labelLineThickness;
+    context.lineWidth = width || this.annotation.drawingLabelLineThickness;
     context.lineCap = this.annotation.lineCap;
     context.stroke();
     context.restore();

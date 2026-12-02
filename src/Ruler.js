@@ -23,6 +23,7 @@ import CGObject from './CGObject';
 import Color from './Color';
 import Font from './Font';
 import {UNITS_PER_POINT} from './Figure';
+import {labelOverlayBounds} from './labels/LabelGeometry';
 import utils from './Utils';
 import * as d3 from 'd3';
 
@@ -32,7 +33,10 @@ const COORDINATE_SYSTEMS = ['map', 'contig'];
 const LABEL_HALO_WIDTH = 5;
 const CURVED_LABEL_CACHE_LIMIT = 64;
 const FULL_TURN = 2 * Math.PI;
-const tickText = label => label.replace(/([kM])?$/, ' $1bp');
+const REFERENCE_UNITS = [
+  {bp: 1e9, symbol: 'Gb'}, {bp: 1e6, symbol: 'Mb'}, {bp: 1e3, symbol: 'kb'}, {bp: 1, symbol: 'bp'},
+];
+const UNIT_PADDING = LABEL_HALO_WIDTH / 2 + 2;
 const boxesOverlap = (a, b, gap) => a.x < b.x + b.width + gap && b.x < a.x + a.width + gap &&
   a.y < b.y + b.height + gap && b.y < a.y + a.height + gap;
 
@@ -114,6 +118,9 @@ class Ruler extends CGObject {
     return this._font;
   }
 
+  /** Effective font for measurement and painting in the selected figure. */
+  get drawingFont() { return this.viewer.figure.fontFor('ruler', this.font); }
+
   set font(value) {
     if (value.toString() === 'Font') {
       this._font = value;
@@ -147,8 +154,7 @@ class Ruler extends CGObject {
   }
 
   get tickWidth() {
-    const points = this.viewer.figure?.layout?.majorTickWidthPt;
-    return points === undefined ? this._tickWidth : points * UNITS_PER_POINT;
+    return this.viewer.figure.lineWidth('majorTick', this._tickWidth);
   }
 
   set tickWidth(width) {
@@ -156,7 +162,7 @@ class Ruler extends CGObject {
   }
 
   get tickLength() {
-    return this.viewer.figure?.layout ? Math.max(3 * UNITS_PER_POINT, this.font.size / 2) : this._tickLength;
+    return this.viewer.figure?.layout ? Math.max(3 * UNITS_PER_POINT, this.drawingFont.size / 2) : this._tickLength;
   }
 
   /** Effective minor tick length in drawing units. */
@@ -270,6 +276,35 @@ class Ruler extends CGObject {
     return this._tickFormater;
   }
 
+  // Use the full reference even when only a small interval or one contig is visible.
+  get _referenceUnit() {
+    return REFERENCE_UNITS.find(unit => this.sequence.length >= unit.bp) || REFERENCE_UNITS.at(-1);
+  }
+
+  /**
+   * Resolve the text for both measuring and painting a tick.
+   * @param {String} label - Coordinate formatted with the current major tick interval.
+   * @returns {String} Numeric publication text or the ordinary label with its bp suffix.
+   * @private
+   */
+  _tickText(label) {
+    return this.viewer.figure?.layout ? label : label.replace(/([kM])?$/, ' $1bp');
+  }
+
+  /**
+   * Measure the radial space occupied by tick text. Horizontal text can extend
+   * by its entire width at the sides of a circular map.
+   * @param {Object} ctx - Drawing context used to measure the current ruler font.
+   * @returns {Number} Conservative text depth in logical drawing units. Sets the context font when measuring.
+   * @private
+   */
+  _labelDepth(ctx) {
+    if (this.viewer.format !== 'circular' || this.labelOrientation !== 'horizontal') { return this.drawingFont.height; }
+    const width = this.majorTicks.reduce((widest, bp) =>
+      Math.max(widest, this.drawingFont.width(ctx, this._tickText(this._labelForTick(bp)))), 0);
+    return Math.hypot(width, this.drawingFont.height);
+  }
+
   /**
    * Create d3 tickFormat based on the distance between ticks
    * @param {Number} tickStep - Distance between ticks
@@ -277,6 +312,12 @@ class Ruler extends CGObject {
    * @private
    */
   _createTickFormatter(tickStep) {
+    if (this.viewer.figure?.layout) {
+      const {bp} = this._referenceUnit;
+      const precision = d3.precisionFixed(Math.max(1, tickStep) / bp);
+      const number = d3.format(`.${precision}~f`);
+      return value => number(value / bp);
+    }
     let tickFormat, tickPrecision;
     if (tickStep <= 50) {
       tickFormat = d3.formatPrefix(',.0', 1);
@@ -327,8 +368,8 @@ class Ruler extends CGObject {
       }
     }
 
-    if (this.coordinateSystem === 'contig') {
-      this._updateContigTicks(start, stop, tickCount);
+    if (this.coordinateSystem === 'contig' || this.viewer.figure?.layout) {
+      this._updateGridTicks(start, stop, tickCount);
       return;
     }
 
@@ -400,16 +441,15 @@ class Ruler extends CGObject {
   }
 
   /**
-   * Generate ticks within visible contig ranges, restarting the grid at each
-   * contig. A shared interval limits tick density without assigning every small
-   * contig its own full ruler. Updates tick arrays, local values and formatter.
+   * Generate whole-base ticks on one regular grid, including across the origin.
+   * Contig coordinates restart the grid at each contig with the same interval.
    * @param {Number} start - First visible map bp; greater than stop means wrapping.
    * @param {Number} stop - Last visible map bp; zero means no visible sequence.
    * @param {Number} tickCount - Approximate number of major ticks across the view.
    * @returns {undefined}
    * @private
    */
-  _updateContigTicks(start, stop, tickCount) {
+  _updateGridTicks(start, stop, tickCount) {
     this._majorTicks = [];
     this._minorTicks = [];
     this._contigOrigins = new Set();
@@ -427,17 +467,19 @@ class Ruler extends CGObject {
     this._minorTickStep = minorStep;
     this._tickFormater = this._createTickFormatter(majorStep);
     const ranges = start > stop ? [[start, this.sequence.length], [1, stop]] : [[start, stop]];
+    const local = this.coordinateSystem === 'contig';
+    const contigs = local ? this.sequence.contigs() : [this.sequence.mapContig];
     for (const [rangeStart, rangeStop] of ranges) {
-      for (const contig of this.sequence.contigs()) {
+      for (const contig of contigs) {
         if (!contig.visible || contig.length < 1) { continue; }
-        const offset = contig.lengthOffset;
+        const offset = local ? contig.lengthOffset : 0;
         const localStart = Math.max(1, Math.ceil(rangeStart - offset));
         const localStop = Math.min(contig.length, Math.floor(rangeStop - offset));
         if (localStart > localStop) { continue; }
-        if (localStart === 1) { this._contigOrigins.add(offset + 1); }
+        if (local && localStart === 1) { this._contigOrigins.add(offset + 1); }
         for (let tick = Math.ceil(localStart / majorStep) * majorStep; tick <= localStop; tick += majorStep) {
           this._majorTicks.push(offset + tick);
-          this._contigTickValues.set(offset + tick, tick);
+          if (local) { this._contigTickValues.set(offset + tick, tick); }
         }
         if (minorStep) {
           for (let tick = Math.ceil(localStart / minorStep) * minorStep; tick <= localStop; tick += minorStep) {
@@ -468,19 +510,79 @@ class Ruler extends CGObject {
    */
   prepareTicks(innerCenterOffset, outerCenterOffset) {
     this._figureLabelRows = undefined;
+    this._unitLabel = undefined;
     if (!this.visible) { return; }
     const inner = innerCenterOffset - this.spacing, outer = outerCenterOffset + this.spacing;
     this._updateTicks(inner, outer);
-    if (this.viewer.figure?.layout && this.viewer.format === 'linear' &&
-        this.viewer.captions().some(caption => caption.visible && caption.box?.position.offsetType === 'map')) {
-      const ctx = this.canvas.context('foreground');
+    if (!this.viewer.figure?.layout) { return; }
+    const ctx = this.canvas.context('foreground');
+    if (this.viewer.format === 'linear') {
       this._figureLabelRows = {};
       for (const [side, offset, labelSide] of [['inner', inner, 'inside'], ['outer', outer, 'outside']]) {
         if (this.labelPosition !== labelSide && this.labelPosition !== 'both') { continue; }
-        this._figureLabelRows[side] = this.majorTicks.map(bp =>
-          this._horizontalLabelBox(ctx, bp, tickText(this._labelForTick(bp)), offset, side)).filter(Boolean);
+        this._figureLabelRows[side] = this._spacedTicks(ctx, offset, side);
       }
     }
+    this._unitLabel = this._placeUnitLabel(ctx, inner, outer);
+  }
+
+  /**
+   * Padded rectangle reserved for the shared unit on the current drawing surface.
+   * @private
+   */
+  get _unitLabelBounds() { return this._unitLabel ? [this._unitLabel] : []; }
+
+  /**
+   * Place one horizontal axis title inside the logical canvas, clear of authored overlays.
+   * @private
+   */
+  _placeUnitLabel(ctx, inner, outer) {
+    const {canvas, drawingFont: font, viewer} = this;
+    const {width, height} = canvas;
+    const pad = UNIT_PADDING;
+    const unit = this._referenceUnit.symbol;
+    let text = `Position (${unit})`;
+    if (font.width(ctx, text) + 2 * pad > width) { text = unit; }
+    const w = font.width(ctx, text) + 2 * pad, h = font.height * 1.25 + 2 * pad;
+    const box = (x, y) => ({x, y, width: w, height: h, text});
+    const right = Math.max(0, width - w), bottom = Math.max(0, height - h);
+    const corners = [box(0, bottom), box(right, bottom), box(0, 0), box(right, 0)];
+    const overlays = labelOverlayBounds(viewer);
+    const candidates = [];
+    let clearOfMap;
+    if (viewer.format === 'linear') {
+      const above = canvas.pointForBp(1, outer + this.rulerPadding).y - h;
+      const below = canvas.pointForBp(1, inner - this.rulerPadding).y;
+      const top = above - (this._figureLabelRows.outer?.length ? font.height * 1.25 : 0);
+      const base = below + (this._figureLabelRows.inner?.length ? font.height * 1.25 : 0);
+      for (const y of this.labelPosition === 'outside' ? [top, base] : [base, top]) {
+        candidates.push(box(0, y), box(right, y));
+      }
+      clearOfMap = b => b.y <= top || b.y >= base;
+    } else {
+      const center = canvas.pointForBp(1, 0);
+      const halfDiagonal = Math.hypot(w, h) / 2;
+      const room = this.rulerPadding + this._labelDepth(ctx) + LABEL_HALO_WIDTH / 2;
+      let {x, y} = center;
+      if (viewer.centerLine?.visible) {
+        // Keep the title behind the start of the radial center line.
+        const bp = canvas.bpForCanvasCenter({float: true, gap: 'none'});
+        if (bp !== undefined) {
+          const angle = viewer.scale.bp(bp);
+          x -= Math.cos(angle) * (halfDiagonal + viewer.centerLine.thickness);
+          y -= Math.sin(angle) * (halfDiagonal + viewer.centerLine.thickness);
+        }
+      }
+      candidates.push(box(x - w / 2, y - h / 2));
+      clearOfMap = b => {
+        const distance = Math.hypot(b.x + w / 2 - center.x, b.y + h / 2 - center.y);
+        return distance + halfDiagonal <= inner - room || distance - halfDiagonal >= outer + room;
+      };
+    }
+    candidates.push(...corners, box(right / 2, bottom), box(right / 2, 0));
+    const available = candidates.filter(b => b.x >= 0 && b.y >= 0 && b.x <= right && b.y <= bottom &&
+      !overlays.some(other => boxesOverlap(b, other, 0)));
+    return available.find(clearOfMap) || available[0] || corners[0];
   }
 
   /** Find the nearest top edge that clears the printed ruler on the caption's chosen side. @private */
@@ -492,7 +594,7 @@ class Ruler extends CGObject {
     // The center-caption anchor is independent of the map edges. Edge captions
     // keep their genomic position and move only as far as the figure permits.
     const gap = LABEL_HALO_WIDTH / 2 + 2;
-    const label = row.find(bounds => boxesOverlap(box, bounds, gap));
+    const label = row.find(label => boxesOverlap(box, label.box, gap))?.box;
     if (!label) { return y; }
     return offset < 0 ? Math.max(y, Math.min(label.y + label.height + gap, this.canvas.height - box.height)) :
       Math.min(y, Math.max(0, label.y - gap - box.height));
@@ -507,6 +609,12 @@ class Ruler extends CGObject {
       const outsideLabels = ['outside', 'both'].includes(this.labelPosition);
       this.drawForCenterOffset(innerCenterOffset, 'inner', insideLabels, layer);
       this.drawForCenterOffset(outerCenterOffset, 'outer', outsideLabels, layer);
+      if (this._unitLabel) {
+        const ctx = this.canvas.context(layer);
+        const {text, x, y} = this._unitLabel;
+        // The two ruler sides share a single editable text element in SVG.
+        ctx.fillText(text, x + UNIT_PADDING, y + UNIT_PADDING + this.drawingFont.height);
+      }
     }
   }
 
@@ -517,12 +625,12 @@ class Ruler extends CGObject {
     const tickLength = direction * this.tickLength;
     // ctx.fillStyle = 'black'; // Label Color
     ctx.fillStyle = this.color.rgbaString; // Label Color
-    ctx.font = this.font.css;
+    ctx.font = this.drawingFont.css;
     ctx.textAlign = 'left';
     // ctx.textBaseline = 'top';
     ctx.textBaseline = 'alphabetic'; // The default baseline works best across canvas and svg
-    const printedTicks = drawLabels && this.viewer.figure?.layout && this.viewer.format === 'circular' ?
-      this._spacedCircularTicks(ctx, centerOffset, position) : undefined;
+    const printedTicks = drawLabels && this.viewer.figure?.layout ?
+      new Set((this._figureLabelRows?.[position] ?? this._spacedTicks(ctx, centerOffset, position)).map(label => label.bp)) : undefined;
     // Mark the map origin, or the visible origin of each contig.
     const origins = this.coordinateSystem === 'contig' ? this._contigOrigins : new Set([1]);
     for (const bp of origins) {
@@ -548,29 +656,29 @@ class Ruler extends CGObject {
 
   drawLabel(bp, label, centerOffset, position = 'inner', layer = 'map') {
     const ctx = this.canvas.context(layer);
-    label = tickText(label);
+    label = this._tickText(label);
     if (this.labelOrientation === 'curved' && this.viewer.format === 'circular') {
       this.drawCurvedLabel(bp, label, centerOffset, position, layer);
       return;
     }
 
     const box = this._horizontalLabelBox(ctx, bp, label, centerOffset, position);
-    if (box) { this._drawHorizontalLabel(ctx, label, box.x, box.y + this.font.height); }
+    if (box) { this._drawHorizontalLabel(ctx, label, box.x, box.y + this.drawingFont.height); }
   }
 
   _horizontalLabelBox(ctx, bp, label, centerOffset, position) {
     const direction = position === 'inner' ? -1 : 1;
     const labelAnchor = this.canvas.pointForBp(bp, centerOffset + (direction * this.rulerPadding));
     const attachmentPosition = this.layout.clockPositionForBp(bp, position === 'outer');
-    const labelWidth = this.font.width(ctx, label);
-    const labelPt = utils.rectOriginForAttachementPoint(labelAnchor, attachmentPosition, labelWidth, this.font.height);
+    const labelWidth = this.drawingFont.width(ctx, label);
+    const labelPt = utils.rectOriginForAttachementPoint(labelAnchor, attachmentPosition, labelWidth, this.drawingFont.height);
     if (this.viewer.figure.active && this.viewer.format === 'linear') {
       // An interval can end exactly on a major tick. Keep its printed value legible.
       if (labelAnchor.x < -0.5 || labelAnchor.x > this.canvas.width + 0.5) { return; }
       labelPt.x = utils.constrain(labelPt.x, 1, Math.max(1, this.canvas.width - labelWidth - 1));
     }
     // The alphabetic baseline is one font height below the top. Include descenders in collision checks.
-    return {...labelPt, width: labelWidth, height: this.font.height * 1.25};
+    return {...labelPt, width: labelWidth, height: this.drawingFont.height * 1.25};
   }
 
   _drawHorizontalLabel(ctx, label, x, y) {
@@ -581,10 +689,10 @@ class Ruler extends CGObject {
   }
 
   _curvedLabelMeasurement(ctx, label) {
-    const key = `${this.font.css}\n${label}`;
+    const key = `${this.drawingFont.css}\n${label}`;
     let measurement = this._curvedLabelMeasurementCache.get(key);
     if (!measurement) {
-      ctx.font = this.font.css;
+      ctx.font = this.drawingFont.css;
       const characters = Array.from(label);
       const widths = characters.map(character => Math.max(1, ctx.measureText(character).width));
       measurement = {
@@ -602,16 +710,19 @@ class Ruler extends CGObject {
 
   _curvedLabelRadius(centerOffset, position) {
     const radialDirection = position === 'inner' ? -1 : 1;
-    return centerOffset + radialDirection * (this.rulerPadding + this.font.height / 2);
+    return centerOffset + radialDirection * (this.rulerPadding + this.drawingFont.height / 2);
   }
 
-  /** Thin the printed numbers on their own ring, including the gap across the map origin. @private */
-  _spacedCircularTicks(ctx, centerOffset, position) {
-    const curved = this.labelOrientation === 'curved';
+  /**
+   * Fit numeric labels on one ruler side, including the gap across a circular origin.
+   * @private
+   */
+  _spacedTicks(ctx, centerOffset, position) {
+    const curved = this.viewer.format === 'circular' && this.labelOrientation === 'curved';
     const radius = this._curvedLabelRadius(centerOffset, position);
-    const gap = LABEL_HALO_WIDTH + this.font.width(ctx, ' ');
+    const gap = LABEL_HALO_WIDTH + this.drawingFont.width(ctx, ' ');
     const labels = this.majorTicks.map(bp => {
-      const text = tickText(this._labelForTick(bp));
+      const text = this._tickText(this._labelForTick(bp));
       const value = this.coordinateSystem === 'contig' ? this._contigTickValues.get(bp) : bp;
       // Give coarser multiples of the original tick interval first choice.
       const index = Math.round(value / this.majorTickStep);
@@ -621,7 +732,7 @@ class Ruler extends CGObject {
       if (curved) { label.width = this._curvedLabelMeasurement(ctx, text).totalWidth; }
       else { label.box = this._horizontalLabelBox(ctx, bp, text, centerOffset, position); }
       return label;
-    }).sort((a, b) => b.stride - a.stride || a.bp - b.bp);
+    }).filter(label => curved || label.box).sort((a, b) => b.stride - a.stride || a.bp - b.bp);
     const crowded = (a, b) => {
       if (!curved) { return boxesOverlap(a.box, b.box, gap); }
       const angle = Math.abs(a.angle - b.angle) % FULL_TURN;
@@ -633,7 +744,7 @@ class Ruler extends CGObject {
       if (curved && label.width + gap > FULL_TURN * radius) { continue; }
       if (!placed.some(other => crowded(label, other))) { placed.push(label); }
     }
-    return new Set(placed.map(label => label.bp));
+    return placed;
   }
 
   drawCurvedLabel(bp, label, centerOffset, position, layer = 'map') {
@@ -647,7 +758,7 @@ class Ruler extends CGObject {
       characters: measurement.characters,
       widths: measurement.widths,
       totalWidth: measurement.totalWidth,
-      font: this.font.css,
+      font: this.drawingFont.css,
       color: this.color.rgbaString,
       haloColor: this.viewer.settings.backgroundColor.rgbaString,
       haloWidth: LABEL_HALO_WIDTH,
