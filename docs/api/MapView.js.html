@@ -158,31 +158,44 @@ function target(viewer, view) {
   return {bp, position: origin + TAU * fraction};
 }
 
+/** Project a camera for drawing without moving the interactive zoom transform or emitting events.
+ * @param {Viewer} viewer Destination viewer with a sized drawing surface.
+ * @param {Object} view Validated bookmark-style camera.
+ * @returns {void} Updates layout geometry and scale domains synchronously.
+ */
+export function projectView(viewer, view) {
+  const layout = viewer.layout;
+  if (viewer.format !== view.format) { layout._setType(view.format, false); }
+  viewer._zoomFactor = Math.max(viewer.minZoomFactor, Math.min(view.zoom, viewer.maxZoomFactor));
+  layout.adjustBpScaleRange();
+  layout._adjustProportions({preserveFocus: false});
+  const {bp, position} = target(viewer, view);
+  const [x0, x1, y0, y1] = layout.domainsFor(bp, viewer.zoomFactor, view.bbOffset, position);
+  viewer.scale.x.domain([x0, x1]);
+  viewer.scale.y.domain([y0, y1]);
+  layout.updateLayout(true);
+}
+
 /** Restore a captured camera after the frame and format have been established.
  * @param {Viewer} viewer The destination viewer.
  * @param {Object} view A validated bookmark-style camera.
  * @param {number} [duration] Animate a bookmark for this many ms, or restore a figure synchronously.
+ * @param {Function} [callback] Optional completion callback for an animated move.
  * @returns {void} Updates the zoom transform and redraws the viewer.
  */
-export function restoreView(viewer, view, duration) {
+export function restoreView(viewer, view, duration, callback) {
   if (viewer.format !== view.format) { viewer.settings.update({format: view.format}); }
-  const {bp, position} = target(viewer, view);
   if (duration !== undefined) {
-    const options = {duration, bbOffset: view.bbOffset};
+    const {bp, position} = target(viewer, view);
+    const options = {duration, bbOffset: view.bbOffset, callback};
     if (position !== undefined) { options[view.format === 'linear' ? '_centerPosition' : '_centerAngle'] = position; }
     viewer.zoomTo(bp, view.zoom, options);
     return;
   }
   const node = viewer.canvas.node('ui');
   d3.select(node).interrupt();
-  viewer._zoomFactor = Math.max(viewer.minZoomFactor, Math.min(view.zoom, viewer.maxZoomFactor));
+  projectView(viewer, view);
   d3.zoomTransform(node).k = viewer.zoomFactor;
-  viewer.layout.adjustBpScaleRange();
-  viewer.layout._adjustProportions({duration: 0});
-  const [x0, x1, y0, y1] = viewer.layout.domainsFor(bp, viewer.zoomFactor, view.bbOffset, position);
-  viewer.scale.x.domain([x0, x1]);
-  viewer.scale.y.domain([y0, y1]);
-  viewer.layout.updateLayout(true);
   viewer.refreshCanvasLayer();
   viewer.drawFull();
   viewer.trigger('zoom');

@@ -253,8 +253,11 @@ class Ruler extends CGObject {
   }
 
   get tickWidth() {
-    return this.viewer.figure.lineWidth('majorTick', this._tickWidth);
+    return this.viewer.figure.lineWidth('majorTick', this.mapTickWidth);
   }
+
+  /** Major tick width inherited from the map, in drawing units. */
+  get mapTickWidth() { return this._tickWidth; }
 
   set tickWidth(width) {
     this._tickWidth = width;

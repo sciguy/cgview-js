@@ -398,8 +398,11 @@ even if the user later edits or deletes the bookmark.
 | `centerLine` | Overrides the working center line's `visible`, `color`, `thickness`, or `dashes` while this figure is selected. |
 
 Omitted overrides follow the working map. Sequence, features, tracks, captions,
-and legend items remain shared. Panning or zooming an active figure updates its
-own view. Returning to automatic restores the working camera and appearance.
+and legend items remain shared. Panning and zooming explore the selected figure.
+Saving the map or exporting a figure uses its saved position. Call
+`figure.setSavedView()` to capture the live position or pass an edited view.
+`figure.goToSavedView(500)` moves back to the saved position in half a second.
+Returning to Map restores the working camera and appearance.
 The selected figure and PNG resolution are session choices.
 
 With a layout, track names follow the feature-label size and retain their own family

@@ -2629,6 +2629,175 @@ background contrast are selected.</p>
 
 <dt>
     <div class="nameContainer">
+        <h4 class="name" id="projectView">
+
+            projectView<span class="signature">(viewer, view)</span><span class="return-arrow" aria-hidden="true">➜</span><span class="type-signature returnType">{void}</span>
+        </h4>
+
+
+        <div class="tag-source">
+            <a href="MapView.js.html">MapView.js</a>, <a href="MapView.js.html#line67">line 67</a>
+        </div>
+
+    </div>
+
+
+</dt>
+<dd>
+
+
+    <div class="description">
+        <p>Project a camera for drawing without moving the interactive zoom transform or emitting events.</p>
+    </div>
+
+
+
+
+
+
+
+
+
+<table class="params">
+    <thead>
+	<tr>
+
+		<th>Name</th>
+
+
+		<th>Type</th>
+
+
+
+		<th class="last">Description</th>
+	</tr>
+	</thead>
+
+	<tbody>
+
+
+        <tr>
+
+                <td class="name"><code>viewer</code></td>
+
+
+            <td class="type">
+
+
+<span class="param-type"><a href="Viewer.html">Viewer</a></span>
+
+
+
+            </td>
+
+
+
+            <td class="description last">
+
+                <p>Destination viewer with a sized drawing surface.</p></td>
+        </tr>
+
+
+
+        <tr>
+
+                <td class="name"><code>view</code></td>
+
+
+            <td class="type">
+
+
+<span class="param-type">Object</span>
+
+
+
+            </td>
+
+
+
+            <td class="description last">
+
+                <p>Validated bookmark-style camera.</p></td>
+        </tr>
+
+
+	</tbody>
+</table>
+
+
+
+<dl class="details">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+    <h5>Returns:</h5>
+
+
+
+<table class="params">
+    <thead>
+    <tr>
+
+        <th>Type</th>
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+    <tbody>
+
+        <tr>
+
+            <td class="type">
+
+                        void
+
+
+            </td>
+            <td class="description last">Updates layout geometry and scale domains synchronously.</td>
+        </tr>
+
+    </tbody>
+</table>
+
+
+
+
+
+</dd>
+
+
+
+<dt>
+    <div class="nameContainer">
         <h4 class="name" id="readView">
 
             readView<span class="signature">(view)</span><span class="return-arrow" aria-hidden="true">➜</span><span class="type-signature returnType">{Object}</span>
@@ -3015,12 +3184,12 @@ controls specify min, step and max (optional for numbers). Ranges can add minLab
     <div class="nameContainer">
         <h4 class="name" id="restoreView">
 
-            restoreView<span class="signature">(viewer, view, <span class="optional">duration</span>)</span><span class="return-arrow" aria-hidden="true">➜</span><span class="type-signature returnType">{void}</span>
+            restoreView<span class="signature">(viewer, view, <span class="optional">duration</span>, <span class="optional">callback</span>)</span><span class="return-arrow" aria-hidden="true">➜</span><span class="type-signature returnType">{void}</span>
         </h4>
 
 
         <div class="tag-source">
-            <a href="MapView.js.html">MapView.js</a>, <a href="MapView.js.html#line68">line 68</a>
+            <a href="MapView.js.html">MapView.js</a>, <a href="MapView.js.html#line87">line 87</a>
         </div>
 
     </div>
@@ -3142,6 +3311,36 @@ controls specify min, step and max (optional for numbers). Ranges can add minLab
 
 
                 <p>Animate a bookmark for this many ms, or restore a figure synchronously.</p></td>
+        </tr>
+
+
+
+        <tr>
+
+                <td class="name"><code>callback</code></td>
+
+
+            <td class="type">
+
+
+<span class="param-type">function</span>
+
+
+
+            </td>
+
+
+
+            <td class="description last">
+
+
+                        <span class="optional">optional</span>
+
+
+
+
+
+                <p>Optional completion callback for an animated move.</p></td>
         </tr>
 
 

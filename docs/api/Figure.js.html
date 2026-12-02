@@ -284,6 +284,48 @@ class Figure {
     return captureView(this.viewer);
   }
 
+  /** Whether the live camera is at the selected figure's saved position. */
+  get atSavedView() {
+    return this.active &amp;&amp; sameView(this.view, this._renderedView ?? this.current.view);
+  }
+
+  /** Save the current position, or set and display a manually edited position.
+   * @param {Object} [view] Camera in bookmark coordinates. Omit to capture the live view.
+   * @returns {void} Updates the selected figure and marks a changed position as a document edit.
+   * @example cgv.figure.setSavedView();
+   */
+  setSavedView(view) {
+    if (!this.active) { throw new Error('Select a figure before setting its position.'); }
+    if (view === undefined &amp;&amp; this.atSavedView) { return; }
+    const position = readView(view ?? this.view);
+    if (!sameView(position, this.view)) { this.restoreView(position); }
+    this._renderedView = this.view;
+    position.zoom = this._renderedView.zoom;
+    if (!sameView(position, this.current.view)) {
+      this._records[this.index] = Object.freeze({...this.current, view: Object.freeze(position)});
+      this.viewer.trigger('figures-update', {index: this.index});
+    }
+  }
+
+  /** Return the live camera to the selected figure without editing it.
+   * @param {number} [duration=0] Animation duration in milliseconds. Zero restores synchronously.
+   * @returns {void} Moves the live camera to the saved position.
+   */
+  goToSavedView(duration = 0) {
+    if (!this.active) { return; }
+    const view = this.current.view;
+    if (duration > 0) {
+      const index = this.index;
+      restoreView(this.viewer, view, duration, () => {
+        if (this.index === index &amp;&amp; sameView(this.current.view, view)) { this.goToSavedView(); }
+        else { this.viewer.drawFull(); }
+      });
+    } else {
+      this.restoreView(view);
+      this._renderedView = this.view;
+    }
+  }
+
   /** Resolve a figure text size against a map font without editing its family, style or size.
    * @param {string} key Group in textSizePt.
    * @param {Font} font Underlying map font.
@@ -357,19 +399,20 @@ class Figure {
       this.add(fields);
       return;
     }
-    this._captureEdits();
+    this.observeCenterLine();
     const fields = {...this.current, ...options};
     for (const key of ['layout', 'textSizePt', 'lineWidthPt', 'centerLine']) {
       if (fields[key] === null) { delete fields[key]; }
     }
     const record = readRecord(fields);
-    if (JSON.stringify(record) === JSON.stringify(this.current)) { return; }
-    const dimensionsChanged = record.widthMm !== this.current.widthMm || record.heightMm !== this.current.heightMm ||
-      record.layout?.marginMm !== this.current.layout?.marginMm;
-    const radius = dimensionsChanged &amp;&amp; options.view === undefined ? this._relativeRadius() : undefined;
+    if (JSON.stringify(record) === JSON.stringify(this.current)) {
+      if (options.view &amp;&amp; !this.atSavedView) { this.goToSavedView(); }
+      return;
+    }
+    const exploring = !options.view &amp;&amp; !this.atSavedView ? this.view : undefined;
     const nameOnly = Object.keys(options).every(key => key === 'name');
     this._records[this.index] = record;
-    if (!nameOnly) { this._show(record, radius); }
+    if (!nameOnly) { this._show(record, {exploring}); }
     this.viewer.trigger('figures-update', {index: this.index});
   }
 
@@ -387,9 +430,9 @@ class Figure {
     if (!this.active) {
       this._automatic = {view: this.view, centerLine: this.automaticCenterLine};
     }
-    this._captureEdits();
+    this.observeCenterLine();
     this._index = index;
-    this._show(this.current, radius);
+    this._show(this.current, {radius});
     if (!this.active) { this._automatic = undefined; }
   }
 
@@ -429,7 +472,7 @@ class Figure {
   }
 
   /** Apply the current record to the physical surface without modifying document data. @private */
-  _show(record, radius) {
+  _show(record, {radius, exploring}) {
     const v = this.viewer;
     this.switching = true;
     try {
@@ -462,6 +505,7 @@ class Figure {
       }
       this.restoreView(view);
       this._renderedView = record &amp;&amp; this.view;
+      if (exploring) { this.restoreView(exploring); }
       this._renderedCenterLine = record &amp;&amp; copyCenterLine(v.centerLine.toJSON());
       v.trigger('figure-update', {index: this.index, dimensions: this.active ? this.dimensions : null});
     } finally {
@@ -475,36 +519,17 @@ class Figure {
    */
   restoreView(view) { restoreView(this.viewer, readView(view)); }
 
-  /** Record edits to the active camera or center line while leaving selection and resize transient. @private */
-  observe(event, payload) {
+  /** Collect center line edits, including edits through setters that do not emit an event. @private */
+  observeCenterLine() {
     if (!this.active || this.switching || this.viewer.loading) { return false; }
     const record = this.current;
-    let fields;
-    if (event === 'zoom' || event === 'zoom-end' || (event === 'settings-update' &amp;&amp; payload?.attributes?.format)) {
-      const view = this.view;
-      if (!sameView(view, this._renderedView ?? record.view)) {
-        this._renderedView = view;
-        fields = {view: Object.freeze(view)};
-      }
-    } else if (event === 'centerLine-update') {
-      const resolved = this._renderedCenterLine;
-      const actual = this.viewer.centerLine.toJSON();
-      const changes = Object.fromEntries(Object.keys(actual).filter(key =>
-        JSON.stringify(actual[key]) !== JSON.stringify(resolved[key])).map(key => [key, actual[key]]));
-      if (Object.keys(changes).length) {
-        this._renderedCenterLine = copyCenterLine(actual);
-        fields = {centerLine: readRecord({...record, centerLine: {...record.centerLine, ...changes}}).centerLine};
-      }
-    }
-    if (fields) { this._records[this.index] = Object.freeze({...record, ...fields}); }
-    return Boolean(fields);
-  }
-
-  // Public setters can also move the map or edit the center line without emitting an update event.
-  _captureEdits() {
-    if (!this.active) { return; }
-    this.observe('zoom');
-    this.observe('centerLine-update');
+    const actual = this.viewer.centerLine.toJSON();
+    const changes = Object.fromEntries(Object.keys(actual).filter(key =>
+      JSON.stringify(actual[key]) !== JSON.stringify(this._renderedCenterLine[key])).map(key => [key, actual[key]]));
+    if (!Object.keys(changes).length) { return false; }
+    this._renderedCenterLine = copyCenterLine(actual);
+    this._records[this.index] = readRecord({...record, centerLine: {...record.centerLine, ...changes}});
+    return true;
   }
 
   /**
@@ -523,7 +548,7 @@ class Figure {
 
   /** Return detached records suitable for a portable CGView document. */
   toJSON() {
-    this._captureEdits();
+    this.observeCenterLine();
     return JSON.parse(JSON.stringify(this._records));
   }
 }

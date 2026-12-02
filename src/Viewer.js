@@ -2025,7 +2025,7 @@ class Viewer {
    * See [Events.trigger()](Events.html#trigger) 
    */
   trigger(event, object) {
-    const changedFigure = this.figure.observe(event, object);
+    const changedFigure = event === 'centerLine-update' && this.figure.observeCenterLine();
     this.events.trigger(event, object);
     if (this.figure.switching) { return; }
     // Almost all events will results in data changing with the following exceptions
@@ -2040,6 +2040,9 @@ class Viewer {
       // Special conditions where we do not want to say dataHasChanged
       // Ignore track-update with loadProgress
       const attributeKeys = object && object.attributes && Object.keys(object.attributes);
+      if (this.figure.active && event === 'settings-update' && attributeKeys?.length === 1 && attributeKeys[0] === 'format') {
+        return;
+      }
       if ( attributeKeys && attributeKeys.length === 1 && attributeKeys[0] === 'loadProgress') {
         // console.log('Skip loadProgress')
         return;

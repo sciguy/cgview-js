@@ -197,6 +197,51 @@
 
 <dt>
     <div class="nameContainer">
+        <h4 class="name" id="atSavedView">atSavedView</h4>
+    </div>
+
+
+</dt>
+<dd>
+
+    <div class="description">
+        <p>Whether the live camera is at the selected figure's saved position.</p>
+    </div>
+
+
+
+<dl class="details">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</dl>
+
+
+
+</dd>
+
+
+
+<dt>
+    <div class="nameContainer">
         <h4 class="name" id="automaticView">automaticView</h4>
     </div>
 
@@ -615,7 +660,7 @@
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line325">line 325</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line368">line 368</a>
         </div>
 
     </div>
@@ -757,7 +802,7 @@
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line333">line 333</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line376">line 376</a>
         </div>
 
     </div>
@@ -828,7 +873,7 @@
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line240">line 240</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line282">line 282</a>
         </div>
 
     </div>
@@ -981,7 +1026,7 @@
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line255">line 255</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line297">line 297</a>
         </div>
 
     </div>
@@ -1127,7 +1172,7 @@
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line221">line 221</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line263">line 263</a>
         </div>
 
     </div>
@@ -1310,7 +1355,7 @@
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line193">line 193</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line235">line 235</a>
         </div>
 
     </div>
@@ -1472,6 +1517,167 @@
 
 <dt>
     <div class="nameContainer">
+        <h4 class="name" id="goToSavedView">
+
+            goToSavedView<span class="signature">(<span class="optional">duration</span>)</span><span class="return-arrow" aria-hidden="true">➜</span><span class="type-signature returnType">{void}</span>
+        </h4>
+
+
+        <div class="tag-source">
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line215">line 215</a>
+        </div>
+
+    </div>
+
+
+</dt>
+<dd>
+
+
+    <div class="description">
+        <p>Return the live camera to the selected figure without editing it.</p>
+    </div>
+
+
+
+
+
+
+
+
+
+<table class="params">
+    <thead>
+	<tr>
+
+		<th>Name</th>
+
+
+		<th>Type</th>
+
+
+		<th>Default</th>
+
+
+		<th class="last">Description</th>
+	</tr>
+	</thead>
+
+	<tbody>
+
+
+        <tr>
+
+                <td class="name"><code>duration</code></td>
+
+
+            <td class="type">
+
+
+<span class="param-type">number</span>
+
+
+
+            </td>
+
+
+                <td class="default">
+
+                    0
+
+                </td>
+
+
+            <td class="description last">
+
+
+                        <span class="optional">optional</span>
+
+
+
+
+
+                <p>Animation duration in milliseconds. Zero restores synchronously.</p></td>
+        </tr>
+
+
+	</tbody>
+</table>
+
+
+
+<dl class="details">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+    <h5>Returns:</h5>
+
+
+
+<table class="params">
+    <thead>
+    <tr>
+
+        <th>Type</th>
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+    <tbody>
+
+        <tr>
+
+            <td class="type">
+
+                        void
+
+
+            </td>
+            <td class="description last">Moves the live camera to the saved position.</td>
+        </tr>
+
+    </tbody>
+</table>
+
+
+
+
+
+</dd>
+
+
+
+<dt>
+    <div class="nameContainer">
         <h4 class="name" id="lineWidth">
 
             lineWidth<span class="signature">(key, <span class="optional">inherited</span>)</span><span class="return-arrow" aria-hidden="true">➜</span><span class="type-signature returnType">{number|undefined}</span>
@@ -1479,7 +1685,7 @@
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line210">line 210</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line252">line 252</a>
         </div>
 
     </div>
@@ -1656,14 +1862,14 @@
 
 <dt>
     <div class="nameContainer">
-        <h4 class="name" id="observe">
+        <h4 class="name" id="observeCenterLine">
 
-            observe<span class="signature">()</span>
+            observeCenterLine<span class="signature">()</span>
         </h4>
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line380">line 380</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line424">line 424</a>
         </div>
 
     </div>
@@ -1674,7 +1880,7 @@
 
 
     <div class="description">
-        <p>Record edits to the active camera or center line while leaving selection and resize transient. @private</p>
+        <p>Collect center line edits, including edits through setters that do not emit an event. @private</p>
     </div>
 
 
@@ -1734,7 +1940,7 @@
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line416">line 416</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line441">line 441</a>
         </div>
 
     </div>
@@ -1880,7 +2086,7 @@
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line298">line 298</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line341">line 341</a>
         </div>
 
     </div>
@@ -1951,7 +2157,7 @@
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line304">line 304</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line347">line 347</a>
         </div>
 
     </div>
@@ -2104,7 +2310,7 @@
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line377">line 377</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line421">line 421</a>
         </div>
 
     </div>
@@ -2250,7 +2456,7 @@
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line281">line 281</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line324">line 324</a>
         </div>
 
     </div>
@@ -2389,6 +2595,167 @@
 
 <dt>
     <div class="nameContainer">
+        <h4 class="name" id="setSavedView">
+
+            setSavedView<span class="signature">(<span class="optional">view</span>)</span><span class="return-arrow" aria-hidden="true">➜</span><span class="type-signature returnType">{void}</span>
+        </h4>
+
+
+        <div class="tag-source">
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line198">line 198</a>
+        </div>
+
+    </div>
+
+
+</dt>
+<dd>
+
+
+    <div class="description">
+        <p>Save the current position, or set and display a manually edited position.</p>
+    </div>
+
+
+
+
+
+
+
+
+
+<table class="params">
+    <thead>
+	<tr>
+
+		<th>Name</th>
+
+
+		<th>Type</th>
+
+
+
+		<th class="last">Description</th>
+	</tr>
+	</thead>
+
+	<tbody>
+
+
+        <tr>
+
+                <td class="name"><code>view</code></td>
+
+
+            <td class="type">
+
+
+<span class="param-type">Object</span>
+
+
+
+            </td>
+
+
+
+            <td class="description last">
+
+
+                        <span class="optional">optional</span>
+
+
+
+
+
+                <p>Camera in bookmark coordinates. Omit to capture the live view.</p></td>
+        </tr>
+
+
+	</tbody>
+</table>
+
+
+
+<dl class="details">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+    <h5>Returns:</h5>
+
+
+
+<table class="params">
+    <thead>
+    <tr>
+
+        <th>Type</th>
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+    <tbody>
+
+        <tr>
+
+            <td class="type">
+
+                        void
+
+
+            </td>
+            <td class="description last">Updates the selected figure and marks a changed position as a document edit.</td>
+        </tr>
+
+    </tbody>
+</table>
+
+
+
+
+
+        <h5>Example</h5>
+
+
+
+    <pre class="language-javascript"><code><p>cgv.figure.setSavedView();</p></code></pre>
+
+
+
+</dd>
+
+
+
+<dt>
+    <div class="nameContainer">
         <h4 class="name" id="toJSON">
 
             toJSON<span class="signature">()</span>
@@ -2396,7 +2763,7 @@
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line426">line 426</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line451">line 451</a>
         </div>
 
     </div>

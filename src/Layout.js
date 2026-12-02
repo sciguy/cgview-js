@@ -188,9 +188,14 @@ class Layout {
   }
 
   set type(value) {
+    this._setType(value, true);
+  }
+
+  /** Install a projection. Offscreen rendering supplies its own camera. @private */
+  _setType(value, preserveFocus) {
     // Preserve the center when switching an initialized layout. Constructor
     // settings can select linear format before the sequence creates the scales.
-    const centerBp = this.delegate && this.scale.bp && this.scale.x && this.scale.y && this.canvas.bpForCanvasCenter();
+    const centerBp = preserveFocus && this.delegate && this.scale.bp && this.scale.x && this.scale.y && this.canvas.bpForCanvasCenter();
     const layoutChanged = Boolean(this.delegate && this.type !== value);
     if (value === 'linear') {
       this._delegate = new LayoutLinear(this);
@@ -199,7 +204,7 @@ class Layout {
     } else {
       throw 'Layout type must be one of the following: linear, circular';
     }
-    this._adjustProportions();
+    this._adjustProportions({preserveFocus});
     this.updateScales(layoutChanged, centerBp);
   }
 
@@ -649,7 +654,7 @@ class Layout {
     if (viewer.loading) { return; }
     const duration = utils.defaultFor(options.duration, 500);
     // Read the focal base and radial offset before the backbone radius changes.
-    const preserveFocus = viewer.zoomFactor > (duration === 0 ? 1 : 2);
+    const preserveFocus = options.preserveFocus !== false && viewer.zoomFactor > (duration === 0 ? 1 : 2);
     const focalBp = preserveFocus ? viewer.bpFloat : undefined;
     const focalOffset = preserveFocus ? viewer.bbOffset : undefined;
     const visibleSlots = this.visibleSlots();

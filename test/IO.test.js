@@ -31,6 +31,7 @@ describe('IO', () => {
       const originalCenterLine = cgv.centerLine.toJSON();
       cgv.figure.apply({widthMm: 89, heightMm: 89});
       cgv.figure.restoreView({format: 'circular', bp: 125.25, zoom: 1.25, bbOffset: 10});
+      cgv.figure.setSavedView();
       cgv.centerLine.update({visible: !originalCenterLine.visible});
       const saved = cgv.io.toJSON();
       cgv.resize(425, 360);
@@ -44,12 +45,51 @@ describe('IO', () => {
       expect(cgv.dataHasChanged).toBe(false);
       cgv.layout.translate(5, -2);
       cgv.trigger('zoom');
-      expect(cgv.dataHasChanged).toBe(true);
+      expect(cgv.dataHasChanged).toBe(false);
+      expect(cgv.figure.toJSON()).toEqual(saved.cgview.figures);
       cgv.io.loadJSON(legacy);
       expect(cgv.figure.active).toBe(false);
       expect([cgv.width, cgv.height]).toEqual([350, 320]);
       expect(cgv.centerLine.toJSON()).toEqual(originalCenterLine);
       expect(cgv.io.toJSON().cgview.figure).toBeUndefined();
+    });
+
+    test.each(['linear', 'circular'])('saves and renders the saved %s position while exploring', format => {
+      const {figure} = cgv;
+      const saved = {format, bp: 370.25, zoom: 2, bbOffset: 15};
+      figure.add({name: 'Detail', widthMm: 120, heightMm: 90, view: saved});
+      const collection = figure.toJSON();
+      cgv.update({dataHasChanged: false});
+      figure.restoreView({format: format === 'linear' ? 'circular' : 'linear', bp: 280.75, zoom: 3, bbOffset: 9});
+      const live = figure.view;
+      expect(figure.atSavedView).toBe(false);
+      expect(cgv.dataHasChanged).toBe(false);
+      expect(cgv.io.toJSON().cgview.figures).toEqual(collection);
+      const zoom = jest.fn();
+      cgv.on('zoom.export-test', zoom);
+      expect(() => cgv.io._withTemporaryExportLayers(cgv.canvas.layerNames, 1, 1, () => {
+        expect(figure.view.format).toBe(format);
+        expect(figure.view.bp).toBeCloseTo(saved.bp, 8);
+        throw new Error('Export failed');
+      })).toThrow('Export failed');
+      expect(zoom).not.toHaveBeenCalled();
+      expect(figure.view).toEqual(live);
+      expect(cgv.dataHasChanged).toBe(false);
+      figure.apply({name: 'Renamed', widthMm: 125});
+      expect(figure.current.view).toEqual(saved);
+      expect(figure.view.format).toEqual(live.format);
+      expect(figure.view.bp).toBeCloseTo(live.bp, 8);
+      figure.setSavedView();
+      expect(figure.current.view.bp).toBeCloseTo(live.bp, 8);
+      figure.restoreView(saved);
+      figure.goToSavedView();
+      expect(figure.atSavedView).toBe(true);
+      expect(figure.view.bp).toBeCloseTo(live.bp, 8);
+      figure.setSavedView(saved);
+      expect(figure.current.view).toEqual(saved);
+      expect(figure.atSavedView).toBe(true);
+      figure.setSavedView({...saved, zoom: cgv.maxZoomFactor * 2});
+      expect(figure.current.view.zoom).toBe(cgv.zoomFactor);
     });
 
     test('validates an incoming camera before replacing the live map', () => {

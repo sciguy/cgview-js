@@ -2124,7 +2124,7 @@ class Viewer {
    * See [Events.trigger()](Events.html#trigger) 
    */
   trigger(event, object) {
-    const changedFigure = this.figure.observe(event, object);
+    const changedFigure = event === 'centerLine-update' &amp;&amp; this.figure.observeCenterLine();
     this.events.trigger(event, object);
     if (this.figure.switching) { return; }
     // Almost all events will results in data changing with the following exceptions
@@ -2139,6 +2139,9 @@ class Viewer {
       // Special conditions where we do not want to say dataHasChanged
       // Ignore track-update with loadProgress
       const attributeKeys = object &amp;&amp; object.attributes &amp;&amp; Object.keys(object.attributes);
+      if (this.figure.active &amp;&amp; event === 'settings-update' &amp;&amp; attributeKeys?.length === 1 &amp;&amp; attributeKeys[0] === 'format') {
+        return;
+      }
       if ( attributeKeys &amp;&amp; attributeKeys.length === 1 &amp;&amp; attributeKeys[0] === 'loadProgress') {
         // console.log('Skip loadProgress')
         return;

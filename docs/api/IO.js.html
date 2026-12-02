@@ -132,6 +132,7 @@ import { Highlighter } from './Highlighter';
 import Legend from './Legend';
 import utils from './Utils';
 import { pngWithResolution } from './Figure';
+import { projectView } from './MapView';
 import * as d3 from 'd3';
 
 class IO {
@@ -608,28 +609,42 @@ class IO {
     const origLayers = canvas._layers;
     const debug = viewer.debug;
     const resumeCanvasDraw = viewer.layout.fullDrawInProgress;
+    const figure = viewer.figure;
+    const live = figure.active &amp;&amp; !figure.atSavedView ? {
+      view: figure.view, x: viewer.scale.x.domain(), y: viewer.scale.y.domain(),
+    } : undefined;
     const tempLayers = canvas.createLayers(d3.select('body'), layerNames, width, height, false);
 
     try {
       viewer.debug = false;
       canvas._layers = tempLayers;
+      if (live) {
+        projectView(viewer, figure.current.view);
+        for (const caption of viewer.captions()) { caption.box.refresh(); }
+        viewer.legend.box.refresh();
+      }
       return render(tempLayers);
     } finally {
       canvas._layers = origLayers;
-      viewer.debug = debug;
+      viewer._debug = debug;
 
       for (const name of layerNames) {
         d3.select(tempLayers[name].node).remove();
       }
 
-      if (resumeCanvasDraw) {
-        viewer.drawFull();
+      if (live) {
+        projectView(viewer, live.view);
+        // Preserve the exact live domains, including a partially animated or off-map camera.
+        viewer.scale.x.domain(live.x);
+        viewer.scale.y.domain(live.y);
+        viewer.refreshCanvasLayer();
       }
+      if (live || resumeCanvasDraw) { viewer.drawFull(); }
     }
   }
 
   /**
-   * Download the currently visible map as a PNG image.
+   * Download the selected figure at its saved position, or the visible map, as a PNG.
    * @param {Number} width - Width of image
    * @param {Number} height - Height of image
    * @param {String} filename - Name to save image file as
@@ -637,7 +652,7 @@ class IO {
   downloadImage(width, height, filename = 'image.png') {
     const viewer = this._viewer;
     const canvas = viewer.canvas;
-    if (viewer.figure.margin) {
+    if (viewer.figure.active) {
       const frame = viewer.figure.frameSize;
       const output = this._figureRaster(width || Math.round(frame.width), height || Math.round(frame.height), true);
       output.toBlob(blob => this.download(blob, filename, 'image/png'));
@@ -718,7 +733,7 @@ class IO {
   }
 
   /**
-   * Return the currently visible map as a SVG string.
+   * Return the selected figure at its saved position, or the visible map, as an SVG string.
    * Requires SVGCanvas external dependency:
    * https://github.com/zenozeng/svgcanvas
    */
