@@ -149,14 +149,23 @@ class Canvas {
   resize(width, height) {
     this.width = width;
     this.height = height;
+    this.resizeLayers();
+    this.layout.updateScales();
+  }
+
+  /** Resize the live backing layers at the current logical size, preserving the map's coordinate scales. @private */
+  resizeLayers() {
+    const {width, height} = this;
+    const figure = this.viewer.figure;
+    const ratio = figure.active ? figure._screenPixelRatio : this.pixelRatio;
     for (const layerName of this.layerNames) {
       const layerNode = this.layers(layerName).node;
       layerNode.style.width = `${width}px`;
       layerNode.style.height = `${height}px`;
 
-      if (this.viewer.figure.active) {
-        layerNode.width = Math.max(1, Math.round(width * this.pixelRatio));
-        layerNode.height = Math.max(1, Math.round(height * this.pixelRatio));
+      if (figure.active) {
+        layerNode.width = Math.max(1, Math.round(width * ratio));
+        layerNode.height = Math.max(1, Math.round(height * ratio));
         const ctx = layerNode.getContext('2d');
         ctx.setTransform(layerNode.width / width, 0, 0, layerNode.height / height, 0, 0);
         ctx.textRendering = 'geometricPrecision';
@@ -166,7 +175,6 @@ class Canvas {
         utils.scaleResolution(layerNode, this.pixelRatio);
       }
     }
-    this.layout.updateScales();
   }
 
   /**

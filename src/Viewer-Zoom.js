@@ -52,6 +52,10 @@ export default function initializeZooming(viewer) {
     const isWheel = d3Event.type === 'wheel';
     const defaultZoomAllowed = (!d3Event.ctrlKey || isWheel) && !d3Event.button;
     if (!defaultZoomAllowed) { return false; }
+    // At a fixed figure scale the browser scrolls the artwork with a wheel or a single finger.
+    if (viewer.figure.active && viewer.figure.magnification !== 'fit' &&
+        ((isWheel && !d3Event.ctrlKey && !d3Event.metaKey) ||
+         (d3Event.type === 'touchstart' && d3Event.touches.length === 1))) { return false; }
 
     const canStartMarquee = (
       d3Event.type === 'mousedown' &&

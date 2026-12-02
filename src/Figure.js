@@ -131,6 +131,7 @@ class Figure {
     this._index = -1;
     this.switching = false;
     this._fonts = new WeakMap();
+    this._magnification = 'fit';
     this.displayScale = 1;
     this.viewport = {width: viewer.width, height: viewer.height};
   }
@@ -255,7 +256,43 @@ class Figure {
   }
 
   /**
-   * Fit the frame uniformly to a browser viewport without changing map geometry.
+   * Screen scale for figures in the current document. Use 'fit' to follow the viewport,
+   * or a positive number of CSS pixels per logical drawing unit. Sets displayScale
+   * immediately for the selected figure and emits figure-update. Map zoom and exports
+   * use the logical drawing dimensions at every magnification.
+   * @type {number|string}
+   * @example cgv.figure.magnification = 2;
+   */
+  get magnification() { return this._magnification; }
+  set magnification(value) {
+    if (value !== 'fit' && !(Number.isFinite(value) && value > 0)) {
+      throw new RangeError('Figure magnification must be fit or a positive number.');
+    }
+    if (value === this._magnification) { return; }
+    const previousRatio = this.active && this._screenPixelRatio;
+    this._magnification = value;
+    if (this.active) {
+      this.fit();
+      if (this._screenPixelRatio !== previousRatio) {
+        this.viewer.canvas.resizeLayers();
+        this.viewer.fillBackground();
+        this.viewer.refreshCanvasLayer();
+        this.viewer.drawFull();
+      }
+      this.viewer.trigger('figure-update', {index: this.index, dimensions: this.dimensions, magnification: value});
+    }
+  }
+
+  /** Backing pixels per drawing unit for the live canvases, within the figure raster limits. @private */
+  get _screenPixelRatio() {
+    const {width, height, pixelRatio} = this.viewer.canvas;
+    const scale = this.magnification === 'fit' ? 1 : this.magnification;
+    return Math.min(pixelRatio * scale, MAX_FIGURE_SIDE / Math.max(width, height),
+      Math.sqrt(MAX_FIGURE_PIXELS / (width * height)));
+  }
+
+  /**
+   * Apply the current figure magnification within a browser viewport.
    * @param {number} [width] Available CSS width.
    * @param {number} [height] Available CSS height.
    * @returns {void} Updates display magnification.
@@ -265,7 +302,7 @@ class Figure {
     if (!this.active) { return; }
     const v = this.viewer;
     const frame = this.frameSize;
-    this.displayScale = Math.min(width / frame.width, height / frame.height);
+    this.displayScale = this.magnification === 'fit' ? Math.min(width / frame.width, height / frame.height) : this.magnification;
     const inset = this.margin * this.displayScale;
     const box = this._displayBox;
     box.style.width = (frame.width * this.displayScale) + 'px';
@@ -360,6 +397,7 @@ class Figure {
   load(records = []) {
     if (!Array.isArray(records)) { throw new TypeError('figures must be an array.'); }
     const next = records.map(readRecord);
+    this._magnification = 'fit';
     this.release();
     this._records = next;
   }

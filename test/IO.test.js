@@ -16,6 +16,39 @@ describe('IO', () => {
   });
 
   describe('publication figures', () => {
+    test('magnifies the display across figures and viewport resizes for this document session', () => {
+      const {figure} = cgv;
+      figure.add({name: 'Overview', widthMm: 254, heightMm: 127});
+      figure.add({name: 'Detail', widthMm: 127, heightMm: 127});
+      figure.select(0);
+      cgv.resize(480, 360);
+      const saved = cgv.io.toJSON();
+      const view = figure.view;
+      cgv.update({dataHasChanged: false});
+      expect(figure.magnification).toBe('fit');
+      expect(figure.displayScale).toBeCloseTo(0.5);
+      for (const scale of [1, 2]) {
+        figure.magnification = scale;
+        expect(figure.displayScale).toBe(scale);
+        expect(cgv.width).toBe(960);
+        expect(cgv.canvas.node('map').width).toBe(Math.round(cgv.width * cgv.canvas.pixelRatio * scale));
+        expect(figure.view).toEqual(view);
+        expect(cgv.io.toJSON().cgview.figures).toEqual(saved.cgview.figures);
+      }
+      cgv.resize(300, 250);
+      figure.release();
+      expect(figure.displayScale).toBe(1);
+      expect(cgv.width).toBe(300);
+      figure.select(1);
+      expect(figure.displayScale).toBe(2);
+      expect(cgv.dataHasChanged).toBe(false);
+      expect(() => { figure.magnification = 0; }).toThrow(RangeError);
+      cgv.io.loadJSON(saved);
+      figure.select(0);
+      expect(figure.magnification).toBe('fit');
+      expect(figure.displayScale).toBeCloseTo(300 / 960);
+    });
+
     test.each([
       [89, 89, 300, 1051, 1051], [89, 89, 600, 2102, 2102],
       [183, 80, 300, 2161, 945], [183, 80, 600, 4323, 1890],

@@ -360,8 +360,10 @@ The same `sequence.contigSettings.labelOrientation` applies to both formats.
 
 The optional `cgview.figures` array saves named compositions of the same map.
 Opening a document starts in automatic sizing. Selecting a figure fixes its outer
-dimensions at 96 drawing units per inch. Resizing the browser fits that frame
-to the available space. SVG uses the saved millimetres and PNG uses the resolution
+dimensions at 96 drawing units per inch. By default the frame fits the browser.
+For a fixed screen scale, set `cgv.figure.magnification` to `1` or `2`
+CSS pixels per drawing unit. Loading a document resets this choice to `'fit'`.
+SVG uses the saved millimetres and PNG uses the resolution
 chosen at export.
 
 ```json
@@ -384,7 +386,7 @@ chosen at export.
 ```
 
 The view copies bookmark coordinates. `bp` can be fractional, `zoom` is the
-magnification, and `bbOffset` is the signed distance between the frame center and the
+map zoom, and `bbOffset` is the signed distance between the frame center and the
 backbone in logical pixels. A `bp` of zero centers the map origin. For a frame
 centered in a drawn contig gap, `displayPosition` replaces `bp` with a fraction
 along the linear span or around the circle. A figure can use an existing bookmark
