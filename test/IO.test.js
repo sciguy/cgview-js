@@ -135,6 +135,41 @@ describe('IO', () => {
       expect(cgv.annotation._externalLabels.renderer).toBeDefined();
     });
 
+    test.each([true, false])('restores the editor after a different export target fails, with figure selected: %s', selected => {
+      const {figure, io} = cgv;
+      const a = figure.add({name: 'Overview', widthMm: 89, heightMm: 89, layout: {marginMm: 2}});
+      const b = figure.add({name: 'Detail', widthMm: 183, heightMm: 80, layout: {marginMm: 3},
+        centerLine: {visible: false}, view: {format: 'linear', bp: 370, zoom: 4, bbOffset: 3}});
+      figure.select(selected ? a : -1);
+      figure.magnification = 2;
+      figure.restoreView({format: 'circular', bp: 180.25, zoom: 2, bbOffset: 11});
+      cgv.update({dataHasChanged: false});
+      const line = cgv.centerLine, layers = cgv.canvas._layers;
+      const state = () => [figure.index, figure.view, figure.magnification, figure.toJSON(), cgv.width, cgv.height,
+        cgv.scale.x.domain(), cgv.scale.y.domain(), cgv._zoom.scaleExtent(), line.toJSON(), cgv.dataHasChanged];
+      const before = state();
+      const switched = jest.fn();
+      for (const event of ['figure-update', 'figures-update', 'zoom', 'centerLine-update', 'settings-update']) {
+        cgv.on(event + '.check-export', switched);
+      }
+      expect(figure.pixelsAt(300, {target: b})).toEqual({width: 2161, height: 945});
+      expect(() => figure.pixelsAt(6000, {target: b})).toThrow(RangeError);
+      expect(figure.pixelsAt(6000, {target: b, checkLimits: false}).width).toBe(43228);
+      expect(() => figure.pixelsAt(300, {target: 99})).toThrow(RangeError);
+      const fail = () => {
+        expect(figure.index).toBe(selected ? a : -1);
+        expect(figure.view.format).toBe('linear');
+        expect(cgv.centerLine.visible).toBe(false);
+        expect(cgv.width).toBeCloseTo((183 - 6) * 96 / 25.4);
+        throw new Error('Encoding failed');
+      };
+      expect(() => io._withTemporaryExportLayers(cgv.canvas.layerNames, 1, 1, fail, figure._exportFrame(b))).toThrow('Encoding failed');
+      expect(state()).toEqual(before);
+      expect(cgv.centerLine).toBe(line);
+      expect(cgv.canvas._layers).toBe(layers);
+      expect(switched).not.toHaveBeenCalled();
+    });
+
     test('switches named figures by value while preserving the working map and shared edits', () => {
       cgv.addCaptions({name: 'Title', font: 'serif,italic,12'});
       cgv.legend.addItems({name: 'Key', font: 'monospace,bold,13'});

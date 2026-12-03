@@ -197,6 +197,51 @@
 
 <dt>
     <div class="nameContainer">
+        <h4 class="name" id="_drawingRecord">_drawingRecord</h4>
+    </div>
+
+
+</dt>
+<dd>
+
+    <div class="description">
+        <p>The composition being painted, including a synchronous export of another figure. @private</p>
+    </div>
+
+
+
+<dl class="details">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</dl>
+
+
+
+</dd>
+
+
+
+<dt>
+    <div class="nameContainer">
         <h4 class="name" id="_screenPixelRatio">_screenPixelRatio</h4>
     </div>
 
@@ -754,6 +799,77 @@ use the logical drawing dimensions at every magnification.</p>
 
 <dt>
     <div class="nameContainer">
+        <h4 class="name" id="_exportFrame">
+
+            _exportFrame<span class="signature">()</span>
+        </h4>
+
+
+        <div class="tag-source">
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line478">line 478</a>
+        </div>
+
+    </div>
+
+
+</dt>
+<dd>
+
+
+    <div class="description">
+        <p>Resolve an export before allocating a surface. A current-view export uses the live camera. @private</p>
+    </div>
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+</dd>
+
+
+
+<dt>
+    <div class="nameContainer">
         <h4 class="name" id="_relativeRadius">
 
             _relativeRadius<span class="signature">()</span>
@@ -761,7 +877,7 @@ use the logical drawing dimensions at every magnification.</p>
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line406">line 406</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line409">line 409</a>
         </div>
 
     </div>
@@ -832,7 +948,7 @@ use the logical drawing dimensions at every magnification.</p>
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line172">line 172</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line175">line 175</a>
         </div>
 
     </div>
@@ -903,7 +1019,7 @@ use the logical drawing dimensions at every magnification.</p>
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line414">line 414</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line417">line 417</a>
         </div>
 
     </div>
@@ -974,7 +1090,7 @@ use the logical drawing dimensions at every magnification.</p>
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line319">line 319</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line322">line 322</a>
         </div>
 
     </div>
@@ -1127,7 +1243,7 @@ use the logical drawing dimensions at every magnification.</p>
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line334">line 334</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line337">line 337</a>
         </div>
 
     </div>
@@ -1273,7 +1389,7 @@ use the logical drawing dimensions at every magnification.</p>
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line300">line 300</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line303">line 303</a>
         </div>
 
     </div>
@@ -1456,7 +1572,7 @@ use the logical drawing dimensions at every magnification.</p>
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line236">line 236</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line239">line 239</a>
         </div>
 
     </div>
@@ -1625,7 +1741,7 @@ use the logical drawing dimensions at every magnification.</p>
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line216">line 216</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line219">line 219</a>
         </div>
 
     </div>
@@ -1786,7 +1902,7 @@ use the logical drawing dimensions at every magnification.</p>
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line253">line 253</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line256">line 256</a>
         </div>
 
     </div>
@@ -1970,7 +2086,7 @@ use the logical drawing dimensions at every magnification.</p>
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line462">line 462</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line465">line 465</a>
         </div>
 
     </div>
@@ -2036,12 +2152,12 @@ use the logical drawing dimensions at every magnification.</p>
     <div class="nameContainer">
         <h4 class="name" id="pixelsAt">
 
-            pixelsAt<span class="signature">(dpi)</span><span class="return-arrow" aria-hidden="true">➜</span><span class="type-signature returnType">{Object}</span>
+            pixelsAt<span class="signature">(dpi, <span class="optional">options</span>)</span><span class="return-arrow" aria-hidden="true">➜</span><span class="type-signature returnType">{Object}</span>
         </h4>
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line479">line 479</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line497">line 497</a>
         </div>
 
     </div>
@@ -2052,7 +2168,7 @@ use the logical drawing dimensions at every magnification.</p>
 
 
     <div class="description">
-        <p>Compute the prepared raster size, rounded independently on each axis.</p>
+        <p>Compute the PNG dimensions, rounded independently on each axis.</p>
     </div>
 
 
@@ -2099,7 +2215,139 @@ use the logical drawing dimensions at every magnification.</p>
 
             <td class="description last">
 
+
+
+
+
+
                 <p>Pixels per inch.</p></td>
+        </tr>
+
+
+
+        <tr>
+
+                <td class="name"><code>options</code></td>
+
+
+            <td class="type">
+
+
+<span class="param-type">Object</span>
+
+
+
+            </td>
+
+
+
+            <td class="description last">
+
+
+                        <span class="optional">optional</span>
+
+
+
+
+
+                <p>Export options.</p>
+
+
+<table class="params">
+    <thead>
+	<tr>
+
+		<th>Name</th>
+
+
+		<th>Type</th>
+
+
+		<th>Default</th>
+
+
+		<th class="last">Description</th>
+	</tr>
+	</thead>
+
+	<tbody>
+
+
+        <tr>
+
+                <td class="name"><code>target</code></td>
+
+
+            <td class="type">
+
+
+<span class="param-type">number</span>
+|
+
+<span class="param-type">string</span>
+
+
+
+            </td>
+
+
+                <td class="default">
+
+                </td>
+
+
+            <td class="description last">
+
+
+                        <span class="optional">optional</span>
+
+
+
+
+
+                <p>Saved figure index or 'current'. Defaults to the selected frame.</p></td>
+        </tr>
+
+
+
+        <tr>
+
+                <td class="name"><code>checkLimits</code></td>
+
+
+            <td class="type">
+
+
+<span class="param-type">boolean</span>
+
+
+
+            </td>
+
+
+                <td class="default">
+
+                    true
+
+                </td>
+
+
+            <td class="description last">
+
+
+                        <span class="optional">optional</span>
+
+
+
+
+
+                <p>Set to false to display the requested dimensions even if they exceed raster limits.</p></td>
+        </tr>
+
+
+	</tbody>
+</table>
+            </td>
         </tr>
 
 
@@ -2164,13 +2412,21 @@ use the logical drawing dimensions at every magnification.</p>
 
 
             </td>
-            <td class="description last">Output dimensions, checked before allocation.</td>
+            <td class="description last">Output dimensions in pixels.</td>
         </tr>
 
     </tbody>
 </table>
 
 
+
+
+
+        <h5>Example</h5>
+
+
+
+    <pre class="language-javascript"><code><p>cgv.figure.pixelsAt(300, {target: 0});</p></code></pre>
 
 
 
@@ -2187,7 +2443,7 @@ use the logical drawing dimensions at every magnification.</p>
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line378">line 378</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line381">line 381</a>
         </div>
 
     </div>
@@ -2258,7 +2514,7 @@ use the logical drawing dimensions at every magnification.</p>
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line384">line 384</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line387">line 387</a>
         </div>
 
     </div>
@@ -2411,7 +2667,7 @@ use the logical drawing dimensions at every magnification.</p>
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line459">line 459</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line462">line 462</a>
         </div>
 
     </div>
@@ -2557,7 +2813,7 @@ use the logical drawing dimensions at every magnification.</p>
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line361">line 361</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line364">line 364</a>
         </div>
 
     </div>
@@ -2703,7 +2959,7 @@ use the logical drawing dimensions at every magnification.</p>
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line199">line 199</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line202">line 202</a>
         </div>
 
     </div>
@@ -2864,7 +3120,7 @@ use the logical drawing dimensions at every magnification.</p>
 
 
         <div class="tag-source">
-            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line489">line 489</a>
+            <a href="Figure.js.html">Figure.js</a>, <a href="Figure.js.html#line507">line 507</a>
         </div>
 
     </div>

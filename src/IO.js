@@ -499,10 +499,11 @@ class IO {
    * @param {Number} width - Export width.
    * @param {Number} height - Export height.
    * @param {Function} render - Callback that renders with the temporary layers.
+   * @param {Object} [frame] Resolved export frame and optional saved camera.
    * @return {*} The callback result.
    * @private
    */
-  _withTemporaryExportLayers(layerNames, width, height, render) {
+  _withTemporaryExportLayers(layerNames, width, height, render, frame = this.viewer.figure._exportFrame()) {
     const viewer = this._viewer;
     // Finish deferred overlay sizing on the live layers before switching them.
     viewer._flushCanvasLayer();
@@ -511,26 +512,41 @@ class IO {
     const debug = viewer.debug;
     const resumeCanvasDraw = viewer.layout.fullDrawInProgress;
     const figure = viewer.figure;
-    const live = figure.active && !figure.atSavedView ? {
+    const otherFrame = frame.record && frame.record !== figure.current;
+    const live = frame.view && (otherFrame || !figure.atSavedView) ? {
       view: figure.view, x: viewer.scale.x.domain(), y: viewer.scale.y.domain(),
+      width: viewer.width, height: viewer.height,
     } : undefined;
-    const tempLayers = canvas.createLayers(d3.select('body'), layerNames, width, height, false);
+    const centerLine = viewer.centerLine;
+    const tempLayers = canvas.createLayers(d3.create('div'), layerNames, width, height, false);
 
     try {
       viewer.debug = false;
       canvas._layers = tempLayers;
+      if (otherFrame) {
+        // Reuse the line's drawing methods while keeping the editor's settings and listeners intact.
+        const line = Object.assign(Object.create(centerLine), figure.automaticCenterLine, frame.record.centerLine);
+        viewer._centerLine = line;
+        figure._exportRecord = frame.record;
+        for (const layer of Object.values(tempLayers)) { layer.ctx.textRendering = 'geometricPrecision'; }
+        this._sizeExportFrame(frame.width - 2 * figure.margin, frame.height - 2 * figure.margin);
+      }
       if (live) {
-        projectView(viewer, figure.current.view);
-        for (const caption of viewer.captions()) { caption.box.refresh(); }
-        viewer.legend.box.refresh();
+        projectView(viewer, frame.view);
+        for (const overlay of [...viewer.captions(), viewer.legend]) {
+          if (otherFrame) { overlay.refresh(false); }
+          else { overlay.box.refresh(); }
+        }
       }
       return render(tempLayers);
     } finally {
       canvas._layers = origLayers;
       viewer._debug = debug;
 
-      for (const name of layerNames) {
-        d3.select(tempLayers[name].node).remove();
+      if (otherFrame) {
+        figure._exportRecord = undefined;
+        viewer._centerLine = centerLine;
+        this._sizeExportFrame(live.width, live.height);
       }
 
       if (live) {
@@ -542,6 +558,16 @@ class IO {
       }
       if (live || resumeCanvasDraw) { viewer.drawFull(); }
     }
+  }
+
+  /** Size the logical projection without resizing the editor DOM or its live canvas layers. @private */
+  _sizeExportFrame(width, height) {
+    const viewer = this.viewer;
+    viewer._width = viewer.canvas.width = width;
+    viewer._height = viewer.canvas.height = height;
+    viewer.layout._adjustProportions({preserveFocus: false});
+    viewer.layout.updateScales();
+    viewer.annotation.refreshLabelWidths();
   }
 
   /**
@@ -598,22 +624,27 @@ class IO {
   }
 
   /**
-   * Render the prepared figure at the requested print resolution.
+   * Render a figure at print resolution without selecting it or changing the live camera.
    * @param {Number} dpi Pixels per inch, for example 300 or 600.
+   * @param {Object} [options] Export options.
+   * @param {number|string} [options.target] Saved figure index, or 'current' for the live camera in the full frame.
+   * Defaults to the selected figure's saved position.
    * @returns {Promise<Blob>} PNG with physical resolution metadata. Rejects unsupported sizes.
+   * @example const png = await cgv.io.getFigurePNG(300, {target: 1});
    */
-  async getFigurePNG(dpi) {
+  async getFigurePNG(dpi, {target} = {}) {
     const {figure} = this.viewer;
-    if (!figure.active) { throw new Error('Apply a figure size before exporting at a print resolution.'); }
-    const {width, height} = figure.pixelsAt(dpi);
-    const output = this._figureRaster(width, height);
+    const frame = figure._exportFrame(target);
+    if (!frame.record && target !== 'current') { throw new Error('Apply a figure size before exporting at a print resolution.'); }
+    const {width, height} = figure.pixelsAt(dpi, {target});
+    const output = this._figureRaster(width, height, false, frame);
     const blob = await new Promise(resolve => output.toBlob(resolve, 'image/png'));
     if (!blob) { throw new Error('Unable to create the PNG. Reduce its size or download SVG.'); }
     return pngWithResolution(new Uint8Array(await blob.arrayBuffer()), dpi);
   }
 
   /** Paint a full frame into a new bitmap. Fit arbitrary pixel requests without stretching the map. @private */
-  _figureRaster(width, height, fit = false) {
+  _figureRaster(width, height, fit = false, frame = this.viewer.figure._exportFrame()) {
     const output = document.createElement('canvas');
     output.width = width;
     output.height = height;
@@ -621,7 +652,6 @@ class IO {
     if (!ctx) { throw new Error('Unable to create the PNG canvas. Reduce its size or download SVG.'); }
     // Keep printed glyph positions independent of the display device's pixel grid.
     ctx.textRendering = 'geometricPrecision';
-    const frame = this.viewer.figure.frameSize;
     if (fit) {
       const scale = Math.min(width / frame.width, height / frame.height);
       ctx.translate((width - frame.width * scale) / 2, (height - frame.height * scale) / 2);
@@ -629,28 +659,32 @@ class IO {
     } else {
       ctx.scale(width / frame.width, height / frame.height);
     }
-    this._drawIllustration(ctx);
+    this._drawIllustration(ctx, frame);
     return output;
   }
 
   /**
-   * Return the selected figure at its saved position, or the visible map, as an SVG string.
-   * Requires SVGCanvas external dependency:
-   * https://github.com/zenozeng/svgcanvas
+   * Render an SVG without changing the editor. Requires the SVGCanvas external dependency.
+   * @param {Object} [options] Export options.
+   * @param {number|string} [options.target] Saved figure index, or 'current' for the live camera in the full frame.
+   * Defaults to the selected figure's saved position or the visible map.
+   * @returns {string|undefined} Serialized SVG when SVGContext is available.
+   * @example const svg = cgv.io.getSVG({target: 'current'});
    */
-  getSVG() {
+  getSVG({target} = {}) {
     const SVGContext = this.viewer.externals.SVGContext;
     if (!SVGContext) {
       console.error('SVGContext is not set. This should be set to svgcanvas.Context from https://github.com/zenozeng/svgcanvas')
       return;
     }
     const viewer = this._viewer;
-    const {width, height} = viewer.figure.frameSize;
+    const frame = viewer.figure._exportFrame(target);
+    const {width, height, record} = frame;
     const svgContext = new SVGContext(width, height);
-    this._drawIllustration(svgContext);
-    if (viewer.figure.active) {
+    this._drawIllustration(svgContext, frame);
+    if (record) {
       const svg = svgContext.getSvg();
-      const {widthMm, heightMm} = viewer.figure.dimensions;
+      const {widthMm, heightMm} = record;
       svg.setAttribute('width', widthMm + 'mm');
       svg.setAttribute('height', heightMm + 'mm');
       svg.setAttribute('viewBox', [0, 0, width, height].join(' '));
@@ -661,7 +695,7 @@ class IO {
   }
 
   /** Paint in final layer order into a dedicated SVG or raster context. @private */
-  _drawIllustration(context) {
+  _drawIllustration(context, frame) {
     const viewer = this.viewer;
     // Only the output allocates a full-size bitmap. The other layers isolate
     // transient clears and debug/UI operations from the live viewer.
@@ -685,7 +719,7 @@ class IO {
       }
       if (viewer.legend.on === 'canvas') { viewer.legend._draw(); }
       if (margin) { context.restore(); }
-    });
+    }, frame);
   }
 
   /**
@@ -693,11 +727,12 @@ class IO {
    * Requires SVGContext external dependency:
    * https://github.com/zenozeng/svgcanvas
    * @param {String} filename - Name to save image file as
+   * @param {Object} [options] Export options for getSVG, including the target.
    */
-  downloadSVG(filename = 'image.svg') {
-    const svg = this.getSVG();
+  downloadSVG(filename = 'image.svg', options) {
+    const svg = this.getSVG(options);
     if (svg) {
-    this.download(svg, filename, 'image/svg+xml');
+      this.download(svg, filename, 'image/svg+xml');
     }
   }
 

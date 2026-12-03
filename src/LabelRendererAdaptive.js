@@ -194,7 +194,7 @@ export default class LabelRendererAdaptive {
 
   draw(frame) {
     const input = this._input(frame);
-    const figureMode = Boolean(this.annotation.viewer.figure?.active);
+    const figureMode = Boolean(this.annotation.viewer.figure?._drawingRecord);
     if (!frame.exporting && this.figureMode !== figureMode) {
       this.reset();
       this.figureMode = figureMode;

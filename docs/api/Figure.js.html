@@ -242,6 +242,8 @@ class Figure {
   get index() { return this._index; }
   get current() { return this._records[this._index]; }
   get active() { return this._index >= 0; }
+  /** The composition being painted, including a synchronous export of another figure. @private */
+  get _drawingRecord() { return this._exportRecord ?? this.current; }
   /** Working camera and center line, including while a figure is selected. */
   get automaticView() { return {...(this._automatic?.view ?? this.view)}; }
   get automaticCenterLine() {
@@ -251,11 +253,12 @@ class Figure {
   get automaticFormat() { return this._automatic?.view.format ?? this.viewer.format; }
 
   /** Optional, read-only publication layout. An empty object opts in to the derived typography and tick rules. */
-  get layout() { return this.current?.layout; }
+  get layout() { return this._drawingRecord?.layout; }
 
   /** Outer frame size in logical drawing units, including its margins. */
   get frameSize() {
-    return this.active ? {width: mmToUnits(this.current.widthMm), height: mmToUnits(this.current.heightMm)} :
+    const record = this._drawingRecord;
+    return record ? {width: mmToUnits(record.widthMm), height: mmToUnits(record.heightMm)} :
       {width: this.viewer.width, height: this.viewer.height};
   }
 
@@ -333,7 +336,7 @@ class Figure {
    * @returns {Font} Font to use for measurement and painting.
    */
   fontFor(key, font) {
-    const points = this.current?.textSizePt?.[key];
+    const points = this._drawingRecord?.textSizePt?.[key];
     if (points === undefined) { return font; }
     const size = points * UNITS_PER_POINT;
     let cached = this._fonts.get(font);
@@ -350,7 +353,7 @@ class Figure {
    * @returns {number|undefined} Selected print weight converted to drawing units, or inherited.
    */
   lineWidth(key, inherited) {
-    const points = this.current?.lineWidthPt?.[key];
+    const points = this._drawingRecord?.lineWidthPt?.[key];
     return points === undefined ? inherited : points * UNITS_PER_POINT;
   }
 
@@ -570,17 +573,32 @@ class Figure {
     return true;
   }
 
+  /** Resolve an export before allocating a surface. A current-view export uses the live camera. @private */
+  _exportFrame(target) {
+    let record = this.current;
+    if (target !== undefined &amp;&amp; target !== 'current') {
+      if (!Number.isInteger(target) || !this._records[target]) { throw new RangeError('Unknown figure position.'); }
+      record = this._records[target];
+    }
+    const size = record ? frameSize(record, record.layout) : this.frameSize;
+    return {...size, record, view: target === 'current' ? undefined : record?.view};
+  }
+
   /**
-   * Compute the prepared raster size, rounded independently on each axis.
+   * Compute the PNG dimensions, rounded independently on each axis.
    * @param {number} dpi Pixels per inch.
-   * @returns {{width: number, height: number}} Output dimensions, checked before allocation.
+   * @param {Object} [options] Export options.
+   * @param {number|string} [options.target] Saved figure index or 'current'. Defaults to the selected frame.
+   * @param {boolean} [options.checkLimits=true] Set to false to display the requested dimensions even if they exceed raster limits.
+   * @returns {{width: number, height: number}} Output dimensions in pixels.
+   * @example cgv.figure.pixelsAt(300, {target: 0});
    */
-  pixelsAt(dpi) {
+  pixelsAt(dpi, {target, checkLimits = true} = {}) {
     if (!Number.isFinite(dpi) || dpi &lt;= 0) { throw new RangeError('Enter a positive PNG resolution.'); }
-    const {widthMm, heightMm} = this.dimensions;
+    const {widthMm, heightMm} = this._exportFrame(target).record ?? this.dimensions;
     const width = Math.round(widthMm / MM_PER_INCH * dpi);
     const height = Math.round(heightMm / MM_PER_INCH * dpi);
-    validateCanvas(width, height);
+    if (checkLimits) { validateCanvas(width, height); }
     return {width, height};
   }
 

@@ -675,7 +675,7 @@ class Ruler extends CGObject {
     const attachmentPosition = this.layout.clockPositionForBp(bp, position === 'outer');
     const labelWidth = this.drawingFont.width(ctx, label);
     const labelPt = utils.rectOriginForAttachementPoint(labelAnchor, attachmentPosition, labelWidth, this.drawingFont.height);
-    if (this.viewer.figure.active && this.viewer.format === 'linear') {
+    if (this.viewer.figure._drawingRecord && this.viewer.format === 'linear') {
       // An interval can end exactly on a major tick. Keep its printed value legible.
       if (labelAnchor.x < -0.5 || labelAnchor.x > this.canvas.width + 0.5) { return; }
       labelPt.x = utils.constrain(labelPt.x, 1, Math.max(1, this.canvas.width - labelWidth - 1));
