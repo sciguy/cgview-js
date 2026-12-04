@@ -16,6 +16,21 @@ describe('IO', () => {
   });
 
   describe('publication figures', () => {
+    test.each([1, 2])('routes the wheel by visible frame size at %s×', scale => {
+      const {figure} = cgv;
+      figure.add({name: 'Overview', widthMm: 127, heightMm: 63.5, layout: {marginMm: 2}});
+      figure.magnification = scale;
+      const width = 480 * scale, height = 240 * scale;
+      const acceptsZoom = cgv._zoom.filter();
+      const wheel = new WheelEvent('wheel');
+      for (const [w, h, fits] of [[width, height, true], [width - 1, height, false],
+        [width, height - 1, false], [width + 1, height + 1, true]]) {
+        cgv.resize(w, h);
+        expect(acceptsZoom(wheel)).toBe(fits);
+        expect(acceptsZoom(new WheelEvent('wheel', {ctrlKey: true}))).toBe(true);
+      }
+    });
+
     test('magnifies the display across figures and viewport resizes for this document session', () => {
       const {figure} = cgv;
       figure.add({name: 'Overview', widthMm: 254, heightMm: 127});
