@@ -276,7 +276,7 @@ export default class LabelRendererAdaptive {
       this._paint(frame, layout.placed.map(node => this._target(node, map)));
       return;
     }
-    const immediate = this.figureMode || !ANIMATE_LABELS || frame.reducedMotion || !previous || previous.map.circular !== map.circular;
+    const immediate = !ANIMATE_LABELS || frame.reducedMotion || !previous || previous.map.circular !== map.circular;
     const wasMoving = this.stats.phase === 'animating';
     const capacity = measuredCapacity ?? (cached ? this.stats.capacity : measureLabelCapacity(capacityCandidates, map, {...options, padding: layout.padding}));
     this.layout = layout;
