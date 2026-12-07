@@ -267,11 +267,11 @@ class Canvas {
         this.clear(this.layerNames[i]);
       }
     } else if (layerName === 'background') {
-      const ctx = this.context('background');
+      const {ctx, node} = this.layers('background');
       ctx.clearRect(0, 0, this.width, this.height);
       ctx.fillStyle = this.viewer.settings.backgroundColor.rgbaString;
+      if (this.viewer.figure?._fillPreviewBackground(node, ctx.fillStyle)) { return; }
       ctx.fillRect(0, 0, this.width, this.height);
-      if (this.viewer.figure?.margin) { this.viewer.figure._setMarginColor(ctx.fillStyle); }
     } else {
       // this.context(layerName).clearRect(0, 0, this.width, this.height);
       if (this._testDrawRange) {

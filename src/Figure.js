@@ -171,9 +171,18 @@ class Figure {
     if (this.layout?.boxPaddingMm !== undefined) { return mmToUnits(this.layout.boxPaddingMm); }
   }
 
-  /** Match the frame edges to the live background, including translucent colors. @private */
-  _setMarginColor(color) {
-    this._displayBox?.style.setProperty('--cgv-frame-background', color);
+  /**
+   * Fill the live frame as one surface to avoid seams at the scaled canvas edge.
+   * @param {HTMLCanvasElement} canvas Background layer being cleared.
+   * @param {string} color Viewer background color.
+   * @returns {boolean} Whether the preview frame filled the background.
+   * @private
+   */
+  _fillPreviewBackground(canvas, color) {
+    if (!this._displayBox?.contains(canvas)) { return false; }
+    const hasMargin = this.margin > 0;
+    this._displayBox.style.backgroundColor = hasMargin ? color : '';
+    return hasMargin;
   }
 
   /** Applied size, or the current logical canvas converted to millimetres. */
@@ -311,7 +320,6 @@ class Figure {
     box.style.width = (frame.width * this.displayScale) + 'px';
     box.style.height = (frame.height * this.displayScale) + 'px';
     box.classList.toggle('cgv-figure-inset', Boolean(inset));
-    box.style.boxShadow = inset ? `inset 0 0 0 ${inset}px var(--cgv-frame-background)` : '';
     v._wrapper.style('transform', `translate(${inset}px, ${inset}px) scale(${this.displayScale})`);
   }
 
