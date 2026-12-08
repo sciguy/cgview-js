@@ -73,15 +73,16 @@ describe('IO', () => {
       expect(cgv.width).toBeCloseTo(widthMm * 96 / 25.4, 10);
     });
 
-    test('restores the frame, camera and center line, then resumes automatic sizing on a legacy load', () => {
+    test('restores the frame and camera while keeping the viewer center line on a legacy load', () => {
       const legacy = cgv.io.toJSON();
       expect(legacy.cgview.figures).toBeUndefined();
-      const originalCenterLine = cgv.centerLine.toJSON();
       cgv.figure.apply({widthMm: 89, heightMm: 89});
       cgv.figure.restoreView({format: 'circular', bp: 125.25, zoom: 1.25, bbOffset: 10});
       cgv.figure.setSavedView();
-      cgv.centerLine.update({visible: !originalCenterLine.visible});
+      cgv.centerLine.update({visible: !cgv.centerLine.visible});
+      const viewerLine = cgv.centerLine.toJSON();
       const saved = cgv.io.toJSON();
+      expect(saved.cgview.figures[0]).not.toHaveProperty('centerLine');
       cgv.resize(425, 360);
       cgv.io.loadJSON(saved);
       expect(cgv.figure.active).toBe(false);
@@ -98,7 +99,7 @@ describe('IO', () => {
       cgv.io.loadJSON(legacy);
       expect(cgv.figure.active).toBe(false);
       expect([cgv.width, cgv.height]).toEqual([350, 320]);
-      expect(cgv.centerLine.toJSON()).toEqual(originalCenterLine);
+      expect(cgv.centerLine.toJSON()).toEqual(viewerLine);
       expect(cgv.io.toJSON().cgview.figure).toBeUndefined();
     });
 
@@ -154,8 +155,9 @@ describe('IO', () => {
       const {figure, io} = cgv;
       const a = figure.add({name: 'Overview', widthMm: 89, heightMm: 89, layout: {marginMm: 2}});
       const b = figure.add({name: 'Detail', widthMm: 183, heightMm: 80, layout: {marginMm: 3},
-        centerLine: {visible: false}, view: {format: 'linear', bp: 370, zoom: 4, bbOffset: 3}});
+        view: {format: 'linear', bp: 370, zoom: 4, bbOffset: 3}});
       figure.select(selected ? a : -1);
+      cgv.centerLine.update({visible: !cgv.centerLine.visible});
       figure.magnification = 2;
       figure.restoreView({format: 'circular', bp: 180.25, zoom: 2, bbOffset: 11});
       cgv.update({dataHasChanged: false});
@@ -174,7 +176,7 @@ describe('IO', () => {
       const fail = () => {
         expect(figure.index).toBe(selected ? a : -1);
         expect(figure.view.format).toBe('linear');
-        expect(cgv.centerLine.visible).toBe(false);
+        expect(cgv.centerLine).toBe(line);
         expect(cgv.width).toBeCloseTo((183 - 6) * 96 / 25.4);
         throw new Error('Encoding failed');
       };
@@ -229,22 +231,24 @@ describe('IO', () => {
       expect(cgv.io.toJSON().cgview.figures).toBeUndefined();
     });
 
-    test('selecting and saving retain sparse figure overrides and authored colors', () => {
+    test('legacy figure center lines are ignored and viewer edits leave saved figures clean', () => {
       const doc = cgv.io.toJSON();
       const record = {name: 'Print', widthMm: 89, heightMm: 89,
         view: {format: 'circular', bp: 0, zoom: 1, bbOffset: 0},
-        centerLine: {color: 'black'}, textSizePt: {ruler: 7}};
-      doc.cgview.figures = [record];
+        textSizePt: {ruler: 7}};
+      const viewerLine = cgv.centerLine.toJSON();
+      doc.cgview.figures = [{...record, centerLine: {visible: !viewerLine.visible, color: 'black'}}];
       cgv.io.loadJSON(doc);
       cgv.figure.select(0);
+      expect(cgv.centerLine.toJSON()).toEqual(viewerLine);
+      expect(cgv.figure.current).toEqual(record);
       expect(cgv.io.toJSON().cgview.figures).toEqual([record]);
+      cgv.centerLine.update({visible: !viewerLine.visible, thickness: 3});
       expect(cgv.dataHasChanged).toBe(false);
-      cgv.centerLine.update({visible: !cgv.centerLine.visible});
-      const saved = cgv.io.toJSON().cgview.figures[0];
-      expect(saved.centerLine).toEqual({color: 'black', visible: cgv.centerLine.visible});
       cgv.figure.release();
       expect(cgv.figure.current).toBeUndefined();
-      expect(cgv.io.toJSON().cgview.figures).toEqual([saved]);
+      expect(cgv.centerLine.toJSON()).toEqual({...viewerLine, visible: !viewerLine.visible, thickness: 3});
+      expect(cgv.io.toJSON().cgview.figures).toEqual([record]);
     });
 
     test('returning and resizing keep the working linear locus and vertical pan', () => {

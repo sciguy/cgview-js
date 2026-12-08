@@ -517,16 +517,12 @@ class IO {
       view: figure.view, x: viewer.scale.x.domain(), y: viewer.scale.y.domain(),
       width: viewer.width, height: viewer.height,
     } : undefined;
-    const centerLine = viewer.centerLine;
     const tempLayers = canvas.createLayers(d3.create('div'), layerNames, width, height, false);
 
     try {
       viewer.debug = false;
       canvas._layers = tempLayers;
       if (otherFrame) {
-        // Reuse the line's drawing methods while keeping the editor's settings and listeners intact.
-        const line = Object.assign(Object.create(centerLine), figure.automaticCenterLine, frame.record.centerLine);
-        viewer._centerLine = line;
         figure._exportRecord = frame.record;
         for (const layer of Object.values(tempLayers)) { layer.ctx.textRendering = 'geometricPrecision'; }
         this._sizeExportFrame(frame.width - 2 * figure.margin, frame.height - 2 * figure.margin);
@@ -545,7 +541,6 @@ class IO {
 
       if (otherFrame) {
         figure._exportRecord = undefined;
-        viewer._centerLine = centerLine;
         this._sizeExportFrame(live.width, live.height);
       }
 

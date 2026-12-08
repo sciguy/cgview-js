@@ -2124,12 +2124,11 @@ class Viewer {
    * See [Events.trigger()](Events.html#trigger) 
    */
   trigger(event, object) {
-    const changedFigure = event === 'centerLine-update' &amp;&amp; this.figure.observeCenterLine();
     this.events.trigger(event, object);
     if (this.figure.switching) { return; }
     // Almost all events will results in data changing with the following exceptions
     const eventsToIgnoreForDataChange = ['viewer-update', 'figure-update', 'cgv-json-load', 'bookmarks-shortcut', 'zoom-start', 'zoom', 'zoom-end', 'centerLine-update'];
-    if (!this.loading &amp;&amp; (changedFigure || !eventsToIgnoreForDataChange.includes(event))) {
+    if (!this.loading &amp;&amp; !eventsToIgnoreForDataChange.includes(event)) {
       // console.log(event, object)
       // Also need to ignore track-update with loadProgress
       // const attributeKeys = object &amp;&amp; object.attributes &amp;&amp; Object.keys(object.attributes);

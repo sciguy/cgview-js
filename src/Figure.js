@@ -49,10 +49,8 @@ function frameSize({widthMm, heightMm}, layout) {
   return {width, height};
 }
 
-function copyCenterLine(line) { return {...line, dashes: [...line.dashes]}; }
-
 function readRecord(record) {
-  const {name, widthMm, heightMm, centerLine} = record;
+  const {name, widthMm, heightMm} = record;
   if (typeof name !== 'string' || !name.trim()) { throw new TypeError('Enter a figure name.'); }
   const layout = numericOptions(record.layout, ['marginMm', 'boxPaddingMm', 'minInlineLabelPt'], true);
   frameSize(record, layout);
@@ -63,22 +61,6 @@ function readRecord(record) {
   if (layout) { result.layout = layout; }
   if (textSizePt && Object.keys(textSizePt).length) { result.textSizePt = textSizePt; }
   if (lineWidthPt && Object.keys(lineWidthPt).length) { result.lineWidthPt = lineWidthPt; }
-  if (centerLine !== undefined) {
-    if (!centerLine || typeof centerLine !== 'object' || Array.isArray(centerLine) ||
-        (centerLine.visible !== undefined && typeof centerLine.visible !== 'boolean') ||
-        (centerLine.color !== undefined && typeof centerLine.color !== 'string') ||
-        (centerLine.thickness !== undefined && !(Number.isFinite(centerLine.thickness) && centerLine.thickness >= 0)) ||
-        (centerLine.dashes !== undefined && !(Array.isArray(centerLine.dashes) && centerLine.dashes.every(n => Number.isFinite(n) && n >= 0)))) {
-      throw new TypeError('Invalid figure center line.');
-    }
-    const {visible, color, thickness, dashes} = centerLine;
-    const line = {};
-    if (visible !== undefined) { line.visible = visible; }
-    if (color !== undefined) { line.color = color; }
-    if (thickness !== undefined) { line.thickness = thickness; }
-    if (dashes !== undefined) { line.dashes = Object.freeze([...dashes]); }
-    result.centerLine = Object.freeze(line);
-  }
   return Object.freeze(result);
 }
 
@@ -145,13 +127,13 @@ class Figure {
   get active() { return this._index >= 0; }
   /** The composition being painted, including a synchronous export of another figure. @private */
   get _drawingRecord() { return this._exportRecord ?? this.current; }
-  /** Working camera and center line, including while a figure is selected. */
-  get automaticView() { return {...(this._automatic?.view ?? this.view)}; }
+  /** Working camera, including while a figure is selected. */
+  get automaticView() { return {...(this._automaticView ?? this.view)}; }
   get automaticCenterLine() {
-    const line = this._automatic?.centerLine ?? this.viewer.centerLine.toJSON();
-    return copyCenterLine(line);
+    const line = this.viewer.centerLine.toJSON();
+    return {...line, dashes: [...line.dashes]};
   }
-  get automaticFormat() { return this._automatic?.view.format ?? this.viewer.format; }
+  get automaticFormat() { return this._automaticView?.format ?? this.viewer.format; }
 
   /** Optional, read-only publication layout. An empty object opts in to the derived typography and tick rules. */
   get layout() { return this._drawingRecord?.layout; }
@@ -330,8 +312,7 @@ class Figure {
   add(options = {}) {
     let number = this._records.length + 1;
     while (this._records.some(record => record.name === 'Figure ' + number)) { number++; }
-    const record = readRecord({name: 'Figure ' + number, ...this.dimensions, view: this.view,
-      centerLine: this.viewer.centerLine.toJSON(), ...options});
+    const record = readRecord({name: 'Figure ' + number, ...this.dimensions, view: this.view, ...options});
     const index = this._records.push(record) - 1;
     this._select(index, options.view === undefined ? this._relativeRadius() : undefined);
     this.viewer.trigger('figures-update', {index});
@@ -348,9 +329,8 @@ class Figure {
       this.add(fields);
       return;
     }
-    this.observeCenterLine();
     const fields = {...this.current, ...options};
-    for (const key of ['layout', 'textSizePt', 'lineWidthPt', 'centerLine']) {
+    for (const key of ['layout', 'textSizePt', 'lineWidthPt']) {
       if (fields[key] === null) { delete fields[key]; }
     }
     const record = readRecord(fields);
@@ -376,13 +356,10 @@ class Figure {
       throw new RangeError('Unknown figure position.');
     }
     if (index === this.index) { return; }
-    if (!this.active) {
-      this._automatic = {view: this.view, centerLine: this.automaticCenterLine};
-    }
-    this.observeCenterLine();
+    if (!this.active) { this._automaticView = this.view; }
     this._index = index;
     this._show(this.current, {radius});
-    if (!this.active) { this._automatic = undefined; }
+    if (!this.active) { this._automaticView = undefined; }
   }
 
   /** Return to the working map, retaining every saved figure. */
@@ -442,10 +419,9 @@ class Figure {
         this.displayScale = 1;
         v._wrapper.style('transform', null).style('transform-origin', null);
       }
-      let view = record?.view ?? this._automatic.view;
+      let view = record?.view ?? this._automaticView;
       const size = record ? this.frameSize : this.viewport;
       if (v.format !== view.format) { v.settings.update({format: view.format}); }
-      v.centerLine.update(copyCenterLine({...this._automatic.centerLine, ...record?.centerLine}));
       v._resizeCanvas(size.width - 2 * this.margin, size.height - 2 * this.margin, false, false);
       this.fit();
       v.annotation.refreshLabelWidths();
@@ -456,7 +432,6 @@ class Figure {
       this.restoreView(view);
       this._renderedView = record && this.view;
       if (exploring) { this.restoreView(exploring); }
-      this._renderedCenterLine = record && copyCenterLine(v.centerLine.toJSON());
       v.trigger('figure-update', {index: this.index, dimensions: this.active ? this.dimensions : null});
     } finally {
       this.switching = false;
@@ -468,19 +443,6 @@ class Figure {
    * @returns {void} Applies the map format and redraws at the saved position.
    */
   restoreView(view) { restoreView(this.viewer, readView(view)); }
-
-  /** Collect center line edits, including edits through setters that do not emit an event. @private */
-  observeCenterLine() {
-    if (!this.active || this.switching || this.viewer.loading) { return false; }
-    const record = this.current;
-    const actual = this.viewer.centerLine.toJSON();
-    const changes = Object.fromEntries(Object.keys(actual).filter(key =>
-      JSON.stringify(actual[key]) !== JSON.stringify(this._renderedCenterLine[key])).map(key => [key, actual[key]]));
-    if (!Object.keys(changes).length) { return false; }
-    this._renderedCenterLine = copyCenterLine(actual);
-    this._records[this.index] = readRecord({...record, centerLine: {...record.centerLine, ...changes}});
-    return true;
-  }
 
   /** Resolve an export before allocating a surface. A current-view export uses the live camera. @private */
   _exportFrame(target) {
@@ -513,7 +475,6 @@ class Figure {
 
   /** Return detached records suitable for a portable CGView document. */
   toJSON() {
-    this.observeCenterLine();
     return JSON.parse(JSON.stringify(this._records));
   }
 }

@@ -378,8 +378,7 @@ chosen at export.
       "view": {"format": "linear", "bp": 37000, "zoom": 10, "bbOffset": 35},
       "layout": {"marginMm": 3, "boxPaddingMm": 1},
       "textSizePt": {"featureLabels": 7, "ruler": 5},
-      "lineWidthPt": {"labelConnector": 0.5, "majorTick": 0.5},
-      "centerLine": {"visible": false}
+      "lineWidthPt": {"labelConnector": 0.5, "majorTick": 0.5}
     }
   ]
 }
@@ -397,8 +396,8 @@ even if the user later edits or deletes the bookmark.
 | `textSizePt` | Print sizes for `featureLabels`, `ruler`, `legend`, and `captions`. Each keeps its underlying font family and style. |
 | `lineWidthPt` | Print weights for `backbone`, `labelConnector`, `trackDivider`, `slotDivider`, `featureOutline`, and `majorTick`. |
 | `layout` | `marginMm` sets the inset on each edge. `boxPaddingMm` sets padding inside legends and captions. `minInlineLabelPt` sets the shrinking floor for inline labels (default 6 pt). |
-| `centerLine` | Overrides the working center line's `visible`, `color`, `thickness`, or `dashes` while this figure is selected. |
 
+Figures and their exports use the viewer's current center line settings.
 Omitted overrides follow the working map. Sequence, features, tracks, captions,
 and legend items remain shared. Panning and zooming explore the selected figure.
 Saving the map or exporting a named figure uses its saved position. Call
