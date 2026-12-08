@@ -575,13 +575,15 @@ class IO {
    * @param {Number} width - Width of image
    * @param {Number} height - Height of image
    * @param {String} filename - Name to save image file as
+   * @param {Object} [options] Export options.
+   * @param {Number|String} [options.target] Saved figure index, or 'current' to use the live view.
    */
-  downloadImage(width, height, filename = 'image.png') {
+  downloadImage(width, height, filename = 'image.png', {target} = {}) {
     const viewer = this._viewer;
     const canvas = viewer.canvas;
-    if (viewer.figure.active) {
-      const frame = viewer.figure.frameSize;
-      const output = this._figureRaster(width || Math.round(frame.width), height || Math.round(frame.height), true);
+    const frame = viewer.figure._exportFrame(target);
+    if (frame.record) {
+      const output = this._figureRaster(width || Math.round(frame.width), height || Math.round(frame.height), true, frame);
       output.toBlob(blob => this.download(blob, filename, 'image/png'));
       return;
     }
