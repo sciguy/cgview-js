@@ -58,6 +58,10 @@ function readRecord(record) {
   const lineWidthPt = numericOptions(record.lineWidthPt,
     ['backbone', 'labelConnector', 'trackDivider', 'slotDivider', 'featureOutline', 'majorTick']);
   const result = {name: name.trim(), widthMm, heightMm, view: Object.freeze(readView(record.view))};
+  if (record.units !== undefined && !['mm', 'in'].includes(record.units)) {
+    throw new TypeError('Figure units must be mm or in.');
+  }
+  if (record.units === 'in') { result.units = 'in'; }
   if (record.aspectRatioLocked !== undefined && typeof record.aspectRatioLocked !== 'boolean') {
     throw new TypeError('aspectRatioLocked must be a boolean.');
   }
@@ -338,14 +342,16 @@ class Figure {
       if (fields[key] === null) { delete fields[key]; }
     }
     const record = readRecord(fields);
-    if (JSON.stringify(record) === JSON.stringify(this.current)) {
+    // Changing the display unit or name leaves the live drawing and camera in place.
+    const drawing = ({name, units, ...settings}) => JSON.stringify(settings);
+    const sameDrawing = drawing(record) === drawing(this.current);
+    if (sameDrawing && record.name === this.current.name && record.units === this.current.units) {
       if (options.view && !this.atSavedView) { this.goToSavedView(); }
       return;
     }
     const exploring = !options.view && !this.atSavedView ? this.view : undefined;
-    const nameOnly = Object.keys(options).every(key => key === 'name');
     this._records[this.index] = record;
-    if (!nameOnly) { this._show(record, {exploring}); }
+    if (!sameDrawing || options.view) { this._show(record, {exploring}); }
     this.viewer.trigger('figures-update', {index: this.index});
   }
 

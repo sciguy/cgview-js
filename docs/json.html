@@ -363,6 +363,8 @@ Opening a document starts in automatic sizing. Selecting a figure fixes its oute
 dimensions at 96 drawing units per inch. By default the frame fits the browser.
 For a fixed screen scale, set `cgv.figure.magnification` to `1` or `2`
 CSS pixels per drawing unit. Loading a document resets this choice to `'fit'`.
+The optional `units` field selects the display unit (`"mm"` by default or `"in"`).
+The physical dimensions in `widthMm` and `heightMm` are always millimetres.
 SVG uses the saved millimetres and PNG uses the resolution
 chosen at export.
 

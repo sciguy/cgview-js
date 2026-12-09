@@ -248,6 +248,23 @@ describe('IO', () => {
       expect(figure.toJSON()).toEqual([unlocked]);
     });
 
+    test('round trips inch display units without converting the physical frame', () => {
+      const {figure} = cgv;
+      figure.add({widthMm: 183, heightMm: 80});
+      const legacy = figure.current;
+      const pixels = figure.pixelsAt(300);
+      figure.apply({units: 'in'});
+      const doc = cgv.io.toJSON();
+      expect(doc.cgview.figures[0]).toEqual({...legacy, units: 'in'});
+      cgv.io.loadJSON(doc);
+      figure.select(0);
+      expect(figure.current.units).toBe('in');
+      expect(figure.pixelsAt(300)).toEqual(pixels);
+      expect(() => figure.apply({units: 'px'})).toThrow();
+      figure.apply({units: 'mm'});
+      expect(figure.toJSON()).toEqual([legacy]);
+    });
+
     test('legacy figure center lines are ignored and viewer edits leave saved figures clean', () => {
       const doc = cgv.io.toJSON();
       const record = {name: 'Print', widthMm: 89, heightMm: 89,
