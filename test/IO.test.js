@@ -231,6 +231,23 @@ describe('IO', () => {
       expect(cgv.io.toJSON().cgview.figures).toBeUndefined();
     });
 
+    test('round trips the editing lock using only the saved frame dimensions and a boolean', () => {
+      const {figure} = cgv;
+      figure.add({widthMm: 183, heightMm: 80});
+      const unlocked = figure.toJSON()[0];
+      expect(unlocked).not.toHaveProperty('aspectRatioLocked');
+      cgv.update({dataHasChanged: false});
+      figure.apply({aspectRatioLocked: true});
+      expect(cgv.dataHasChanged).toBe(true);
+      const doc = cgv.io.toJSON();
+      expect(doc.cgview.figures).toEqual([{...unlocked, aspectRatioLocked: true}]);
+      cgv.io.loadJSON(doc);
+      figure.select(0);
+      expect(figure.current.aspectRatioLocked).toBe(true);
+      figure.apply({aspectRatioLocked: false});
+      expect(figure.toJSON()).toEqual([unlocked]);
+    });
+
     test('legacy figure center lines are ignored and viewer edits leave saved figures clean', () => {
       const doc = cgv.io.toJSON();
       const record = {name: 'Print', widthMm: 89, heightMm: 89,

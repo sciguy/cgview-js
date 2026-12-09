@@ -58,6 +58,10 @@ function readRecord(record) {
   const lineWidthPt = numericOptions(record.lineWidthPt,
     ['backbone', 'labelConnector', 'trackDivider', 'slotDivider', 'featureOutline', 'majorTick']);
   const result = {name: name.trim(), widthMm, heightMm, view: Object.freeze(readView(record.view))};
+  if (record.aspectRatioLocked !== undefined && typeof record.aspectRatioLocked !== 'boolean') {
+    throw new TypeError('aspectRatioLocked must be a boolean.');
+  }
+  if (record.aspectRatioLocked) { result.aspectRatioLocked = true; }
   if (layout) { result.layout = layout; }
   if (textSizePt && Object.keys(textSizePt).length) { result.textSizePt = textSizePt; }
   if (lineWidthPt && Object.keys(lineWidthPt).length) { result.lineWidthPt = lineWidthPt; }
