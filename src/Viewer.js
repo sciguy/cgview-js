@@ -653,7 +653,7 @@ class Viewer {
   resize(width, height, keepAspectRatio = true, fast) {
     const viewport = this.figure.viewport;
     this.figure.fit(width || viewport.width, height || viewport.height);
-    if (!this.figure.active) {
+    if (!this.figure._drawingRecord) {
       this._resizeCanvas(this.figure.viewport.width, this.figure.viewport.height, fast);
     }
   }
@@ -764,7 +764,7 @@ class Viewer {
 
     // Special Case for Resizing - we don't want to update width and height separately
     if ((keys.includes('width') && keys.includes('height')) ||
-      (this.figure.active && (keys.includes('width') || keys.includes('height')))) {
+      (this.figure._drawingRecord && (keys.includes('width') || keys.includes('height')))) {
       this.resize(attributes.width, attributes.height);
       keys = keys.filter( i => i !== 'width' && i !== 'height' );
     }
@@ -2039,7 +2039,7 @@ class Viewer {
       // Special conditions where we do not want to say dataHasChanged
       // Ignore track-update with loadProgress
       const attributeKeys = object && object.attributes && Object.keys(object.attributes);
-      if (this.figure.active && event === 'settings-update' && attributeKeys?.length === 1 && attributeKeys[0] === 'format') {
+      if (this.figure._drawingRecord && event === 'settings-update' && attributeKeys?.length === 1 && attributeKeys[0] === 'format') {
         return;
       }
       if ( attributeKeys && attributeKeys.length === 1 && attributeKeys[0] === 'loadProgress') {

@@ -133,15 +133,17 @@ class Figure {
   get index() { return this._index; }
   get current() { return this._records[this._index]; }
   get active() { return this._index >= 0; }
+  /** Whether an unsaved frame is being previewed on the live drawing surface. */
+  get previewing() { return Boolean(this._preview); }
   /** The composition being painted, including a synchronous export of another figure. @private */
-  get _drawingRecord() { return this._exportRecord ?? this.current; }
+  get _drawingRecord() { return this._exportRecord ?? this._preview?.record ?? this.current; }
   /** Working camera, including while a figure is selected. */
-  get automaticView() { return {...(this._automaticView ?? this.view)}; }
+  get automaticView() { return {...(this._automaticView ?? this._preview?.sourceView ?? this.view)}; }
   get automaticCenterLine() {
     const line = this.viewer.centerLine.toJSON();
     return {...line, dashes: [...line.dashes]};
   }
-  get automaticFormat() { return this._automaticView?.format ?? this.viewer.format; }
+  get automaticFormat() { return this._automaticView?.format ?? this._preview?.sourceView.format ?? this.viewer.format; }
 
   /** Optional, read-only publication layout. An empty object opts in to the derived typography and tick rules. */
   get layout() { return this._drawingRecord?.layout; }
@@ -177,7 +179,8 @@ class Figure {
 
   /** Applied size, or the current logical canvas converted to millimetres. */
   get dimensions() {
-    return this.active ? {widthMm: this.current.widthMm, heightMm: this.current.heightMm} : {
+    const record = this._drawingRecord;
+    return record ? {widthMm: record.widthMm, heightMm: record.heightMm} : {
       widthMm: this.viewer.width * MM_PER_INCH / UNITS_PER_INCH,
       heightMm: this.viewer.height * MM_PER_INCH / UNITS_PER_INCH,
     };
@@ -190,7 +193,7 @@ class Figure {
 
   /** Whether the live camera is at the selected figure's saved position. */
   get atSavedView() {
-    return this.active && sameView(this.view, this._renderedView ?? this.current.view);
+    return this.active && !this.previewing && sameView(this.view, this._renderedView ?? this.current.view);
   }
 
   /** Save the current position, or set and display a manually edited position.
@@ -265,7 +268,7 @@ class Figure {
    * @type {number|string}
    * @example cgv.figure.magnification = 2;
    */
-  get magnification() { return this._magnification; }
+  get magnification() { return this.previewing ? 'fit' : this._magnification; }
   set magnification(value) {
     if (value !== 'fit' && !(Number.isFinite(value) && value > 0)) {
       throw new RangeError('Figure magnification must be fit or a positive number.');
@@ -297,20 +300,46 @@ class Figure {
    * Apply the current figure magnification within a browser viewport.
    * @param {number} [width] Available CSS width.
    * @param {number} [height] Available CSS height.
+   * @param {number} [maxScale] Upper limit for fit magnification during a frame resize gesture.
    * @returns {void} Updates display magnification.
    */
-  fit(width = this.viewport.width, height = this.viewport.height) {
+  fit(width = this.viewport.width, height = this.viewport.height, maxScale = Infinity) {
     this.viewport = {width, height};
-    if (!this.active) { return; }
+    if (!this._displayBox) { return; }
     const v = this.viewer;
     const frame = this.frameSize;
-    this.displayScale = this.magnification === 'fit' ? Math.min(width / frame.width, height / frame.height) : this.magnification;
+    this.displayScale = this.magnification === 'fit' ? Math.min(width / frame.width, height / frame.height, maxScale) : this.magnification;
     const inset = this.margin * this.displayScale;
     const box = this._displayBox;
     box.style.width = (frame.width * this.displayScale) + 'px';
     box.style.height = (frame.height * this.displayScale) + 'px';
     box.classList.toggle('cgv-figure-inset', Boolean(inset));
     v._wrapper.style('transform', `translate(${inset}px, ${inset}px) scale(${this.displayScale})`);
+  }
+
+  /**
+   * Draw a draft at its physical size without adding or changing a saved figure.
+   * @param {Object} options Figure dimensions and optional appearance and camera settings.
+   * @returns {void} Resizes the live drawing surface and preserves the source view for cancellation.
+   * @example cgv.figure.previewFrame({widthMm: 100, heightMm: 100});
+   */
+  previewFrame(options) {
+    const source = this._preview ?? {sourceView: this.view, sourceRadius: this._relativeRadius(),
+      exploring: this.active && !this.atSavedView};
+    const returning = !options.view && source.explicitView;
+    const view = options.view ?? (returning ? source.sourceView : this.view);
+    const record = readRecord({...options, name: 'Preview', view});
+    const radius = options.view ? undefined : returning ? source.sourceRadius : this._relativeRadius();
+    this._preview = {...source, record, explicitView: Boolean(options.view)};
+    this._show(record, {radius});
+  }
+
+  /** End the draft and restore the working map or selected figure and its original camera. */
+  cancelPreview() {
+    if (!this.previewing) { return; }
+    const {sourceView, exploring} = this._preview;
+    this._preview = undefined;
+    this._show(this.current, {view: this.current?.view ?? sourceView, exploring: exploring ? sourceView : undefined});
   }
 
   /** Add and select a figure. Unspecified dimensions and camera come from the current frame.
@@ -365,8 +394,9 @@ class Figure {
     if (!Number.isInteger(index) || index < -1 || index >= this._records.length) {
       throw new RangeError('Unknown figure position.');
     }
-    if (index === this.index) { return; }
-    if (!this.active) { this._automaticView = this.view; }
+    if (index === this.index) { this.cancelPreview(); return; }
+    if (!this.active) { this._automaticView = this._preview?.sourceView ?? this.view; }
+    this._preview = undefined;
     this._index = index;
     this._show(this.current, {radius});
     if (!this.active) { this._automaticView = undefined; }
@@ -409,7 +439,7 @@ class Figure {
   }
 
   /** Apply the current record to the physical surface without modifying document data. @private */
-  _show(record, {radius, exploring}) {
+  _show(record, {radius, exploring, view = record?.view ?? this._automaticView}) {
     const v = this.viewer;
     this.switching = true;
     try {
@@ -429,20 +459,21 @@ class Figure {
         this.displayScale = 1;
         v._wrapper.style('transform', null).style('transform-origin', null);
       }
-      let view = record?.view ?? this._automaticView;
       const size = record ? this.frameSize : this.viewport;
       if (v.format !== view.format) { v.settings.update({format: view.format}); }
       v._resizeCanvas(size.width - 2 * this.margin, size.height - 2 * this.margin, false, false);
       this.fit();
       v.annotation.refreshLabelWidths();
       if (radius !== undefined && view.bp !== 0) {
-        view = Object.freeze({...view, bbOffset: v.backbone.adjustedCenterOffset - radius * v.minDimension});
-        this._records[this.index] = Object.freeze({...record, view});
+        const zoom = Math.max(v.minZoomFactor, Math.min(view.zoom, v.maxZoomFactor));
+        view = Object.freeze({...view, bbOffset: v.layout.circularBackboneRadius(zoom) * zoom - radius * v.minDimension});
+        if (this.previewing) { this._preview.record = Object.freeze({...record, view}); }
+        else { this._records[this.index] = Object.freeze({...record, view}); }
       }
       this.restoreView(view);
-      this._renderedView = record && this.view;
+      if (!this.previewing) { this._renderedView = record && this.view; }
       if (exploring) { this.restoreView(exploring); }
-      v.trigger('figure-update', {index: this.index, dimensions: this.active ? this.dimensions : null});
+      if (!this.previewing) { v.trigger('figure-update', {index: this.index, dimensions: this.active ? this.dimensions : null}); }
     } finally {
       this.switching = false;
     }
@@ -456,7 +487,7 @@ class Figure {
 
   /** Resolve an export before allocating a surface. A current-view export uses the live camera. @private */
   _exportFrame(target) {
-    let record = this.current;
+    let record = target === 'current' ? this._drawingRecord : this.current ?? this._preview?.record;
     if (target !== undefined && target !== 'current') {
       if (!Number.isInteger(target) || !this._records[target]) { throw new RangeError('Unknown figure position.'); }
       record = this._records[target];

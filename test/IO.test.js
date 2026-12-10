@@ -16,6 +16,42 @@ describe('IO', () => {
   });
 
   describe('publication figures', () => {
+    test.each([false, true])('redraws a draft and restores its source (saved figure: %s)', selected => {
+      const {figure} = cgv;
+      cgv.resize(600, 360);
+      if (selected) { figure.add({widthMm: 127, heightMm: 63.5}); }
+      figure.restoreView({format: 'circular', bp: 125.25, zoom: 2, bbOffset: 10});
+      const source = {view: figure.view, width: cgv.width, height: cgv.height, records: figure.toJSON()};
+      cgv.update({dataHasChanged: false});
+      const square = {widthMm: 127, heightMm: 127, layout: {marginMm: 6.35}};
+      figure.previewFrame(square);
+      expect(cgv.width).toBeCloseTo(432);
+      expect(cgv.height).toBeCloseTo(432);
+      expect(figure.frameSize).toEqual({width: 480, height: 480});
+      expect(() => figure.previewFrame({...square, widthMm: 1e9})).toThrow(RangeError);
+      expect(figure.toJSON()).toEqual(source.records);
+      expect(cgv.dataHasChanged).toBe(false);
+      const squareView = figure.view;
+      figure.previewFrame({...square, view: {format: 'linear', bp: 80, zoom: 4, bbOffset: 0}});
+      expect(cgv.io.toJSON().cgview.settings.format).toBe('circular');
+      figure.previewFrame(square);
+      expect(figure.view.bp).toBeCloseTo(squareView.bp, 8);
+      expect(figure.view.bbOffset).toBeCloseTo(squareView.bbOffset, 8);
+      figure.cancelPreview();
+      expect([cgv.width, cgv.height]).toEqual([source.width, source.height]);
+      expect(figure.view.bp).toBeCloseTo(source.view.bp, 8);
+      expect(figure.view.bbOffset).toBeCloseTo(source.view.bbOffset, 8);
+      expect(figure.toJSON()).toEqual(source.records);
+      expect(cgv.dataHasChanged).toBe(false);
+      figure.previewFrame(square);
+      const preview = figure.view;
+      figure.add(square);
+      expect(figure.previewing).toBe(false);
+      expect(figure.length).toBe(source.records.length + 1);
+      expect(figure.view.bp).toBeCloseTo(preview.bp, 8);
+      expect(figure.view.bbOffset).toBeCloseTo(preview.bbOffset, 8);
+    });
+
     test.each([1, 2])('routes the wheel by visible frame size at %s×', scale => {
       const {figure} = cgv;
       figure.add({name: 'Overview', widthMm: 127, heightMm: 63.5, layout: {marginMm: 2}});

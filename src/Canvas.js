@@ -157,13 +157,13 @@ class Canvas {
   resizeLayers() {
     const {width, height} = this;
     const figure = this.viewer.figure;
-    const ratio = figure.active ? figure._screenPixelRatio : this.pixelRatio;
+    const ratio = figure._drawingRecord ? figure._screenPixelRatio : this.pixelRatio;
     for (const layerName of this.layerNames) {
       const layerNode = this.layers(layerName).node;
       layerNode.style.width = `${width}px`;
       layerNode.style.height = `${height}px`;
 
-      if (figure.active) {
+      if (figure._drawingRecord) {
         layerNode.width = Math.max(1, Math.round(width * ratio));
         layerNode.height = Math.max(1, Math.round(height * ratio));
         const ctx = layerNode.getContext('2d');
@@ -184,7 +184,7 @@ class Canvas {
    */
   pointForEvent(event) {
     const touches = event.touches;
-    if (touches?.length || this.viewer.figure.active) {
+    if (touches?.length || this.viewer.figure._drawingRecord) {
       const rect = this.node('ui').getBoundingClientRect();
       const points = touches?.length ? Array.from(touches) : [event];
       if (rect.width && rect.height && Number.isFinite(points[0].clientX)) {

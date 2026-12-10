@@ -512,7 +512,7 @@ class IO {
     const debug = viewer.debug;
     const resumeCanvasDraw = viewer.layout.fullDrawInProgress;
     const figure = viewer.figure;
-    const otherFrame = frame.record && frame.record !== figure.current;
+    const otherFrame = frame.record && frame.record !== figure._drawingRecord;
     const live = frame.view && (otherFrame || !figure.atSavedView) ? {
       view: figure.view, x: viewer.scale.x.domain(), y: viewer.scale.y.domain(),
       width: viewer.width, height: viewer.height,
