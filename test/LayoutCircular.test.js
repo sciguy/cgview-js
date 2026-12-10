@@ -1,6 +1,24 @@
 import Viewer from '../src/Viewer';
 import utils from '../src/Utils';
 
+test('a circular preview uses the rendered backbone radius even while exploring a linear view', () => {
+  document.body.innerHTML = '<div id="map"></div>';
+  const cgv = new Viewer('#map', {sequence: {length: 10000}});
+  cgv.addTracks([{name: 'Inside', position: 'inside', dataMethod: 'source', dataKeys: ['genes']}]);
+  const circular = {format: 'circular', bp: 2600, zoom: 0.75, bbOffset: 12};
+  const linear = {...circular, format: 'linear', zoom: 3};
+  cgv.figure.restoreView(circular);
+  const radius = cgv.backbone.centerOffset;
+  expect(radius).toBeGreaterThan(0);
+  expect(cgv.layout.circularBackboneRadius()).toBe(radius);
+
+  cgv.figure.restoreView(linear);
+  const live = cgv.figure.view;
+  expect(cgv.backbone.centerOffset).toBe(0);
+  expect(cgv.layout.circularBackboneRadius(circular.zoom)).toBeCloseTo(radius, 8);
+  expect(cgv.figure.view).toEqual(live);
+});
+
 describe('LayoutCircular paths', () => {
 
   beforeEach(() => {

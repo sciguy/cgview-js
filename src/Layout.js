@@ -554,7 +554,7 @@ class Layout {
   }
 
   // position: 'inside', 'outside'
-  _trackNonSlotSpace(track, position = 'inside') {
+  _trackNonSlotSpace(track, position = 'inside', zoomFactor = this.viewer.zoomFactor) {
     const dividers = this.viewer.dividers;
 
     const slots = track.slots().filter( s =>  s.visible && s[position] );
@@ -565,12 +565,12 @@ class Layout {
     let space = 0;
     if (slots.length > 0) {
       // Add track start and end divider spacing
-      space += dividers.track.adjustedSpacing * 2;
+      space += dividers.track.spacingAtZoom(zoomFactor) * 2;
       // Add track divider thickness
-      space += dividers.drawingThickness('track');
+      space += dividers.drawingThickness('track', zoomFactor);
       // Add slot divider spacing and thickness
       const slotDividerCount = slots.length - 1;
-      space += slotDividerCount * ((dividers.slot.adjustedSpacing * 2) + dividers.drawingThickness('slot'));
+      space += slotDividerCount * ((dividers.slot.spacingAtZoom(zoomFactor) * 2) + dividers.drawingThickness('slot', zoomFactor));
     }
     return space;
     // return 3;
@@ -580,16 +580,16 @@ class Layout {
   // i.e. dividers, spacing, and backbone
   // position: 'inside', 'outside', 'both'
   // Note: the backbone is only included if position is 'both'
-  _nonSlotSpace(position = 'both') {
+  _nonSlotSpace(position = 'both', zoomFactor = this.viewer.zoomFactor) {
     let space = 0;
     const visibleTracks = this.tracks().filter( t =>  t.visible );
     for (let i = 0, len = visibleTracks.length; i < len; i++) {
       const track = visibleTracks[i];
       if (position === 'both') {
-        space += this._trackNonSlotSpace(track, 'inside');
-        space += this._trackNonSlotSpace(track, 'outside');
+        space += this._trackNonSlotSpace(track, 'inside', zoomFactor);
+        space += this._trackNonSlotSpace(track, 'outside', zoomFactor);
       } else {
-        space += this._trackNonSlotSpace(track, position);
+        space += this._trackNonSlotSpace(track, position, zoomFactor);
       }
     }
     if (position === 'both') {
@@ -638,6 +638,34 @@ class Layout {
     return this._findSpace(visibleSlots, 'max');
   }
 
+  // Divide the unzoomed slot space between the two sides, then include their divider widths and spacing.
+  _overviewThicknesses(projection, zoomFactor, visibleSlots) {
+    const slotSpace = Math.min(projection.initialWorkingSpace(), projection.maxMapThickness());
+    let inside = this._nonSlotSpace('inside', zoomFactor);
+    let outside = this._nonSlotSpace('outside', zoomFactor);
+    for (const slot of visibleSlots) {
+      const thickness = slotSpace * slot.proportionOfMap;
+      if (slot.inside) { inside += thickness; }
+      else { outside += thickness; }
+    }
+    return {inside, outside};
+  }
+
+  /**
+   * Read the unzoomed circular backbone radius for a camera without moving the live map.
+   * @param {number} [zoomFactor] Target camera zoom. Defaults to the current zoom.
+   * @returns {number} Radius in logical drawing pixels before applying the camera zoom.
+   * @example const radius = cgv.layout.circularBackboneRadius(cgv.figure.current.view.zoom);
+   */
+  circularBackboneRadius(zoomFactor = this.viewer.zoomFactor) {
+    if (this.type === 'circular' && zoomFactor === this.viewer.zoomFactor) {
+      return this.backbone.centerOffset;
+    }
+    const circular = new LayoutCircular(this);
+    const {inside, outside} = this._overviewThicknesses(circular, zoomFactor, this.visibleSlots());
+    return circular.initialBackboneCenterOffsetFor(inside, outside);
+  }
+
   /**
    * Calculate the backbone centerOffset and slot proportions based on the Viewer size and
    * the number of slots. Note, that since this will usually move the map
@@ -659,45 +687,14 @@ class Layout {
     const focalOffset = preserveFocus ? viewer.bbOffset : undefined;
     const visibleSlots = this.visibleSlots();
     this._updateSlotThicknessRatioStats(visibleSlots);
-    // The initial maximum amount of space for drawing slots, backbone, dividers, etc
-    const workingSpace = this.initialWorkingSpace();
-    // Minimum Space required (based on minSlotThickness)
-    const minSpace = this._minSpace(visibleSlots);
-    // May need to scale slots, backbone, dividers and spacing to fit everything
-    const thicknessScaleFactor = Math.min(workingSpace / minSpace, 1);
-    // Calculate nonSlotSpace
-    // const nonSlotSpace = this._nonSlotSpace() * thicknessScaleFactor;
-    // let slotSpace = (workingSpace * thicknessScaleFactor) - nonSlotSpace;
-
-    // FIXME: Issues with negative slot space for above. Try this for now:
-    // I really need to rethink this
-    // NOTE: Mulitplying by the zoomFactor was causing an issue when adding tracks at a zoom level close to max
-    //       Removing the zoomFactor seems to fix the issue. Keep an eye on this.
-    // const minSize = this.initialWorkingSpace() * viewer.zoomFactor;
-    const minSize = this.initialWorkingSpace();
-    const mapThickness = Math.min(minSize, this.maxMapThickness());
-    const slotSpace = mapThickness;
-    // console.log(workingSpace, slotSpace, thicknessScaleFactor, nonSlotSpace)
-
-    // The sum of the thickness ratios
     const thicknessRatioSum = this.slotThicknessRatioStats.sum;
-
-    let outsideThickness = this._nonSlotSpace('outside');
-    let insideThickness = this._nonSlotSpace('inside');
-
-    // Update slot thick proportions
-    this.visibleSlots().each( (i, slot) => {
+    for (const slot of visibleSlots) {
       slot.proportionOfMap = slot.thicknessRatio / thicknessRatioSum;
-      const slotThickness = slotSpace * slot.proportionOfMap;
-      if (slot.inside) {
-        insideThickness += slotThickness;
-      } else {
-        outsideThickness += slotThickness;
-      }
-    });
+    }
     this._updateSlotProportionStats(visibleSlots);
 
-    this.updateInitialBackboneCenterOffset(insideThickness, outsideThickness);
+    const {inside, outside} = this._overviewThicknesses(this.delegate, viewer.zoomFactor, visibleSlots);
+    this.updateInitialBackboneCenterOffset(inside, outside);
 
     this._calculateMaxMapThickness();
 

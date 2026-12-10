@@ -140,8 +140,12 @@ class Divider extends CGObject {
    * @member {Number} - Get the divider thickness adjusted for visibility and zoom level.
    */
   get adjustedThickness() {
-    if (!this.visible) { return 0; }
-    return (this.viewer.zoomFactor < 1) ? (this._thickness * this.viewer.zoomFactor) : this._thickness;
+    return this.thicknessAtZoom(this.viewer.zoomFactor);
+  }
+
+  /** Measure the visible divider stroke for a camera without changing the live zoom. @private */
+  thicknessAtZoom(zoomFactor) {
+    return this.visible ? this.thickness * Math.min(zoomFactor, 1) : 0;
   }
 
   /**
@@ -163,7 +167,12 @@ class Divider extends CGObject {
    * is not visible, there can still be spacing between the slots/tracks.
    */
   get adjustedSpacing() {
-    return (this.viewer.zoomFactor < 1) ? (this._spacing * this.viewer.zoomFactor) : this._spacing;
+    return this.spacingAtZoom(this.viewer.zoomFactor);
+  }
+
+  /** Measure the divider spacing for a camera without changing the live zoom. @private */
+  spacingAtZoom(zoomFactor) {
+    return this.spacing * Math.min(zoomFactor, 1);
   }
 
   /**

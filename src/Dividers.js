@@ -171,11 +171,12 @@ class Dividers {
 
   /** Measure a slot or track divider without splitting a mirrored pair on the working map.
    * @param {string} type One of slot or track.
+   * @param {number} [zoomFactor] Camera zoom used to measure the inherited stroke.
    * @returns {number} Effective visible stroke in logical drawing units.
    */
-  drawingThickness(type) {
+  drawingThickness(type, zoomFactor = this.viewer.zoomFactor) {
     const divider = this[type];
-    return divider.visible ? this.viewer.figure.lineWidth(type + 'Divider', divider.adjustedThickness) : 0;
+    return divider.visible ? this.viewer.figure.lineWidth(type + 'Divider', divider.thicknessAtZoom(zoomFactor)) : 0;
   }
 
   /**
