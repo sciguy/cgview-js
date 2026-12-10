@@ -16,6 +16,42 @@ describe('IO', () => {
   });
 
   describe('publication figures', () => {
+    test.each(['fit', 1, 2])('previews a selected frame resize and commits the visible result at %s', scale => {
+      const {figure} = cgv;
+      const original = {widthMm: 127, heightMm: 63.5};
+      const size = {widthMm: 95.25, heightMm: 127};
+      figure.add({...original, layout: {marginMm: 6.35}});
+      figure.magnification = scale;
+      if (scale === 2) { figure.restoreView({format: 'linear', bp: 125, zoom: 2, bbOffset: 10}); }
+      const record = figure.current;
+      const source = figure.view;
+      cgv.update({dataHasChanged: false});
+      for (const cancel of [true, false]) {
+        figure.previewResize({...size, heightMm: 95.25});
+        figure.previewResize(size);
+        expect(figure.current).toBe(record);
+        expect(figure.magnification).toBe(scale);
+        expect(cgv.width).toBeCloseTo(312);
+        expect(cgv.height).toBeCloseTo(432);
+        expect(cgv.dataHasChanged).toBe(false);
+        expect(figure.atSavedView).toBe(scale !== 2);
+        if (cancel) {
+          figure.cancelPreview();
+          expect(figure.dimensions).toEqual(original);
+          expect(figure.view).toEqual(source);
+          expect(cgv.dataHasChanged).toBe(false);
+        } else {
+          const preview = figure.view;
+          figure.apply(size);
+          expect(figure.current).toEqual({...record, ...size});
+          expect(figure.view).toEqual(preview);
+          expect(figure.atSavedView).toBe(scale !== 2);
+          expect(cgv.dataHasChanged).toBe(true);
+        }
+        expect(figure.previewing).toBe(false);
+      }
+    });
+
     test.each([false, true])('redraws a draft and restores its source (saved figure: %s)', selected => {
       const {figure} = cgv;
       cgv.resize(600, 360);

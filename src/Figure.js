@@ -135,6 +135,7 @@ class Figure {
   get active() { return this._index >= 0; }
   /** Whether an unsaved frame is being previewed on the live drawing surface. */
   get previewing() { return Boolean(this._preview); }
+  get _previewingDraft() { return this.previewing && !this._preview.resizing; }
   /** The composition being painted, including a synchronous export of another figure. @private */
   get _drawingRecord() { return this._exportRecord ?? this._preview?.record ?? this.current; }
   /** Working camera, including while a figure is selected. */
@@ -193,7 +194,7 @@ class Figure {
 
   /** Whether the live camera is at the selected figure's saved position. */
   get atSavedView() {
-    return this.active && !this.previewing && sameView(this.view, this._renderedView ?? this.current.view);
+    return this.active && !this._previewingDraft && sameView(this.view, this._renderedView ?? this.current.view);
   }
 
   /** Save the current position, or set and display a manually edited position.
@@ -268,7 +269,7 @@ class Figure {
    * @type {number|string}
    * @example cgv.figure.magnification = 2;
    */
-  get magnification() { return this.previewing ? 'fit' : this._magnification; }
+  get magnification() { return this._previewingDraft ? 'fit' : this._magnification; }
   set magnification(value) {
     if (value !== 'fit' && !(Number.isFinite(value) && value > 0)) {
       throw new RangeError('Figure magnification must be fit or a positive number.');
@@ -317,6 +318,10 @@ class Figure {
     v._wrapper.style('transform', `translate(${inset}px, ${inset}px) scale(${this.displayScale})`);
   }
 
+  get _previewSource() {
+    return this._preview ?? {sourceView: this.view, sourceRadius: this._relativeRadius(), exploring: this.active && !this.atSavedView};
+  }
+
   /**
    * Draw a draft at its physical size without adding or changing a saved figure.
    * @param {Object} options Figure dimensions and optional appearance and camera settings.
@@ -324,17 +329,30 @@ class Figure {
    * @example cgv.figure.previewFrame({widthMm: 100, heightMm: 100});
    */
   previewFrame(options) {
-    const source = this._preview ?? {sourceView: this.view, sourceRadius: this._relativeRadius(),
-      exploring: this.active && !this.atSavedView};
+    const source = this._previewSource;
     const returning = !options.view && source.explicitView;
     const view = options.view ?? (returning ? source.sourceView : this.view);
     const record = readRecord({...options, name: 'Preview', view});
     const radius = options.view ? undefined : returning ? source.sourceRadius : this._relativeRadius();
-    this._preview = {...source, record, explicitView: Boolean(options.view)};
+    this._preview = {...source, record, resizing: false, explicitView: Boolean(options.view)};
     this._show(record, {radius});
   }
 
-  /** End the draft and restore the working map or selected figure and its original camera. */
+  /** Preview new dimensions of the selected figure at the current camera and magnification.
+   * @param {Object} size Frame dimensions in millimetres.
+   * @returns {void} Redraws without editing the record. Use apply(size) to commit or cancelPreview() to restore it.
+   */
+  previewResize({widthMm, heightMm}) {
+    if (!this.active) { throw new Error('Select a figure before resizing it.'); }
+    if (this._preview?.resizing && this.dimensions.widthMm === widthMm && this.dimensions.heightMm === heightMm) { return; }
+    const record = Object.freeze({...this.current, widthMm, heightMm});
+    frameSize(record, record.layout);
+    const source = this._previewSource;
+    this._preview = {...source, record, resizing: true};
+    this._show(record, {exploring: source.exploring && source.sourceView});
+  }
+
+  /** End the preview and restore the working map or selected figure and its original camera. */
   cancelPreview() {
     if (!this.previewing) { return; }
     const {sourceView, exploring} = this._preview;
@@ -374,14 +392,19 @@ class Figure {
     // Changing the display unit or name leaves the live drawing and camera in place.
     const drawing = ({name, units, ...settings}) => JSON.stringify(settings);
     const sameDrawing = drawing(record) === drawing(this.current);
-    if (sameDrawing && record.name === this.current.name && record.units === this.current.units) {
+    const changed = !sameDrawing || record.name !== this.current.name || record.units !== this.current.units;
+    const preview = this._preview;
+    if (!changed && !preview) {
       if (options.view && !this.atSavedView) { this.goToSavedView(); }
       return;
     }
-    const exploring = !options.view && !this.atSavedView ? this.view : undefined;
-    this._records[this.index] = record;
-    if (!sameDrawing || options.view) { this._show(record, {exploring}); }
-    this.viewer.trigger('figures-update', {index: this.index});
+    const exploring = preview ? preview.exploring && preview.sourceView : !this.atSavedView && this.view;
+    const redraw = preview ? !preview.resizing || drawing(record) !== drawing(preview.record) : !sameDrawing;
+    this._preview = undefined;
+    if (changed) { this._records[this.index] = record; }
+    if (redraw || options.view) { this._show(record, {exploring: !options.view && exploring}); }
+    else if (preview) { this.viewer.trigger('figure-update', {index: this.index, dimensions: this.dimensions}); }
+    if (changed) { this.viewer.trigger('figures-update', {index: this.index}); }
   }
 
   /** Select an existing figure by its zero-based position. Selection is session state.
@@ -471,7 +494,7 @@ class Figure {
         else { this._records[this.index] = Object.freeze({...record, view}); }
       }
       this.restoreView(view);
-      if (!this.previewing) { this._renderedView = record && this.view; }
+      if (!this._previewingDraft) { this._renderedView = record && this.view; }
       if (exploring) { this.restoreView(exploring); }
       if (!this.previewing) { v.trigger('figure-update', {index: this.index, dimensions: this.active ? this.dimensions : null}); }
     } finally {
