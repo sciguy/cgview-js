@@ -679,8 +679,10 @@ class IO {
     const {width, height, record} = frame;
     const svgContext = new SVGContext(width, height);
     this._drawIllustration(svgContext, frame);
+    const svg = svgContext.getSvg?.();
+    // svgcanvas 2.3 serializes an unset underline as the literal string "undefined".
+    svg?.querySelectorAll('text[text-decoration="undefined"]').forEach(text => text.removeAttribute('text-decoration'));
     if (record) {
-      const svg = svgContext.getSvg();
       const {widthMm, heightMm} = record;
       svg.setAttribute('width', widthMm + 'mm');
       svg.setAttribute('height', heightMm + 'mm');

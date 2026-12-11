@@ -762,6 +762,22 @@ describe('IO', () => {
 
   describe('exports', () => {
 
+    test.each(['map', 'figure'])('removes only unset svgcanvas text decorations from a %s export', target => {
+      if (target === 'figure') { cgv.figure.add({widthMm: 89, heightMm: 89}); }
+      cgv.externals.SVGContext = function() {
+        const context = document.createElement('canvas').getContext('2d');
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.innerHTML = '<text text-decoration="undefined">Label</text><text text-decoration="underline">Title</text>';
+        context.getSvg = () => svg;
+        context.getSerializedSvg = () => svg.outerHTML;
+        return context;
+      };
+
+      const result = cgv.io.getSVG();
+      expect(result).toContain('<text>Label</text>');
+      expect(result).toContain('<text text-decoration="underline">Title</text>');
+    });
+
     test.each(['map', 'canvas'])('paints a translucent %s legend once per SVG or PNG export', on => {
       const item = cgv.legend.addItems({name: 'Export legend', swatchColor: 'rgba(10,30,50,0.5)'})[0];
       cgv.legend.update({on, backgroundStyle: 'halo', backgroundColor: 'rgba(255,255,255,0.5)'});
