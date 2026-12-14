@@ -27,6 +27,25 @@ describe('Viewer', () => {
     expect(cgv.features().length).toBe(1);
   });
 
+  test('reserves numbered legend items and feature references in constructor options', () => {
+    const options = {
+      legend: {items: [
+        {name: 'CDS', swatchColor: 'red'},
+        {name: 'cds', swatchColor: 'yellow'},
+        {name: 'CDS-2', swatchColor: 'blue'},
+      ]},
+      features: [{start: 10, stop: 30, legend: 'CDS-2'}, {start: 40, stop: 60, legend: 'CDS-3'}],
+    };
+    const original = JSON.parse(JSON.stringify(options));
+    const cgv = new Viewer('#map', options);
+
+    expect(cgv.legend.items().map(item => item.name)).toEqual(['CDS', 'cds-4', 'CDS-2', 'CDS-3']);
+    expect(cgv.features(1).legendItem).toBe(cgv.legend.items(3));
+    expect(cgv.features(1).legendItem.swatchColor.rgbString).toBe('rgb(0,0,255)');
+    expect(cgv.features(2).legendItem).toBe(cgv.legend.items(4));
+    expect(options).toEqual(original);
+  });
+
   describe('plugins option', () => {
 
     test('installs a single custom plugin', () => {

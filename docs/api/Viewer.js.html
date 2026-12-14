@@ -136,7 +136,7 @@ import Backbone from './Backbone';
 import EventMonitor from './EventMonitor';
 import Messenger from './Messenger';
 import Settings from './Settings';
-import Legend from './Legend';
+import Legend, {resolveLegendNames} from './Legend';
 import Dividers from './Dividers';
 import CenterLine from './CenterLine';
 import Annotation from './Annotation';
@@ -308,7 +308,7 @@ class Viewer {
     // Initialize General Setttings
     this._settings = new Settings(this, options.settings);
     // Initial Legend
-    this._legend = new Legend(this, options.legend);
+    this._legend = new Legend(this, resolveLegendNames(options));
     // Initialize Slot Divider
     this._dividers = new Dividers(this, options.dividers);
     // Initialize Center Line
@@ -752,7 +752,7 @@ class Viewer {
   resize(width, height, keepAspectRatio = true, fast) {
     const viewport = this.figure.viewport;
     this.figure.fit(width || viewport.width, height || viewport.height);
-    if (!this.figure.active) {
+    if (!this.figure._drawingRecord) {
       this._resizeCanvas(this.figure.viewport.width, this.figure.viewport.height, fast);
     }
   }
@@ -863,7 +863,7 @@ class Viewer {
 
     // Special Case for Resizing - we don't want to update width and height separately
     if ((keys.includes('width') &amp;&amp; keys.includes('height')) ||
-      (this.figure.active &amp;&amp; (keys.includes('width') || keys.includes('height')))) {
+      (this.figure._drawingRecord &amp;&amp; (keys.includes('width') || keys.includes('height')))) {
       this.resize(attributes.width, attributes.height);
       keys = keys.filter( i => i !== 'width' &amp;&amp; i !== 'height' );
     }
@@ -2138,7 +2138,7 @@ class Viewer {
       // Special conditions where we do not want to say dataHasChanged
       // Ignore track-update with loadProgress
       const attributeKeys = object &amp;&amp; object.attributes &amp;&amp; Object.keys(object.attributes);
-      if (this.figure.active &amp;&amp; event === 'settings-update' &amp;&amp; attributeKeys?.length === 1 &amp;&amp; attributeKeys[0] === 'format') {
+      if (this.figure._drawingRecord &amp;&amp; event === 'settings-update' &amp;&amp; attributeKeys?.length === 1 &amp;&amp; attributeKeys[0] === 'format') {
         return;
       }
       if ( attributeKeys &amp;&amp; attributeKeys.length === 1 &amp;&amp; attributeKeys[0] === 'loadProgress') {

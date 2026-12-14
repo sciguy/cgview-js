@@ -30,7 +30,7 @@ import Backbone from './Backbone';
 import Annotation from './Annotation';
 import Dividers from './Dividers';
 import { Highlighter } from './Highlighter';
-import Legend from './Legend';
+import Legend, {resolveLegendNames} from './Legend';
 import utils from './Utils';
 import { pngWithResolution } from './Figure';
 import { projectView } from './MapView';
@@ -351,6 +351,7 @@ class IO {
       default:
         throw new Error(`Unknown cgview version '${version.string}'`);
     }
+    if (data.legend) { data.legend = resolveLegendNames(data); }
     return {cgview: this._updateExternalLabels(data, version)};
   }
 

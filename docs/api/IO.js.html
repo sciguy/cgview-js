@@ -129,7 +129,7 @@ import Backbone from './Backbone';
 import Annotation from './Annotation';
 import Dividers from './Dividers';
 import { Highlighter } from './Highlighter';
-import Legend from './Legend';
+import Legend, {resolveLegendNames} from './Legend';
 import utils from './Utils';
 import { pngWithResolution } from './Figure';
 import { projectView } from './MapView';
@@ -450,6 +450,7 @@ class IO {
       default:
         throw new Error(`Unknown cgview version '${version.string}'`);
     }
+    if (data.legend) { data.legend = resolveLegendNames(data); }
     return {cgview: this._updateExternalLabels(data, version)};
   }
 
@@ -611,7 +612,7 @@ class IO {
     const debug = viewer.debug;
     const resumeCanvasDraw = viewer.layout.fullDrawInProgress;
     const figure = viewer.figure;
-    const otherFrame = frame.record &amp;&amp; frame.record !== figure.current;
+    const otherFrame = frame.record &amp;&amp; frame.record !== figure._drawingRecord;
     const live = frame.view &amp;&amp; (otherFrame || !figure.atSavedView) ? {
       view: figure.view, x: viewer.scale.x.domain(), y: viewer.scale.y.domain(),
       width: viewer.width, height: viewer.height,
@@ -778,8 +779,18 @@ class IO {
     const {width, height, record} = frame;
     const svgContext = new SVGContext(width, height);
     this._drawIllustration(svgContext, frame);
+    const svg = svgContext.getSvg?.();
+    // svgcanvas 2.3 serializes an unset underline as the literal string "undefined".
+    svg?.querySelectorAll('text[text-decoration="undefined"]').forEach(text => text.removeAttribute('text-decoration'));
+    // svgcanvas writes an empty dash array for solid strokes. Override any inherited pattern.
+    svg?.querySelectorAll('[stroke-dasharray=""]').forEach(element => {
+      if (element.parentElement?.closest('[stroke-dasharray], [style*="stroke-dasharray"]')) {
+        element.setAttribute('stroke-dasharray', 'none');
+      } else {
+        element.removeAttribute('stroke-dasharray');
+      }
+    });
     if (record) {
-      const svg = svgContext.getSvg();
       const {widthMm, heightMm} = record;
       svg.setAttribute('width', widthMm + 'mm');
       svg.setAttribute('height', heightMm + 'mm');
