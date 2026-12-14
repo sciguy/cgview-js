@@ -352,7 +352,52 @@ class IO {
       default:
         throw new Error(`Unknown cgview version '${version.string}'`);
     }
-    return {cgview: this._updateExternalLabels(data, version)};
+    data = this._updateExternalLabels(data, version);
+    return {cgview: this._updateLegendNames(data)};
+  }
+
+  /**
+   * Keep the first case-insensitive match used by legacy legend lookups.
+   * Number duplicates without taking names from later items or references.
+   * @param {Object} data - Map data after structural JSON upgrades.
+   * @returns {Object} Map data with only the renamed items copied.
+   * @private
+   */
+  _updateLegendNames(data) {
+    const items = data.legend?.items;
+    if (!Array.isArray(items) || items.length < 2) { return data; }
+
+    const reserved = new Set();
+    const duplicates = [];
+    items.forEach(({name = ''}, index) => {
+      const key = String(name).toLowerCase();
+      if (reserved.has(key)) { duplicates.push(index); }
+      reserved.add(key);
+    });
+    if (!duplicates.length) { return data; }
+
+    // References can create legend items implicitly when features and plots load.
+    const reserve = name => {
+      if (typeof name === 'string') { reserved.add(name.toLowerCase()); }
+    };
+    const records = value => Array.isArray(value) ? value : [value];
+    for (const feature of records(data.features)) { reserve(feature?.legend); }
+    for (const plot of records(data.plots)) {
+      reserve(plot?.legend);
+      reserve(plot?.legendPositive);
+      reserve(plot?.legendNegative);
+    }
+
+    const updated = [...items];
+    for (const index of duplicates) {
+      const {name = ''} = items[index];
+      const key = String(name).toLowerCase();
+      let suffix = 2;
+      while (reserved.has(`${key}-${suffix}`)) { suffix += 1; }
+      reserved.add(`${key}-${suffix}`);
+      updated[index] = {...items[index], name: `${name}-${suffix}`};
+    }
+    return {...data, legend: {...data.legend, items: updated}};
   }
 
   /**
