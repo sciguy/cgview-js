@@ -200,14 +200,14 @@ class Selection {
   }
 
   /**
-   * Clear selection when Escape is pressed.
+   * Clear selection on Escape unless a dialog or editor is handling the key.
    * @param {KeyboardEvent} event - Keyboard event.
    */
   handleKeydown(event) {
-    if (!this.enabled) { return; }
-    if (event.key === 'Escape') {
-      this.clear();
-    }
+    if (!this.enabled || event.key !== 'Escape' || event.defaultPrevented) { return; }
+    const target = event.target;
+    if (target?.isContentEditable || target?.closest?.('input, textarea, select, dialog, [role="dialog"], [role="alertdialog"]')) { return; }
+    this.clear();
   }
 
   /**

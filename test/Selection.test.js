@@ -138,6 +138,30 @@ describe('Selection', () => {
     expect(cgv.draw).toHaveBeenCalledTimes(1);
   });
 
+  test('Escape leaves an unselected map unchanged', () => {
+    cgv.selection.enabled = true;
+    cgv.update({ dataHasChanged: false });
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+
+    expect(cgv.dataHasChanged).toBe(false);
+    expect(cgv.draw).not.toHaveBeenCalled();
+  });
+
+  test('Escape in a dialog or editor and cancelled Escape preserve the selection', () => {
+    cgv.selection.enabled = true;
+    features[0].selected = true;
+    document.body.insertAdjacentHTML('beforeend', '<div role="dialog"><span></span></div><input>');
+    for (const target of [document.querySelector('[role="dialog"] span'), document.querySelector('input')]) {
+      target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    }
+    const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+    event.preventDefault();
+    document.dispatchEvent(event);
+
+    expect(features[0].selected).toBe(true);
+    expect(cgv.draw).not.toHaveBeenCalled();
+  });
+
   test('clicking without a feature clears selected features', () => {
     cgv.selection.enabled = true;
     features[0].selected = true;
