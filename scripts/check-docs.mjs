@@ -394,7 +394,9 @@ async function checkMarkdown(context, origin) {
   const [, firstFeatureLine, lastFeatureLine] = featureLink.match(/^#lines\.(\d+)-(\d+)$/);
   const linkedFeature = lines.slice(Number(firstFeatureLine) - 1, Number(lastFeatureLine)).join('\n').trim().replace(/,$/, '');
   assert.deepEqual(JSON.parse(linkedFeature), exampleJSON.cgview.features[0], 'The prose link must highlight the first feature.');
-  assert.equal(ranges.length, 13, 'JSON navigation is incomplete.');
+  assert.equal(ranges.length, 14, 'JSON navigation is incomplete.');
+  assert(ranges.some(({name}) => name === 'figures'), 'Missing figures sidebar link.');
+  assert.equal(await page.locator('#lines a[href="api/Figure.html"]').textContent(), '"figures"');
   for (const { name, range: [start, end] } of ranges) {
     assert(lines[start - 1]?.includes(`"${name}":`), `JSON link for ${name} starts at the wrong line.`);
     if (end) assert(/^\s*[}\]]/.test(lines[end - 1]), `JSON link for ${name} ends at the wrong line.`);
@@ -409,8 +411,9 @@ async function checkMarkdown(context, origin) {
   await page.waitForFunction(() => window.cgv?.features().length > 0);
   const loaded = await page.evaluate((json) => {
     cgv.io.loadJSON(json);
-    return { features: cgv.features().length, length: cgv.sequence.length };
+    return { features: cgv.features().length, length: cgv.sequence.length, figures: cgv.figure.toJSON() };
   }, exampleJSON);
+  assert.deepEqual(loaded.figures, exampleJSON.cgview.figures, 'JSON example lost figures during import.');
   assert.equal(loaded.features, exampleJSON.cgview.features.length, 'JSON example lost features during import.');
   assert(loaded.length >= Math.max(...exampleJSON.cgview.features.map((feature) => feature.stop)),
     'JSON example sequence is shorter than its feature coordinates.');

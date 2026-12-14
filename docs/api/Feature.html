@@ -102,7 +102,10 @@
     Feature
     </h2>
 
-        <div class="class-description"><p>A Feature is a region on the map with a start and stop position.</p>
+        <div class="class-description"><p>A Feature is a region on the map with a start and stop position.
+When <code>start</code> exceeds <code>stop</code>, the feature wraps across its contig's origin
+on both circular and linear maps. If the contig's <a href="Contig.html#topology">topology</a>
+is linear or unknown, CGView warns and preserves the coordinates and topology.</p>
 <h3>Action and Events</h3>
 <table>
 <thead>
@@ -289,7 +292,7 @@
 
 
         <div class="tag-source">
-            <a href="Feature.js.html">Feature.js</a>, <a href="Feature.js.html#line84">line 84</a>
+            <a href="Feature.js.html">Feature.js</a>, <a href="Feature.js.html#line87">line 87</a>
         </div>
 
     </div>
@@ -1215,7 +1218,7 @@ To get the full length of the feature on the map, use <a href="#fullLength">full
 
 <dt>
     <div class="nameContainer">
-        <h4 class="name" id="locations">locations<span class="type-signature type number">Number</span> </h4>
+        <h4 class="name" id="locations">locations<span class="type-signature type array">Array</span> </h4>
     </div>
 
 
@@ -1223,19 +1226,11 @@ To get the full length of the feature on the map, use <a href="#fullLength">full
 <dd>
 
     <div class="description">
-        <p>Get or set the locations of the feature in basepair (bp).
-An array of arrays where each sub-array contains the start and stop positions
-(e.g. [[1, 100], [200, 300]]).
-All start and stop positions are assumed to be going in a clockwise direction.
-Locations shouldn't overlap the origin but can overlap each other (e.g. due to ribosomal slippage).
-Locations are ignored unless there is more than one location.
-Validations:</p>
-<ul>
-<li>that each array has 2 numbers</li>
-<li>start must be less than stop
-TODO:</li>
-<li>order of locations should be checked?</li>
-</ul>
+        <p>Ordered pairs of start and stop positions on the contig.
+Each pair must start at or before its stop. A feature can cross the origin
+between pairs. For example, on a 1,000 bp contig, <code>[[950, 1000], [1, 50]]</code>
+spans the last 51 bases and the first 50 bases.
+Locations can overlap each other, as in ribosomal slippage.</p>
     </div>
 
 
@@ -2624,7 +2619,7 @@ the reverse strand. The setter also accepts '+' and '-'. Defaults to 1.</p>
 
 
         <div class="tag-source">
-            <a href="Feature.js.html">Feature.js</a>, <a href="Feature.js.html#line892">line 892</a>
+            <a href="Feature.js.html">Feature.js</a>, <a href="Feature.js.html#line889">line 889</a>
         </div>
 
     </div>
@@ -2741,7 +2736,7 @@ in which case the feature will only be highlighted on the slot.</p>
 
 
         <div class="tag-source">
-            <a href="Feature.js.html">Feature.js</a>, <a href="Feature.js.html#line1001">line 1001</a>
+            <a href="Feature.js.html">Feature.js</a>, <a href="Feature.js.html#line998">line 998</a>
         </div>
 
     </div>
@@ -3030,7 +3025,7 @@ in which case the feature will only be highlighted on the slot.</p>
 
 
         <div class="tag-source">
-            <a href="Feature.js.html">Feature.js</a>, <a href="Feature.js.html#line991">line 991</a>
+            <a href="Feature.js.html">Feature.js</a>, <a href="Feature.js.html#line988">line 988</a>
         </div>
 
     </div>
@@ -3101,7 +3096,7 @@ in which case the feature will only be highlighted on the slot.</p>
 
 
         <div class="tag-source">
-            <a href="Feature.js.html">Feature.js</a>, <a href="Feature.js.html#line976">line 976</a>
+            <a href="Feature.js.html">Feature.js</a>, <a href="Feature.js.html#line973">line 973</a>
         </div>
 
     </div>
@@ -3172,7 +3167,7 @@ in which case the feature will only be highlighted on the slot.</p>
 
 
         <div class="tag-source">
-            <a href="Feature.js.html">Feature.js</a>, <a href="Feature.js.html#line138">line 138</a>
+            <a href="Feature.js.html">Feature.js</a>, <a href="Feature.js.html#line141">line 141</a>
         </div>
 
     </div>
@@ -3275,7 +3270,7 @@ in which case the feature will only be highlighted on the slot.</p>
 
 
         <div class="tag-source">
-            <a href="Feature.js.html">Feature.js</a>, <a href="Feature.js.html#line958">line 958</a>
+            <a href="Feature.js.html">Feature.js</a>, <a href="Feature.js.html#line955">line 955</a>
         </div>
 
     </div>
@@ -3348,7 +3343,7 @@ FIXME: this will not return the tracks for features on tracks with 'from' = 'seq
 
 
         <div class="tag-source">
-            <a href="Feature.js.html">Feature.js</a>, <a href="Feature.js.html#line1041">line 1041</a>
+            <a href="Feature.js.html">Feature.js</a>, <a href="Feature.js.html#line1038">line 1038</a>
         </div>
 
     </div>
@@ -3504,7 +3499,7 @@ geneticCode (provided to translate method) &gt; geneticCode (of Feature) &gt; ge
 
 
         <div class="tag-source">
-            <a href="Feature.js.html">Feature.js</a>, <a href="Feature.js.html#line692">line 692</a>
+            <a href="Feature.js.html">Feature.js</a>, <a href="Feature.js.html#line689">line 689</a>
         </div>
 
     </div>

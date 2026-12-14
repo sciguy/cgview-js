@@ -138,7 +138,37 @@ export function pngWithResolution(bytes, dpi) {
   return new Blob(parts, {type: 'image/png'});
 }
 
-/** Named publication figures and their shared drawing surface. A selection lasts for the current session. */
+/**
+ * Use `cgv.figure` to manage the named figures saved in `cgview.figures`.
+ * Each figure stores a name, dimensions in millimetres (`widthMm`, `heightMm`)
+ * and a `view`. See the [Publication figures tutorial](../tutorials/details-figures.html)
+ * for examples of creating, saving and exporting figures.
+ *
+ * ### Print settings
+ *
+ * The frame includes its margins and uses 96 drawing units per inch.
+ * Omitted settings inherit the map's appearance. Text sizes and line widths
+ * are in points (72 per inch).
+ *
+ * Optional group | Fields and behavior
+ * ---------------|--------------------
+ * `textSizePt` | Set sizes for `featureLabels`, `ruler`, `legend` and `captions`. Each retains its font family and style.
+ * `lineWidthPt` | Set widths for `backbone`, `labelConnector`, `trackDivider`, `slotDivider`, `featureOutline` and `majorTick`.
+ * `layout` | `marginMm` sets the inset on each edge. `boxPaddingMm` sets padding inside legends and captions. `minInlineLabelPt` limits inline label shrinking (default 6 pt or the original size if smaller).
+ *
+ * Include `layout: {}` to enable the following rules with default spacing.
+ * Omit `layout` in JSON to use the map's usual layout. When editing a figure,
+ * [apply()](#apply) keeps omitted groups and removes a group set to `null`.
+ *
+ * - Track names use the feature label size and retain their own font family and style.
+ * - Major ticks are half the ruler font size, with a minimum length of 3 pt.
+ *   Minor ticks use 60% of the major tick length and 80% of its width.
+ * - The full reference length determines the ruler unit (bp, kb, Mb or Gb) at every zoom.
+ *   Tick spacing sets decimal precision. Labels skip ticks as needed to fit.
+ *   Contig coordinates still restart at each contig origin.
+ * - On linear figures, captions at the map edge can move vertically to clear ruler
+ *   values without changing the saved anchor or offset.
+ */
 class Figure {
   constructor(viewer) {
     this.viewer = viewer;

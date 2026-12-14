@@ -127,6 +127,9 @@ import utils from './Utils';
 
 /**
  * A Feature is a region on the map with a start and stop position.
+ * When `start` exceeds `stop`, the feature wraps across its contig's origin
+ * on both circular and linear maps. If the contig's [topology](Contig.html#topology)
+ * is linear or unknown, CGView warns and preserves the coordinates and topology.
  *
  * ### Action and Events
  *
@@ -486,17 +489,11 @@ class Feature extends CGObject {
   }
 
   /**
-   * @member {Number} - Get or set the locations of the feature in basepair (bp).
-   *   An array of arrays where each sub-array contains the start and stop positions
-   *   (e.g. [[1, 100], [200, 300]]).
-   *   All start and stop positions are assumed to be going in a clockwise direction.
-   *   Locations shouldn't overlap the origin but can overlap each other (e.g. due to ribosomal slippage).
-   *   Locations are ignored unless there is more than one location.
-   *   Validations:
-   *   - that each array has 2 numbers
-   *   - start must be less than stop
-   *   TODO:
-   *   - order of locations should be checked?
+   * @member {Array} - Ordered pairs of start and stop positions on the contig.
+   * Each pair must start at or before its stop. A feature can cross the origin
+   * between pairs. For example, on a 1,000 bp contig, `[[950, 1000], [1, 50]]`
+   * spans the last 51 bases and the first 50 bases.
+   * Locations can overlap each other, as in ribosomal slippage.
    */
   get locations() {
     return this._locations || [[this.start, this.stop]];

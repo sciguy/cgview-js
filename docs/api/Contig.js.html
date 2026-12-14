@@ -278,7 +278,8 @@ class Contig extends CGObject {
 
   /**
    * @member {String} - Biological topology: circular, linear, or unknown.
-   * Changes queue warnings for wrapped features without changing their coordinates or the display format.
+   * CGView saves topology on each contig in JSON, even for a single sequence.
+   * Changing topology can trigger warnings for wrapped features. Their coordinates and the map format stay the same.
    */
   get topology() {
     return this._topology;

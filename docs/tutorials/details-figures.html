@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <script src="../scripts/theme.js"></script>
+    <!-- Required meta tags -->
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- Icon -->
+    <link rel="shortcut icon" type="image/png" href="../images/logo-tab.png">
+
+    <!-- CG Apps Logo -->
+    <script src='../scripts/logo.js'></script>
+    <link href="../styles/logo.css" rel="stylesheet">
+
+    <!-- Bootstrap CSS -->
+    <link href="../styles/bootstrap.min.css" rel="stylesheet">
+
+    <link rel="stylesheet" href="../styles/prism.css" />
+    <!-- <link rel="stylesheet" href="../styles/tables.css" /> -->
+    <link rel="stylesheet" href="../styles/general.css" />
+    <script src='../scripts/markdown-it.min.js'></script>
+    <script src='../scripts/general.js'></script>
+
+    <!-- Plausible Analytics -->
+    <script defer data-domain="js.cgview.ca" src="https://stats.stothardresearch.ca/js/plausible.outbound-links.js"></script>
+
+    <title>Publication Figures | CGView.js Tutorials</title>
+  </head>
+  <body>
+    <!-- Nav Bar -->
+    <nav class="navbar navbar-expand-sm navbar-dark bg-dark fixed-top">
+      <div class="container-fluid">
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavDropdown" aria-controls="navbarNavDropdown" aria-expanded="false" aria-label="Toggle navigation">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <!-- CG Apps Logo -->
+        <div id="logo-container">
+          <div class="logo-wrap">
+            <a href="/" id="app-logo" aria-haspopup="true" aria-expanded="false">
+              <img src="../images/cgview-logo.png" alt="CG Apps" />
+            </a>
+            <div id="cg-apps" role="menu" aria-label="CG Apps">
+              <a role="menuitem" href="https://js.cgview.ca"><img src='../images/cgview-logo.png' />CGView.js</a>
+              <a role="menuitem" href="https://parse.cgview.ca"><img src='../images/cgparse-logo.png' />CGParse.js</a>
+            </div>
+          </div>
+          <a class="navbar-brand" href="../index.html">CGView.js</a>
+        </div>
+
+        <!-- Docs Toggle -->
+        <button class="btn sidebar-toggle d-sm-none collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar-nav" aria-controls="sidebar-nav" aria-expanded="false" aria-label="Toggle docs navigation">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" class="bi bi-expand" fill="currentColor" viewBox="0 0 16 16"> <title>Expand</title> <path fill-rule="evenodd" d="M1 8a.5.5 0 0 1 .5-.5h13a.5.5 0 0 1 0 1h-13A.5.5 0 0 1 1 8zM7.646.146a.5.5 0 0 1 .708 0l2 2a.5.5 0 0 1-.708.708L8.5 1.707V5.5a.5.5 0 0 1-1 0V1.707L6.354 2.854a.5.5 0 1 1-.708-.708l2-2zM8 10a.5.5 0 0 1 .5.5v3.793l1.146-1.147a.5.5 0 0 1 .708.708l-2 2a.5.5 0 0 1-.708 0l-2-2a.5.5 0 0 1 .708-.708L7.5 14.293V10.5A.5.5 0 0 1 8 10z"></path> </svg>
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" class="bi bi-collapse" fill="currentColor" viewBox="0 0 16 16"> <title>Collapse</title> <path fill-rule="evenodd" d="M1 8a.5.5 0 0 1 .5-.5h13a.5.5 0 0 1 0 1h-13A.5.5 0 0 1 1 8zm7-8a.5.5 0 0 1 .5.5v3.793l1.146-1.147a.5.5 0 0 1 .708.708l-2 2a.5.5 0 0 1-.708 0l-2-2a.5.5 0 1 1 .708-.708L7.5 4.293V.5A.5.5 0 0 1 8 0zm-.5 11.707l-1.146 1.147a.5.5 0 0 1-.708-.708l2-2a.5.5 0 0 1 .708 0l2 2a.5.5 0 0 1-.708.708L8.5 11.707V15.5a.5.5 0 0 1-1 0v-3.793z"></path> </svg>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNavDropdown">
+          <div class="navbar-nav">
+            <a class="nav-link" href="../examples/index.html">Examples</a>
+            <a class="nav-link active" aria-current="page" href="index.html">Tutorials</a>
+            <a class="nav-link" href="../docs.html">Docs</a>
+            <a class="nav-link" href="../api/index.html">API</a>
+            <a class="nav-link" href="../json.html">JSON</a>
+            <a class="nav-link" href="../test/index.html">Test</a>
+            <a class="nav-link github-logo" href="https://github.com/sciguy/cgview-js"><img src='../images/GitHub-Mark-Light-64px.png' /></a>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Side Nav -->
+    <nav id='sidebar-nav' class='collapse'>
+      <ul id='gumshoe-list' class='sidebar-list'>
+        <li><a class="side-link nav-index" href="index.html">Index</a></li>
+        <p>Tutorials</p>
+        <li><a class="side-link indent" href="tutorial-installation.html">Installation</a></li>
+        <li><a class="side-link indent" href="tutorial-basic.html">Basic Map</a></li>
+        <li><a class="side-link indent" href="tutorial-sequence.html">Sequence Map</a></li>
+        <li><a class="side-link indent" href="tutorial-json.html">JSON Map</a></li>
+        <li><a class="side-link indent" href="tutorial-cgparse.html">CGParse.js</a></li>
+        <li><a class="side-link indent" href="tutorial-controls.html">Map Controls</a></li>
+        <p>Details</p>
+        <li><a class="side-link indent" href="details-json-files.html">JSON Files</a></li>
+        <li><a class="side-link indent" href="details-meta-data.html">Meta & Qualifiers</a></li>
+        <li><a class="side-link indent" href="details-map-scales.html">Map Scales</a></li>
+        <li><a class="side-link indent" href="details-themes.html">Themes</a></li>
+        <li class='active'><a aria-current="page" class="side-link indent" href="details-figures.html">Publication Figures</a></li>
+        <li><a class="side-link indent" href="details-plugins.html">Plugins (Beta)</a></li>
+      </ul>
+    </nav>
+
+    <main>
+      <!-- Processed Markdown will be inserted here -->
+      <div id='markdown-out'></div>
+    </main>
+
+    <div id='markdown-in' style='display:none;'>
+
+# Publication figures
+
+A figure saves a map view at a fixed print size. You can prepare a circular
+overview and a linear detail from the same map. Both use the same sequence,
+features, tracks, captions, legend and center line. Edits to those elements
+appear in both figures.
+
+## Save a view
+
+Start with a loaded viewer named `cgv`. Pan and zoom to the region you want
+to show, then save it in a frame 183 mm wide and 80 mm high.
+
+```js
+const index = cgv.figure.add({
+  name: 'Detail',
+  widthMm: 183,
+  heightMm: 80,
+  layout: {marginMm: 3, boxPaddingMm: 1},
+  textSizePt: {featureLabels: 7, ruler: 5},
+  lineWidthPt: {labelConnector: 0.5, majorTick: 0.5}
+});
+```
+
+[`add()`](../api/Figure.html#add) selects the figure and returns its zero-based
+index. To copy a bookmark, include `view: cgv.bookmarks(1)` in the options.
+You can then edit or delete the bookmark without changing the figure.
+
+The frame fits the browser by default. To inspect small details, set
+`cgv.figure.magnification = 2`. This displays two CSS pixels per drawing unit
+without changing the saved view or print size. Set it to `'fit'` to fit the
+frame again.
+
+## Adjust the saved position
+
+Panning and zooming let you explore the map while preserving the saved position.
+Use the following methods to save or revisit a view.
+
+| Action | Method |
+| --- | --- |
+| Save the new position | `cgv.figure.setSavedView()` |
+| Return to the saved position over half a second | `cgv.figure.goToSavedView(500)` |
+| Return to the working map and its original view | `cgv.figure.release()` |
+| Reopen the figure | `cgv.figure.select(index)` |
+
+## Export a figure
+
+You can export a saved figure by index even while viewing another part of the
+map. This example returns to the working map and downloads the saved detail at
+300 dpi. Run it in an async function or in a browser console that supports
+`await`.
+
+```js
+cgv.figure.release();
+const png = await cgv.io.getFigurePNG(300, {target: index});
+cgv.io.download(png, 'detail.png', 'image/png');
+```
+
+The PNG measures 2161 × 945 pixels. SVG preserves the frame's physical dimensions.
+With [SVG export enabled](tutorial-installation.html#svg-support), use the figure index for the
+saved position or `target: 'current'` for the live pan and zoom across the full frame.
+
+```js
+cgv.io.downloadSVG('detail.svg', {target: index});
+cgv.io.downloadSVG('current-view.svg', {target: 'current'});
+```
+
+See [getFigurePNG()](../api/IO.html#getFigurePNG) and
+[downloadSVG()](../api/IO.html#downloadSVG) for export options.
+
+## Save figures with a map
+
+Saving the map writes the saved positions to `cgview.figures`. The selected
+figure, screen magnification, export target and PNG resolution are session
+choices. Opening a map restores automatic sizing and resets magnification to
+`'fit'`.
+
+The [JSON example](../json.html) includes an overview. To add a linear detail
+centered on base 3,500, replace the `figures` property inside `cgview` with
+the one below.
+
+```json
+{
+  "figures": [
+    {
+      "name": "Overview", "widthMm": 89, "heightMm": 89,
+      "view": {"format": "circular", "bp": 0, "zoom": 1, "bbOffset": 0}
+    },
+    {
+      "name": "Detail", "widthMm": 183, "heightMm": 80,
+      "aspectRatioLocked": true,
+      "view": {"format": "linear", "bp": 3500, "zoom": 10, "bbOffset": 35},
+      "layout": {"marginMm": 3, "boxPaddingMm": 1},
+      "textSizePt": {"featureLabels": 7, "ruler": 5},
+      "lineWidthPt": {"labelConnector": 0.5, "majorTick": 0.5}
+    }
+  ]
+}
+```
+
+The frame dimensions are always in millimetres. Set `units` to `"in"` to
+display measurements in inches. The default is `"mm"`. The optional
+`aspectRatioLocked` flag records whether the editor keeps the width and
+height in proportion when resizing.
+
+The view uses bookmark coordinates. `bp` is the base at the center and can
+be fractional. A value of zero centers the map origin. `zoom` sets the map
+zoom and `bbOffset` gives the signed offset from the frame center to the
+backbone in logical pixels. When the center falls in a contig gap,
+`displayPosition` replaces `bp` with a fraction of the linear span or circle.
+
+The overview uses the map's usual layout. The detail adds margins and print
+sizes. Its ruler uses one unit across zoom levels and spaces labels to fit.
+See the [Figure API](../api/Figure.html) for layout, text size and line width options.
+
+    </div> <!-- End of markdown in -->
+
+    <script>
+      tutorialMarkdown(false);
+    </script>
+
+    <script src="../scripts/prism.js"></script>
+
+    <!-- Bootstrap JavaScript -->
+    <script src="../scripts/bootstrap.min.js"></script>
+
+  </body>
+</html>

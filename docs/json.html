@@ -89,90 +89,11 @@ Data can be loaded from a JavaScript object literal or a JSON string using [IO.l
 The two formats are very similar and can be converted using JSON.parse and JSON.stringify.
 The example below is valid JSON and shows some of the possible options for each key.
 Click on a key (e.g. backbone, captions, etc) for options and defaults.
-It uses a contig length without sequence data. To include sequence data, provide
-the complete sequence in a contig's `seq` property instead of `length`.
-
-The optional `theme` section is omitted from this example. See the
-[theme tutorial](tutorials/details-themes.html#saving-and-loading) for theme
-definitions and how they are saved with a map.
-
-Each contig can specify `topology`: `"circular"`, `"linear"`, or `"unknown"`
-(the default). This describes the sequence independently of `settings.format`,
-which controls the map's circular or linear display. For single-sequence input
-using `sequence.seq` or `sequence.length`, `sequence.topology` supplies the sole
-contig's topology. Saved JSON stores topology on each contig.
-
-A feature whose `start` is greater than its `stop` wraps within its owning
-contig in either display format. CGView logs a warning when that contig's
-topology is linear or unknown, while preserving both coordinates and topology.
-Warnings are grouped during import and suppressed for unchanged features on
-subsequent redraws. Ordered `locations` may cross the contig origin between
-locations; each individual location still has its start at or before its stop.
 
 The following two options are available for most sections of the JSON but are
-only present when they have non-default values (see the first [feature](#lines.140-153) for an example with non-default values):
+only present when they have non-default values (see the first [feature](#lines.112-125) for an example with non-default values):
 - _visible_ [Default: true]
 - _meta_ [Default: {}].  The _meta_ key is a place to store [user/app-defined meta data](tutorials/details-meta-data.html).
-
-Ruler labels can be placed `inside`, `outside`, on `both` sides, or hidden with
-`none` while retaining the ruler ticks. Their orientation can be `horizontal`
-or `curved` (the default); curved labels follow circular maps and fall back to horizontal text
-in linear maps.
-
-Set `ruler.coordinateSystem` to `"contig"` to restart tick positions and labels
-at base 1 of each contig's displayed sequence. The default, `"map"`, uses
-cumulative map coordinates. Both modes use bp units and work in circular and
-linear maps, with or without gaps. In contig mode, the tick interval is shared
-across the visible span; zoom in to see more detail on short contigs.
-
-Captions and the legend default to a rectangular background (`backgroundStyle: "rect"`).
-Use `"halo"` for text halos and, in the legend, swatch outlines. Omit `backgroundColor`
-to inherit the current map background color, including future changes.
-
-Feature and backbone borders use automatic colors when `settings.borderColor`
-is omitted or `null`. Each fill is blended 50% toward black on light backgrounds
-or white on dark backgrounds, preserving opacity. Saved maps use `null` for this
-automatic mode; an explicit color applies the same border color to all elements.
-
-Segmented maps can set `sequence.contigSettings.gap` to a number from `0` to `1`, shared by
-circular and linear formats. Zero disables gaps; 1 reserves half the display span
-for gaps. The default is omitted when saving. Circular maps have a gap after every
-visible contig; linear maps have gaps only between contigs. Biological lengths and
-coordinates remain unchanged. See the [contig example](examples/example-contigs.html#segmented-maps).
-
-Set `sequence.contigSettings.showEdges` to `true` to draw lines across the tracks at both
-edges of each visible contig. Lines are radial on circular maps and vertical on
-linear maps. Set `sequence.contigSettings.edgeColor` and `sequence.contigSettings.edgeThickness`
-to override their color and pixel width. Omit either option or set it to `null`
-to follow the corresponding `dividers.track` value, including future changes.
-Inherited values are omitted when saving, or written as `null` with
-`includeDefaults`. A thickness of `0` hides the lines. Widths stay fixed during
-zoom, and the track divider's visibility does not affect contig lines.
-This also works when `sequence.contigSettings.gap` is zero; shared edges have one line.
-The default is `false`.
-
-Set `sequence.contigSettings.showLabels` to `true` to show full contig names.
-Each name starts at its contig's midpoint. As you zoom or pan, it moves toward
-the middle of the visible portion. If a circular contig has several visible
-arcs, the longest arc with room for the name is tried first.
-Set `sequence.contigSettings.labelFont` to
-a `family,style,size` string such as `serif,italic,16`. The default font is
-`sans-serif,bold,12`. Names appear when they fit their contig and viewport and
-leave room for other names, captions and the legend. They also work with gaps off.
-
-Set `sequence.contigSettings.labelPosition` to `inside` (default), `outside`, or
-`both`. On a linear map, inside is below the tracks and outside is above them.
-With `both`, each side is checked independently. Outside contig names clear
-the outer ruler and reserve their text area before feature labels are placed.
-Feature leader lines can pass behind a contig name's halo.
-
-The same `sequence.contigSettings.labelOrientation` applies to both formats.
-
-| Value | Circular maps | Linear maps |
-| --- | --- | --- |
-| `curved` | Follows the contig arc | Reads left to right |
-| `radial` (default) | Extends along a spoke on the selected side of the ruler | Reads bottom to top above the contig and top to bottom below it |
-| `horizontal` | Reads left to right | Reads left to right |
 
 ```json
 {
@@ -187,15 +108,9 @@ The same `sequence.contigSettings.labelOrientation` applies to both formats.
             "geneticCode": "11",
             "backgroundColor": "rgba(255,255,255,1)",
             "showShading": true,
-            "showTrackLabels": true,
-            "showBorder": false,
-            "borderColor": null,
-            "borderThickness": 1,
-            "adaptiveBorderThickness": true,
             "arrowHeadLength": 0.3,
             "initialMapThicknessProportion": 0.1,
-            "maxMapThicknessProportion": 0.5,
-            "maxSlotThickness": 50
+            "maxMapThicknessProportion": 0.5
         },
         "backbone": {
             "color": "rgba(128,128,128,1)",
@@ -204,16 +119,10 @@ The same `sequence.contigSettings.labelOrientation` applies to both formats.
         },
         "ruler": {
             "font": "sans-serif,plain,10",
-            "color": "rgba(0,0,0,1)",
-            "coordinateSystem": "map",
-            "labelPosition": "inside",
-            "labelOrientation": "curved"
+            "color": "rgba(0,0,0,1)"
         },
         "annotation": {
-            "font": "sans-serif,plain,12",
-            "labelPosition": "auto",
-            "inlineLabelAllowShrinking": true,
-            "inlineLabelAllowTruncation": false
+            "font": "sans-serif,plain,12"
         },
         "dividers": {
             "track": {
@@ -234,7 +143,6 @@ The same `sequence.contigSettings.labelOrientation` applies to both formats.
                 "textAlignment": "left",
                 "font": "sans-serif,plain,24",
                 "fontColor": "rgba(255,165,0,1)",
-                "backgroundStyle": "rect",
                 "backgroundColor": "rgba(255,255,255,0.4)"
             }
         ],
@@ -243,16 +151,13 @@ The same `sequence.contigSettings.labelOrientation` applies to both formats.
             "textAlignment": "left",
             "defaultFont": "sans-serif,plain,14",
             "defaultFontColor": "rgba(0,0,0,1)",
-            "defaultDecoration": "auto",
             "defaultMinArcLength": 0,
-            "backgroundStyle": "rect",
             "backgroundColor": "rgba(255,255,255,0.75)",
             "items": [
                 {
                     "name": "CDS",
                     "decoration": "arrow",
-                    "swatchColor": "rgba(127,127,204,0.5)",
-                    "fontColorOpacity": 0.75
+                    "swatchColor": "rgba(0,0,153,0.5)"
                 },
                 {
                     "name": "rRNA",
@@ -266,33 +171,8 @@ The same `sequence.contigSettings.labelOrientation` applies to both formats.
         "sequence": {
             "color": "rgb(0,0,0)",
             "font": "sans-serif,plain,14",
-            "baseDisplayMode": "coloredBoxes",
-            "baseTextOrientation": "curved",
-            "baseColors": {
-                "onLight": {
-                    "A": "#15803d",
-                    "C": "#1d4ed8",
-                    "G": "#a16207",
-                    "T": "#b91c1c",
-                    "ambiguous": "#475569"
-                },
-                "onDark": {
-                    "A": "#9aff9a",
-                    "C": "#60a5fa",
-                    "G": "#fbbf24",
-                    "T": "#f87171",
-                    "ambiguous": "#cbd5e1"
-                }
-            },
             "contigSettings": {
-                "gap": 0,
-                "showEdges": false,
-                "edgeColor": null,
-                "edgeThickness": null,
-                "showLabels": false,
-                "labelFont": "sans-serif,bold,12",
-                "labelOrientation": "radial",
-                "labelPosition": "inside"
+                "gap": 0
             },
             "contigs": [
                 {
@@ -311,6 +191,19 @@ The same `sequence.contigSettings.labelOrientation` applies to both formats.
                 "name": "Bookmark-1",
                 "shortcut": "1",
                 "zoom": 1.685
+            }
+        ],
+        "figures": [
+            {
+                "name": "Overview",
+                "widthMm": 89,
+                "heightMm": 89,
+                "view": {
+                    "format": "circular",
+                    "bp": 0,
+                    "zoom": 1,
+                    "bbOffset": 0
+                }
             }
         ],
         "features": [
@@ -356,83 +249,6 @@ The same `sequence.contigSettings.labelOrientation` applies to both formats.
 }
 ```
 
-## Publication figures
-
-The optional `cgview.figures` array saves named compositions of the same map.
-Opening a document starts in automatic sizing. Selecting a figure fixes its outer
-dimensions at 96 drawing units per inch. By default the frame fits the browser.
-For a fixed screen scale, set `cgv.figure.magnification` to `1` or `2`
-CSS pixels per drawing unit. Loading a document resets this choice to `'fit'`.
-The optional `units` field selects the display unit (`"mm"` by default or `"in"`).
-The physical dimensions in `widthMm` and `heightMm` are always millimetres.
-SVG uses the saved millimetres and PNG uses the resolution
-chosen at export.
-
-```json
-{
-  "figures": [
-    {
-      "name": "Overview", "widthMm": 89, "heightMm": 89,
-      "view": {"format": "circular", "bp": 0, "zoom": 1, "bbOffset": 0}
-    },
-    {
-      "name": "32 to 42 kb", "widthMm": 183, "heightMm": 80, "aspectRatioLocked": true,
-      "view": {"format": "linear", "bp": 37000, "zoom": 10, "bbOffset": 35},
-      "layout": {"marginMm": 3, "boxPaddingMm": 1},
-      "textSizePt": {"featureLabels": 7, "ruler": 5},
-      "lineWidthPt": {"labelConnector": 0.5, "majorTick": 0.5}
-    }
-  ]
-}
-```
-
-The view copies bookmark coordinates. `bp` can be fractional, `zoom` is the
-map zoom, and `bbOffset` is the signed distance between the frame center and the
-backbone in logical pixels. A `bp` of zero centers the map origin. For a frame
-centered in a drawn contig gap, `displayPosition` replaces `bp` with a fraction
-along the linear span or around the circle. A figure can use an existing bookmark
-even if the user later edits or deletes the bookmark.
-
-| Optional group | Fields and behavior |
-| --- | --- |
-| `textSizePt` | Print sizes for `featureLabels`, `ruler`, `legend`, and `captions`. Each keeps its underlying font family and style. |
-| `lineWidthPt` | Print weights for `backbone`, `labelConnector`, `trackDivider`, `slotDivider`, `featureOutline`, and `majorTick`. |
-| `layout` | `marginMm` sets the inset on each edge. `boxPaddingMm` sets padding inside legends and captions. `minInlineLabelPt` sets the shrinking floor for inline labels (default 6 pt). |
-
-Figures and their exports use the viewer's current center line settings.
-Omitted overrides follow the working map. Sequence, features, tracks, captions,
-and legend items remain shared. Panning and zooming explore the selected figure.
-Saving the map or exporting a named figure uses its saved position. Call
-`figure.setSavedView()` to capture the live position or pass an edited view.
-`figure.goToSavedView(500)` moves back to the saved position in half a second.
-Returning to Map restores the working camera and appearance. The editor selection,
-export target, and PNG resolution are session choices. A saved figure can be
-exported by index from anywhere in the map. An export with `target: 'current'`
-uses the live genomic pan and zoom across the full drawing frame at any screen scale.
-
-With a layout, track names follow the feature-label size and retain their own family
-and style. Major ticks are half the ruler font size with a 3 pt minimum. Minor ticks
-are 60% of the major length and 80% of the major width. An empty layout enables these
-derived rules. The ruler shows one position indicator in bp, kb, Mb, or Gb, chosen
-from the full reference length. Numeric labels on either side use that unit at
-every zoom level. Tick spacing determines decimal precision, and contig
-coordinates still restart at each contig origin. Printed numbers are spaced to
-fit while the ticks follow the regular base-pair grid. On linear figures, a caption positioned off the map edge
-moves vertically within the frame when it covers a ruler value. Its saved genomic
-anchor and offset still describe the author's chosen position.
-Omitting the layout when loading a map preserves the ordinary drawing
-rules. When editing a figure with `figure.apply()`, omitted layout keeps its current
-value and `layout: null` removes the rules while retaining the physical frame.
-
-```js
-// Save the current view, or supply view: cgv.bookmarks(1) to copy a bookmark.
-const index = cgv.figure.add({name: 'Detail', widthMm: 183, heightMm: 80});
-cgv.figure.release();
-const png = await cgv.io.getFigurePNG(300, {target: index});
-cgv.io.download(png, 'figure.png', 'image/png');
-cgv.io.downloadSVG('current-view.svg', {target: 'current'});
-```
-
 <br /><br />
 
     </div> <!-- End of markdown in -->
@@ -445,6 +261,7 @@ cgv.io.downloadSVG('current-view.svg', {target: 'current'});
           case '"settings"':    return `<a class="json-link" href="api/Settings.html">${content}</a>`;
           case '"backbone"':    return `<a class="json-link" href="api/Backbone.html">${content}</a>`;
           case '"bookmarks"':   return `<a class="json-link" href="api/Bookmark.html">${content}</a>`;
+          case '"figures"':     return `<a class="json-link" href="api/Figure.html">${content}</a>`;
           case '"ruler"':       return `<a class="json-link" href="api/Ruler.html">${content}</a>`;
           case '"annotation"':  return `<a class="json-link" href="api/Annotation.html">${content}</a>`;
           case '"dividers"':    return `<a class="json-link" href="api/Dividers.html">${content}</a>`;
@@ -498,7 +315,7 @@ cgv.io.downloadSVG('current-view.svg', {target: 'current'});
     <script>
       // Get line number for each sidebar nav link property
       const properties = ['settings', 'backbone', 'ruler', 'annotation', 'dividers',
-				'captions', 'legend', 'sequence', 'bookmarks', 'features', 'plots', 'tracks',
+				'captions', 'legend', 'sequence', 'bookmarks', 'figures', 'features', 'plots', 'tracks',
       ];
       const json = outEl.innerHTML.replace(/[\s\S]*"cgview"/, '"cgview"')
       const lines = json.split(/\r?\n/);

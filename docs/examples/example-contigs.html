@@ -180,11 +180,13 @@ of a long contig to see its name follow the view. Use `labelPosition` to place
 them inside (the default), outside, or on both sides of the tracks and ruler.
 Each side fits independently. Outside contig names reserve space before feature
 labels are placed. Feature leader lines can pass behind a contig name's halo.
-The default `curved` orientation follows a circular arc
-or runs horizontally on a linear map. Choose `horizontal` for left-to-right
-text in either format. With `radial`, names follow a spoke on a circle. On a
-linear map they read upward above the tracks and downward below. Labels also
-work without gaps.
+Labels also work without gaps. The same `labelOrientation` setting applies to both map formats.
+
+| Value | Circular maps | Linear maps |
+| --- | --- | --- |
+| `curved` | Follows the contig arc | Reads left to right |
+| `radial` (default) | Extends along a spoke on the selected side of the ruler | Reads bottom to top above the contig and top to bottom below it |
+| `horizontal` | Reads left to right | Reads left to right |
 
 ```js
 cgv.sequence.contigSettings.update({
@@ -195,7 +197,7 @@ cgv.sequence.contigSettings.update({
 });
 ```
 
-The default is `0`, which retains continuous maps. Nonzero values are saved in
+The default gap is `0`, which retains continuous maps. Nonzero values are saved in
 CGView JSON as `sequence.contigSettings.gap`; changing format uses the same saved value.
 Only finite numbers in the range 0 to 1 are accepted. Invalid values leave the
 current setting unchanged.

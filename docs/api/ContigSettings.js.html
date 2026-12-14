@@ -164,7 +164,11 @@ class ContigSettings {
     if (this._sequence.mapContig) { this._sequence._updateScale(); }
   }
 
-  /** @member {Boolean} - Show both edges of each visible contig. Coincident edges share a line. */
+  /**
+   * @member {Boolean} - Show both edges of each visible contig. Adjacent contigs
+   * share a line where their edges meet. Hiding the track divider leaves
+   * contig edges visible.
+   */
   get showEdges() { return this._showEdges; }
   set showEdges(value) { this._setAppearance('_showEdges', Boolean(value)); }
 
