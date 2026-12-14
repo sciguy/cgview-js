@@ -15,15 +15,15 @@ var exampleConfig = {
     "items": [
       {
         "name": "CDS",
-        "swatchColor": "rgba(0,0,153,0.5)"
+        "swatchColor": "rgba(0,0,153,1.0)"
       },
       {
         "name": "tRNA",
-        "swatchColor": "rgba(153,0,153,0.5)"
+        "swatchColor": "rgba(153,0,153,1.0)"
       },
       {
         "name": "rRNA",
-        "swatchColor": "rgba(0,153,53,0.5)"
+        "swatchColor": "rgba(0,153,53,1.0)"
       }
     ]
   },
