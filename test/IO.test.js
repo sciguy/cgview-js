@@ -762,12 +762,16 @@ describe('IO', () => {
 
   describe('exports', () => {
 
-    test.each(['map', 'figure'])('removes only unset svgcanvas text decorations from a %s export', target => {
+    test.each(['map', 'figure'])('cleans unset svgcanvas attributes without changing %s styles', target => {
       if (target === 'figure') { cgv.figure.add({widthMm: 89, heightMm: 89}); }
       cgv.externals.SVGContext = function() {
         const context = document.createElement('canvas').getContext('2d');
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        svg.innerHTML = '<text text-decoration="undefined">Label</text><text text-decoration="underline">Title</text>';
+        svg.innerHTML = `
+          <text text-decoration="undefined">Label</text><text text-decoration="underline">Title</text>
+          <path stroke-dasharray=""/><path stroke-dasharray="3,1"/>
+          <g stroke-dasharray="4 2"><g><path stroke-dasharray=""/><path/></g></g>
+          <g style="stroke-dasharray: 2 3"><path stroke-dasharray=""/></g>`;
         context.getSvg = () => svg;
         context.getSerializedSvg = () => svg.outerHTML;
         return context;
@@ -776,6 +780,11 @@ describe('IO', () => {
       const result = cgv.io.getSVG();
       expect(result).toContain('<text>Label</text>');
       expect(result).toContain('<text text-decoration="underline">Title</text>');
+      const svg = new DOMParser().parseFromString(result, 'image/svg+xml');
+      expect(svg.querySelector('[stroke-dasharray=""]')).toBeNull();
+      expect(svg.querySelector('g').getAttribute('stroke-dasharray')).toBe('4 2');
+      expect(Array.from(svg.querySelectorAll('path'), path => path.getAttribute('stroke-dasharray')))
+        .toEqual([null, '3,1', 'none', null, 'none']);
     });
 
     test.each(['map', 'canvas'])('paints a translucent %s legend once per SVG or PNG export', on => {

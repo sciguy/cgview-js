@@ -59,7 +59,7 @@ class CaptionBox extends Box {
  * [name](#name)                    | String    | Text of the caption
  * [position](#position)            | String\|Object | Where to draw the caption [Default: 'middle-center']. See {@link Position} for details.
  * [anchor](#anchor)                | String\|Object | Where to anchor the caption box to the position [Default: 'middle-center']. See {@link Anchor} for details.
- * [font](#font)                    | String    | A string describing the font [Default: 'SansSerif, plain, 8']. See {@link Font} for details.
+ * [font](#font)                    | String    | A string describing the font [Default: 'sans-serif, plain, 8']. See {@link Font} for details.
  * [fontColor](#fontColor)          | String    | A string describing the color [Default: 'black']. See {@link Color} for details.
  * [textAlignment](#textAlignment)  | String    | Alignment of caption text: *left*, *center*, or *right* [Default: 'left']
  * [backgroundColor](#backgroundColor) | String | Color of the rectangle or text halo, including opacity. Omit or set to undefined to inherit the current map background color. See {@link Color} for details.

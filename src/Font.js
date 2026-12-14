@@ -240,6 +240,8 @@ class Font extends Events  {
   }
 
   _generateFont() {
+    // Older maps use the Java family name for the CSS generic sans-serif font.
+    if (this._family === 'SansSerif') { this._family = 'sans-serif'; }
     this._font = `${this._styleAsCss()} ${this.size}px ${this.family}`;
     // Is this needed OR can we use the various update events...
     // Currently used by Annotation to update the font widths if any aspect of the font changes

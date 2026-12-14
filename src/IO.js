@@ -682,6 +682,14 @@ class IO {
     const svg = svgContext.getSvg?.();
     // svgcanvas 2.3 serializes an unset underline as the literal string "undefined".
     svg?.querySelectorAll('text[text-decoration="undefined"]').forEach(text => text.removeAttribute('text-decoration'));
+    // svgcanvas writes an empty dash array for solid strokes. Override any inherited pattern.
+    svg?.querySelectorAll('[stroke-dasharray=""]').forEach(element => {
+      if (element.parentElement?.closest('[stroke-dasharray], [style*="stroke-dasharray"]')) {
+        element.setAttribute('stroke-dasharray', 'none');
+      } else {
+        element.removeAttribute('stroke-dasharray');
+      }
+    });
     if (record) {
       const {widthMm, heightMm} = record;
       svg.setAttribute('width', widthMm + 'mm');

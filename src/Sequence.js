@@ -115,7 +115,7 @@ const BASE_BOX_ARROW_FULL_PIXELS = 10;
  * [length](#length)<sup>iu</sup>   | Number    | The length of the sequence. This is ignored if a seq is provided. [Default: 1000]
  * [contigs](#contigs)<sup>iu</sup> | Array     | Array of contigs. Contigs are ignored if a seq is provided.
  * [contigSettings](#contigSettings) | Object | Shared contig gap, boundary styles, and label visibility, font, orientation and position. See {@link ContigSettings}.
- * [font](#font)                    | String    | A string describing the font [Default: 'SansSerif, plain, 14']. See {@link Font} for details.
+ * [font](#font)                    | String    | A string describing the font [Default: 'sans-serif, plain, 14']. See {@link Font} for details.
  * [color](#color)                  | String    | A string describing the sequence color [Default: 'black']. See {@link Color} for details.
  * [baseDisplayMode](#baseDisplayMode) | String | Base presentation: `coloredBoxes`, `uniformBoxes`, or `lettersOnly` [Default: `coloredBoxes`].
  * [baseTextOrientation](#baseTextOrientation) | String | Base presentation: `horizontal` or `curved` [Default: `curved`].
