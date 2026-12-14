@@ -872,6 +872,67 @@ class Legend extends CGObject {
 
 }
 
+/**
+ * Preserve legacy legend references when initializing a map. Older viewers
+ * numbered exact duplicates in order, then looked up names ignoring case.
+ * @param {Object} data - Viewer options or map data with legend, features and plots.
+ * @returns {Object|undefined} Legend options with conflicting items renamed.
+ *   The supplied map and items are never modified.
+ * @private
+ */
+export function resolveLegendNames({legend, features, plots}) {
+  const items = legend?.items;
+  if (!Array.isArray(items) || items.length &lt; 2) { return legend; }
+
+  let updated = items;
+  const rename = (index, name) => {
+    if (updated === items) { updated = [...items]; }
+    updated[index] = {...items[index], name};
+  };
+
+  const exact = new Set();
+  const reserved = new Set();
+  const conflicts = [];
+  items.forEach(({name = ''}, index) => {
+    // A reference to CDS-2 can already belong to the second item named CDS.
+    const base = String(name);
+    let assigned = base;
+    for (let suffix = 2; exact.has(assigned); suffix += 1) {
+      assigned = `${base}-${suffix}`;
+    }
+    exact.add(assigned);
+    if (assigned !== base) { rename(index, assigned); }
+    const key = assigned.toLowerCase();
+    if (reserved.has(key)) { conflicts.push({index, name: assigned}); }
+    reserved.add(key);
+  });
+
+  if (conflicts.length) {
+    // References can create implicit items. Only scan records for case collisions.
+    const reserve = name => {
+      if (typeof name === 'string') { reserved.add(name.toLowerCase()); }
+    };
+    const records = value => Array.isArray(value) ? value : [value];
+    for (const feature of records(features)) { reserve(feature?.legend); }
+    for (const plot of records(plots)) {
+      reserve(plot?.legend);
+      reserve(plot?.legendPositive);
+      reserve(plot?.legendNegative);
+    }
+
+    // Keep the first match and skip all explicit and implicit names.
+    for (const {index, name} of conflicts) {
+      const key = name.toLowerCase();
+      let suffix = 2;
+      while (reserved.has(`${key}-${suffix}`)) { suffix += 1; }
+      reserved.add(`${key}-${suffix}`);
+      rename(index, `${name}-${suffix}`);
+    }
+  }
+
+  return updated === items ? legend : {...legend, items: updated};
+}
+
 export default Legend;
 </code></pre>
         </article>

@@ -20,8 +20,8 @@
 - Added marquee selection with shift-drag.
 - Added a Selection checkbox to the test page options.
 - Added configurable ruler label positions and horizontal or curved presentations.
-- Added built-in and custom theme presets with `default`, `light`, and `dark` appearances. Applying a preset replaces custom colors; appearance changes preserve edited colors and automatic legend assignments across JSON save/load. Partial presets inherit Classic's colors.
-- Added explicit single-color or theme-based nucleotide coloring with per-contig light and dark backbone palettes, plus optional curved sequence text on circular maps.
+- Added built-in and custom theme presets with `light` and `dark` modes. Applying a preset replaces custom colors and preserves opacity. Switching modes and reloading saved maps preserve edited colors and automatic legend assignments. Partial presets inherit Classic's colors.
+- Added single-color and per-base nucleotide coloring, plus optional curved sequence text on circular maps. Each contig selects a light or dark palette based on its backbone color. Sequence palettes are independent of themes.
 - Added caption `backgroundStyle` options for rectangular backgrounds (the default) or text halos using the background color and opacity, with font-relative halo widths.
 - Captions with no explicit background color now follow the current map background, preserving inheritance through JSON reloads and color inversion.
 - Added legend `backgroundStyle` options for rectangular backgrounds (the default) or text halos with swatch outlines. Legends now inherit the current map background when no explicit background color is set, including after JSON reloads and color inversion.

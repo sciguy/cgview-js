@@ -36,7 +36,7 @@ import Backbone from './Backbone';
 import EventMonitor from './EventMonitor';
 import Messenger from './Messenger';
 import Settings from './Settings';
-import Legend from './Legend';
+import Legend, {resolveLegendNames} from './Legend';
 import Dividers from './Dividers';
 import CenterLine from './CenterLine';
 import Annotation from './Annotation';
@@ -202,7 +202,7 @@ class Viewer {
     // Initialize General Setttings
     this._settings = new Settings(this, options.settings);
     // Initial Legend
-    this._legend = new Legend(this, options.legend);
+    this._legend = new Legend(this, resolveLegendNames(options));
     // Initialize Slot Divider
     this._dividers = new Dividers(this, options.dividers);
     // Initialize Center Line

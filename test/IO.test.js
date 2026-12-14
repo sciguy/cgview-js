@@ -221,6 +221,35 @@ describe('IO', () => {
       checkLinks();
     });
 
+    test('keeps references to historically numbered exact duplicates before resolving case collisions', () => {
+      const json = {cgview: {
+        version: '1.8.2', sequence: {length: 500},
+        legend: {items: [
+          {name: 'CDS', swatchColor: 'red'},
+          {name: 'cds', swatchColor: 'yellow'},
+          {name: 'CDS', swatchColor: 'blue'},
+          {name: 'CDS-2', swatchColor: 'green'},
+        ]},
+        features: [{start: 10, stop: 30, legend: 'CDS-2'}],
+        plots: [{positions: [1, 100], scores: [1, -1], legendPositive: 'CDS-2-2', legendNegative: 'cds-2'}],
+      }};
+      const converted = cgv.io.updateJSON(json);
+      expect(cgv.io.updateJSON(converted)).toEqual(converted);
+      expect(json.cgview.legend.items.map(item => item.name)).toEqual(['CDS', 'cds', 'CDS', 'CDS-2']);
+
+      cgv.io.loadJSON(json);
+      const checkLinks = () => {
+        const items = cgv.legend.items();
+        expect(items.map(item => item.name)).toEqual(['CDS', 'cds-3', 'CDS-2', 'CDS-2-2']);
+        expect(cgv.features(1).legendItem).toBe(items[2]);
+        expect(cgv.plots(1).legendNegative).toBe(items[2]);
+        expect(cgv.plots(1).legendPositive).toBe(items[3]);
+      };
+      checkLinks();
+      cgv.io.loadJSON(cgv.io.toJSON());
+      checkLinks();
+    });
+
     test('reserves names supplied only by features and plots when numbering duplicate legend items', () => {
       cgv.io.loadJSON({cgview: {
         version: '1.8.2', sequence: {length: 500},
