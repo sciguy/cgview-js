@@ -199,6 +199,22 @@ describe('Compact theme schema 1', () => {
     expect(loaded.theme.toJSON()).toEqual(compact);
   });
 
+  test('signed categories with trailing separators keep their palette indices across reloads', () => {
+    const names = ['GC Skew+', 'GC Skew-', 'GC_skew_+_', 'GC_skew_-_'];
+    cgv.legend.addItems(names.map(name => ({name})));
+    cgv.theme.apply({legendColors: {'GC_skew_+_': 0, 'GC_skew_-_': 1}}, {draw: false});
+    const saved = savedMap(cgv);
+    expect(saved.cgview.theme.legendColors).toEqual({'gc skew+': 0, 'gc skew-': 1});
+    expect(saved.cgview.theme).not.toHaveProperty('legendAssignments');
+
+    loaded.io.loadJSON(saved);
+    expect(loaded.theme.matches(cgv.theme.definition)).toBe(true);
+    loaded.theme.setMode('dark', {draw: false});
+    const [positive, negative] = saved.cgview.theme.palette.dark.map(rgb);
+    expect(loaded.legend.items().map(item => item.swatchColor.rgbString))
+      .toEqual([positive, negative, positive, negative]);
+  });
+
   test('normalizes one-appearance seeds once and keeps generated source colors reversible', () => {
     cgv.legend.addItems(['Alpha', 'Beta', 'Gamma'].map(name => ({name})));
     cgv.theme.apply({

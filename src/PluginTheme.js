@@ -827,6 +827,9 @@ export class ThemeManager {
     if (!this._currentDefinition) {
       throw new Error('No active theme is available for a mode change.');
     }
+    if (mode === undefined) {
+      throw new ThemeDataError('Invalid theme mode. Specify light or dark.');
+    }
     const theme = themeForMode(this._currentDefinition, mode);
     const modified = this._syncColorEdits();
     if (mode === this._currentMode) {
@@ -839,7 +842,7 @@ export class ThemeManager {
     this._resetLegendColorState();
     this.viewer.batchUpdates(() => {
       this._withInternalUpdates(() => {
-        this._applyTheme(theme);
+        this._applyTheme(theme, {preserveInheritedBackgrounds: true});
         this._rememberColors();
       });
       this._rememberLegendItemNames();
@@ -973,6 +976,10 @@ export class ThemeManager {
   }
 
   _recordColor(record, key) {
+    // Caption and legend getters resolve an omitted background to the map color.
+    if (key === 'backgroundColor' && record !== this.viewer.settings && record._backgroundColor === undefined) {
+      return null;
+    }
     if (key === 'fontColor' && record.usingDefaultFontColor) {
       return null;
     }
@@ -997,6 +1004,11 @@ export class ThemeManager {
 
   _setColorOverride(record, key, color, entry) {
     const state = this._stateFor(record);
+    // The omitted component field already records inheritance in map JSON.
+    if (key === 'backgroundColor' && color === null) {
+      delete state.overrides[key];
+      return;
+    }
     const target = entry || this._colorEntries().find((candidate) => candidate.record === record);
     const base = this._baseRecordColor(target, key);
     // A manual automatic-category swatch keeps its own source, even if it
@@ -1364,14 +1376,14 @@ export class ThemeManager {
     return themeOrId;
   }
 
-  _applyTheme(theme) {
+  _applyTheme(theme, {preserveInheritedBackgrounds = false} = {}) {
     this._applyComponent(this.viewer.settings, theme.settings, ['backgroundColor', 'borderColor']);
     this._applyComponent(this.viewer.backbone, theme.backbone, ['color', 'colorAlternate']);
     this._applyComponent(this.viewer.ruler, theme.ruler, ['color']);
     this._applyDividers(theme.dividers);
     this._applyAnnotation(theme.annotation);
-    this._applyLegend(theme.legend);
-    this._applyCaptions(theme.captions);
+    this._applyLegend(theme.legend, preserveInheritedBackgrounds);
+    this._applyCaptions(theme.captions, this.viewer.captions(), preserveInheritedBackgrounds);
     // Establish custom backgrounds before resolving automatic legend colors.
     // Foreground overrides also resolve after their own backgrounds are final.
     this._applyColorOverrides();
@@ -1400,8 +1412,10 @@ export class ThemeManager {
       return;
     }
     const attributes = {};
+    const overrides = this._colorState.get(component)?.overrides;
     keys.forEach((key) => {
-      if (hasOwn(themeSection, key)) {
+      // Overrides are applied last. Clearing a color first loses its live opacity.
+      if (hasOwn(themeSection, key) && !overrides?.[key]) {
         attributes[key] = themeSection[key] === null && nullableKeys.includes(key)
           ? undefined
           : themeSection[key];
@@ -1419,8 +1433,10 @@ export class ThemeManager {
     this._applyComponent(this.viewer.annotation, themeSection, ['color'], ['color']);
   }
 
-  _applyLegend(themeSection) {
-    this._applyComponent(this.viewer.legend, themeSection, ['backgroundColor', 'defaultFontColor']);
+  _applyLegend(themeSection, preserveInheritedBackgrounds) {
+    const legend = this.viewer.legend;
+    const inherit = preserveInheritedBackgrounds && this._recordColor(legend, 'backgroundColor') === null;
+    this._applyComponent(legend, themeSection, inherit ? ['defaultFontColor'] : ['backgroundColor', 'defaultFontColor']);
   }
 
   _applyDividers(themeSection) {
@@ -1447,7 +1463,7 @@ export class ThemeManager {
     }
   }
 
-  _applyCaptions(themeSection, captions = this.viewer.captions()) {
+  _applyCaptions(themeSection, captions, preserveInheritedBackgrounds = false) {
     if (!themeSection || typeof themeSection !== 'object' || !captions?.length) {
       return;
     }
@@ -1458,8 +1474,9 @@ export class ThemeManager {
     }
     const updates = {};
     captions.forEach((caption) => {
+      const inherit = preserveInheritedBackgrounds && this._recordColor(caption, 'backgroundColor') === null;
       updates[caption.cgvID] = this._colorAttributes(caption, {
-        ...(hasBackgroundColor && {backgroundColor: themeSection.backgroundColor}),
+        ...(hasBackgroundColor && !inherit && {backgroundColor: themeSection.backgroundColor}),
         ...(hasFontColor && {fontColor: themeSection.fontColor}),
       });
     });

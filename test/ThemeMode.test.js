@@ -73,6 +73,7 @@ describe('Independent theme and appearance', () => {
     cgv.on('theme-update.mode-test', updates);
     cgv.dataHasChanged = false;
     expect(() => cgv.theme.apply('classic', {mode: 'default'})).toThrow(/Invalid theme mode/);
+    expect(() => cgv.theme.setMode()).toThrow(/Invalid theme mode/);
     expect(() => cgv.theme.setMode('default')).toThrow(/Invalid theme mode/);
     expect(() => themeForMode(Themes.classic, 'default')).toThrow(/Invalid theme mode/);
     expect(() => cgv.theme.apply({...Themes.classic, defaultMode: 'dark'})).toThrow(/defaultMode/);

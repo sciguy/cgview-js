@@ -148,10 +148,11 @@ const definitionKeys = ['id', 'name', 'description', 'colors',
  * @example normalizeLegendName(' Repeat_region-2 '); // 'repeat region 2'
  */
 export const normalizeLegendName = name => {
-  let normalized = `${name ?? ''}`.trim().toLowerCase();
+  // Expose a trailing sign before treating internal hyphens as separators.
+  let normalized = `${name ?? ''}`.toLowerCase().replace(/_/g, ' ').trim();
   const direction = normalized.match(/[+-]$/)?.[0] || '';
   if (direction) normalized = normalized.slice(0, -1);
-  return normalized.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim() + direction;
+  return normalized.replace(/[-\s]+/g, ' ').trim() + direction;
 };
 
 /**

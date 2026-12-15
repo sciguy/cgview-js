@@ -52,6 +52,48 @@ describe('Theme colors with custom backgrounds', () => {
     viewer.legend.update({backgroundColor: '#555555'});
   };
 
+  test('inherited backgrounds follow the map across mode changes and reloads', () => {
+    cgv.theme.apply('classic', {draw: false});
+    const [caption, fixed] = cgv.addCaptions([{name: 'Inherited'}, {name: 'Fixed'}]);
+    // The light map and the preset panels start with identical colors.
+    const panelColor = fixed.backgroundColor.rgbaString;
+    expect(panelColor).toBe(cgv.settings.backgroundColor.rgbaString);
+    caption.update({backgroundColor: undefined});
+    cgv.legend.update({backgroundColor: undefined});
+    cgv.theme.toggleMode({draw: false});
+    const saved = savedMap(cgv);
+    expect(saved.cgview.legend).not.toHaveProperty('backgroundColor');
+    expect(saved.cgview.captions[0]).not.toHaveProperty('backgroundColor');
+    expect(saved.cgview.captions[1]).toHaveProperty('backgroundColor');
+    expect(saved.cgview.theme.overrides).toBeUndefined();
+
+    loaded.io.loadJSON(saved);
+    loaded.theme.toggleMode({draw: false});
+    loaded.settings.update({backgroundColor: 'rgba(1,2,3,0.4)'});
+    expect(loaded.legend.backgroundColor).toBe(loaded.settings.backgroundColor);
+    expect(loaded.captions(1).backgroundColor).toBe(loaded.settings.backgroundColor);
+    expect(loaded.captions(2).backgroundColor.rgbaString).toBe(panelColor);
+    loaded.theme.apply('modern', {draw: false});
+    expect(loaded.legend.toJSON()).toHaveProperty('backgroundColor');
+    expect(loaded.captions(1).toJSON()).toHaveProperty('backgroundColor');
+  });
+
+  test('an omitted background supersedes a stale saved color override', () => {
+    const [caption] = cgv.addCaptions({name: 'Title'});
+    caption.update({backgroundColor: '#ff8800'});
+    cgv.legend.update({backgroundColor: '#ff8800'});
+    const saved = savedMap(cgv);
+    expect(saved.cgview.theme.overrides.legend.backgroundColor).toBeDefined();
+    expect(saved.cgview.theme.overrides.captions[0].backgroundColor).toBeDefined();
+    delete saved.cgview.legend.backgroundColor;
+    delete saved.cgview.captions[0].backgroundColor;
+    loaded.io.loadJSON(saved);
+    loaded.theme.toggleMode({draw: false});
+    expect(loaded.theme.toJSON().overrides).toBeUndefined();
+    expect(loaded.legend.backgroundColor).toBe(loaded.settings.backgroundColor);
+    expect(loaded.captions(1).backgroundColor).toBe(loaded.settings.backgroundColor);
+  });
+
   test('mode changes and repeated reloads retain automatic sources and opacity', () => {
     itemFor(cgv).swatchColor.opacity = 0.4;
     const light = swatch(cgv);

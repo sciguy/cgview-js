@@ -95,6 +95,22 @@ describe('Theme RGB and map opacity', () => {
     expect(loaded.theme.customized).toBe(false);
   });
 
+  test.each([0, 0.25])('overrides retain opacity %s when the theme defaults to automatic colors', opacity => {
+    cgv.theme.apply({componentDefaults: {annotation: null}}, {draw: false});
+    const color = withOpacity('#0c2238', opacity);
+    cgv.settings.update({borderColor: color});
+    cgv.annotation.update({color});
+    cgv.theme.setMode('dark', {draw: false});
+    expect(cgv.settings.borderColor.opacity).toBe(opacity);
+    expect(cgv.annotation.color.opacity).toBe(opacity);
+
+    const loaded = new Viewer('#loaded-map');
+    loaded.io.loadJSON(savedMap(cgv));
+    loaded.theme.setMode('light', {draw: false});
+    expect(loaded.settings.borderColor.rgbaString).toBe(color);
+    expect(loaded.annotation.color.rgbaString).toBe(color);
+  });
+
   test('the latest opacity does not replace an RGB source authored in another mode', () => {
     const item = cgv.legend.items('CDS');
     item.update({swatchColor: 'rgba(34,34,34,0.4)'});
