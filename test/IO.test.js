@@ -628,6 +628,18 @@ describe('IO', () => {
       expect(cgv.sequence.length).toBe(1234);
     });
 
+    test.each(['1.7.0', '1.8.2', '1.9.0'])('loads the %s feature track position "both" and saves it as "around"', version => {
+      cgv.io.loadJSON({cgview: {
+        version, sequence: {length: 500},
+        tracks: [{dataType: 'feature', separateFeaturesBy: 'strand', position: 'both'}],
+      }});
+      expect(cgv.tracks(1).position).toBe('around');
+      const saved = cgv.io.toJSON();
+      expect(saved.cgview.tracks[0].position).toBe('around');
+      cgv.io.loadJSON(saved);
+      expect(cgv.tracks(1).position).toBe('around');
+    });
+
     test('keeps numbered legend references and the first case-insensitive match across reloads', () => {
       const json = {cgview: {
         version: '1.8.2', sequence: {length: 500},

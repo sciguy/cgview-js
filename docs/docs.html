@@ -689,7 +689,7 @@ Attribute                         | Type      | Description
 [dataType](api/Track.html#dataType)             | String    | Type of data shown by the track: plot, feature [Default: feature]
 [dataMethod](api/Track.html#dataMethod)         | String    | Methods used to extract/connect to features or a plot: sequence, source, type, tag [Default: source]
 [dataKeys](api/Track.html#dataKeys)             | String\|Array | Values used by dataMethod to extract features or a plot.
-[position](api/Track.html#position)             | String    | Feature tracks: inside, outside, around, or along [Default: around]. Plot tracks: inside or outside [Default: inside]. The old feature-track value 'both' is an alias for 'around'.
+[position](api/Track.html#position)             | String    | Feature tracks: inside, outside, around, or along [Default: around]. Plot tracks: inside or outside [Default: inside]. The deprecated alias 'both' for 'around' will be removed in v2.0.
 [separateFeaturesBy](api/Track.html#separateFeaturesBy) | String    | How features should be separated: none, strand, readingFrame, type, legend [Default: strand]
 [thicknessRatio](api/Track.html#thicknessRatio) | Number    | Thickness of track compared to other tracks [Default: 1]
 [computedInitialSlotThickness](api/Track.html#computedInitialSlotThickness) | Number | Read-only thickness in pixels per visible slot at zoom factor 1, computed using the current canvas dimensions, ratios, and settings.

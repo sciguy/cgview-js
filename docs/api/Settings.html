@@ -862,8 +862,8 @@ The first visible along-backbone track can render wider to retain its
         <p>Experimental renderer selection: 'contour' (default)
 or 'legacy'. Changing it redraws the map for direct visual comparison.
 This testing switch is not a stable API and may change or be removed
-without notice. Applications should use the default renderer rather than
-depend on this setting. It is currently serialized with viewer settings.</p>
+without notice. CGView honors the renderer in older maps and omits it
+from JSON exports. Reopening an exported map uses the default renderer.</p>
     </div>
 
 
@@ -1098,7 +1098,7 @@ map curvature, and use a background-derived protective outline
 
 
         <div class="tag-source">
-            <a href="Settings.js.html">Settings.js</a>, <a href="Settings.js.html#line338">line 338</a>
+            <a href="Settings.js.html">Settings.js</a>, <a href="Settings.js.html#line339">line 339</a>
         </div>
 
     </div>
@@ -1169,7 +1169,7 @@ map curvature, and use a background-derived protective outline
 
 
         <div class="tag-source">
-            <a href="Settings.js.html">Settings.js</a>, <a href="Settings.js.html#line92">line 92</a>
+            <a href="Settings.js.html">Settings.js</a>, <a href="Settings.js.html#line93">line 93</a>
         </div>
 
     </div>
@@ -1272,7 +1272,7 @@ map curvature, and use a background-derived protective outline
 
 
         <div class="tag-source">
-            <a href="Settings.js.html">Settings.js</a>, <a href="Settings.js.html#line327">line 327</a>
+            <a href="Settings.js.html">Settings.js</a>, <a href="Settings.js.html#line328">line 328</a>
         </div>
 
     </div>

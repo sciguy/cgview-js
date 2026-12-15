@@ -12,11 +12,8 @@ renderer** to switch between **Original** and **Contour (new)**. The **Plot
 outline** checkbox enables or disables the contour's 0.65-pixel edge. The
 existing Performance Testing panel times the selected configuration.
 
-**Experimental testing setting:** `settings.plotRenderer` is not a stable API.
-It may change or be removed at any time without notice. It is retained for
-testing and renderer comparisons; applications should use the default renderer
-without depending on this selector. Its current inclusion in saved JSON does
-not guarantee that future versions will honor it.
+`settings.plotRenderer` is an experimental switch for comparing renderers.
+It may change or be removed without notice.
 
 ```js
 // Experimental testing switch; may change or be removed without notice.
@@ -25,10 +22,11 @@ cgv.settings.update({plotRenderer: 'contour', showPlotOutline: true});
 cgv.settings.update({plotRenderer: 'contour', showPlotOutline: false});
 ```
 
-The default is `contour` with the outline enabled,
-including when loading old JSON. Bar plots always use the original stepped
-geometry. Disabling the outline retains the contour renderer's averaging and
-fill. Both settings are saved in JSON.
+Maps default to `contour` with the outline enabled. CGView honors an explicit
+`plotRenderer` in older files. JSON exports omit it and preserve
+`showPlotOutline`, so reopening a saved map uses `contour` with the saved
+outline preference. Disabling the outline retains the contour renderer's
+averaging and fill. Bar plots always use the original stepped geometry.
 
 The new renderer averages genomic intervals in genome-anchored bins sized for
 the screen. It connects those averages, splits colored regions at interpolated

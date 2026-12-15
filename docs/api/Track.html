@@ -180,7 +180,7 @@
 <tr>
 <td><a href="#position">position</a></td>
 <td>String</td>
-<td>Feature tracks: inside, outside, around, or along [Default: around]. Plot tracks: inside or outside [Default: inside]. The old feature-track value 'both' is an alias for 'around'.</td>
+<td>Feature tracks: inside, outside, around, or along [Default: around]. Plot tracks: inside or outside [Default: inside]. The deprecated alias 'both' for 'around' will be removed in v2.0.</td>
 </tr>
 <tr>
 <td><a href="#separateFeaturesBy">separateFeaturesBy</a></td>
@@ -1137,7 +1137,7 @@ initialized from creation data, saved to JSON, or used for drawing.</p>
 
     <div class="description">
         <p>Get or set the position. Feature tracks accept 'inside',
-'outside', 'around', or 'along'; 'both' is a deprecated alias for 'around'.
+'outside', 'around', or 'along'. Until v2.0, 'both' loads and saves as 'around'.
 Plot tracks accept 'inside' or 'outside'.
 The first visible track at 'along' expands as needed to extend 5 pixels
 beyond each edge of the visible backbone or sequence detail, preserving

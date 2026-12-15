@@ -175,18 +175,35 @@ describe('Plot rendering', () => {
     expect(context.stroke).toHaveBeenCalledTimes(2);
   });
 
-  test('round trips renderer selection and a disabled outline through map JSON', () => {
+  test('saves the outline preference and omits the experimental renderer', () => {
     const {cgv} = createPlot();
-    expect(cgv.settings.plotRenderer).toBe('contour');
-    expect(cgv.settings.showPlotOutline).toBe(true);
+    const defaults = cgv.io.toJSON().cgview.settings;
+    expect(defaults).not.toHaveProperty('plotRenderer');
+    expect(defaults.showPlotOutline).toBe(true);
+
     cgv.settings.update({plotRenderer: 'legacy', showPlotOutline: false});
     const json = cgv.io.toJSON();
-
-    cgv.settings.update({plotRenderer: 'contour', showPlotOutline: true});
-    cgv.io.loadJSON(json);
-
+    expect(json.cgview.settings).not.toHaveProperty('plotRenderer');
+    expect(json.cgview.settings.showPlotOutline).toBe(false);
+    expect(cgv.io.toJSON({includeDefaults: true}).cgview.settings).not.toHaveProperty('plotRenderer');
     expect(cgv.settings.plotRenderer).toBe('legacy');
+
+    cgv.io.loadJSON(json);
+    expect(cgv.settings.plotRenderer).toBe('contour');
     expect(cgv.settings.showPlotOutline).toBe(false);
+  });
+
+  test('honors legacy renderer settings in earlier maps without saving the selection again', () => {
+    const {cgv} = createPlot();
+    const updated = jest.fn();
+    cgv.on('settings-update.plot-test', updated);
+    cgv.io.loadJSON({cgview: {version: '1.9.0', sequence: {length: 32}, settings: {plotRenderer: 'legacy'}}});
+    expect(cgv.settings.plotRenderer).toBe('legacy');
+    expect(cgv.settings.showPlotOutline).toBe(true);
+    expect(updated).toHaveBeenCalledWith(expect.objectContaining({
+      attributes: expect.objectContaining({plotRenderer: 'legacy'}),
+    }));
+    expect(cgv.io.toJSON().cgview.settings).not.toHaveProperty('plotRenderer');
   });
 
   test('redraws and emits a settings update when switching renderers', () => {

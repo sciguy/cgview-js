@@ -181,7 +181,8 @@ class Settings {
     this.initialMapThicknessProportion = utils.defaultFor(options.initialMapThicknessProportion, 0.1);
     this.maxMapThicknessProportion = utils.defaultFor(options.maxMapThicknessProportion, 0.5);
     this.maxSlotThickness = utils.defaultFor(options.maxSlotThickness, 50);
-    this.viewer.trigger('settings-update', {attributes: this.toJSON({includeDefaults: true})});
+    const attributes = {...this.toJSON({includeDefaults: true}), plotRenderer: this.plotRenderer};
+    this.viewer.trigger('settings-update', {attributes});
   }
 
   /**
@@ -251,8 +252,8 @@ class Settings {
    * @member {String} - Experimental renderer selection: 'contour' (default)
    * or 'legacy'. Changing it redraws the map for direct visual comparison.
    * This testing switch is not a stable API and may change or be removed
-   * without notice. Applications should use the default renderer rather than
-   * depend on this setting. It is currently serialized with viewer settings.
+   * without notice. CGView honors the renderer in older maps and omits it
+   * from JSON exports. Reopening an exported map uses the default renderer.
    */
   get plotRenderer() {
     return this._plotRenderer;
@@ -439,7 +440,6 @@ class Settings {
       format: this.format,
       geneticCode: this.geneticCode,
       backgroundColor: this.backgroundColor.rgbaString,
-      plotRenderer: this.plotRenderer,
       showPlotOutline: this.showPlotOutline,
       showShading: this.showShading,
       showTrackLabels: this.showTrackLabels,

@@ -3,6 +3,7 @@
 --------------------------------------------------------------------------------
 
 ## 1.9.0 - Unreleased
+- Kept support for the deprecated feature track position `both` through v1.x. CGView saves it as `around` and will stop accepting `both` in v2.0.
 - Added per-contig `topology` (`circular`, `linear`, or `unknown`) independently of map format and support for features that wrap within their owning contig, including joined locations and translation that respects `codonStart`. Wrapped features are supported for all topologies, with grouped warnings for linear or unknown contigs.
 - Added `contextmenu` events with map element details for custom right-click menus and restricted Shift-drag selection to the primary mouse button.
 - Added `trackLabel` mouse-event targets for visible track labels, exposing the Track as `element` and the clicked lane as `slot`.
@@ -47,7 +48,7 @@
 ## 1.8.1 - 2026-05-04
 - Fix undefined background color set to map backgroundColor
 - Add track position 'along'. Show track as a single slot centered on the backbone.
-- Change track position 'both' to 'around'. 'both' is depcrecated and will be removed in v1.9
+- Renamed track position `both` to `around` and deprecated `both`.
 - Add fast draw for backbones with many contigs
 - Add a pixelLengthThreshold of 0.1. When minArcLength is 0, features smaller than pixelLengthThreshold will not be drawn.
 - minORFLength for extracting ORFs no longer includes stop codon (i.e. minORFLength of 100 will extract ORFs of at least 100 amino acids)

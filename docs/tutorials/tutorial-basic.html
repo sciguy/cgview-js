@@ -234,8 +234,8 @@ cgv.addTracks({
   //   - 'readingFrame: 6 slots (one for each reading frame).
   separateFeaturesBy: 'strand',
   // Where to draw the track in relation to the backbone.
-  // Options: 'inside', 'outside', 'both'.
-  position: 'both',
+  // Options: 'inside', 'outside', 'around', 'along'.
+  position: 'around',
   // The data* properties describe what features or plot will be in the track.
   // Type of track. Options: 'feature', 'plot'
   // The type is set automatically when extracting from the sequence.
@@ -262,7 +262,7 @@ cgv.addTracks({
   name: 'My Plot Track',
   // Note, that the readingFrame and strand options are ignored for plots.
   // Where to draw the track in relation to the backbone.
-  // Options: 'inside', 'outside', 'both'.
+  // Options: 'inside', 'outside'.
   position: 'inside',
   // The data* properties describe what plot will be in the track.
   dataType: 'plot',

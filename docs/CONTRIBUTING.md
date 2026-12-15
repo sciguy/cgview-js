@@ -32,6 +32,19 @@ yarn test
 
 This command also runs in watch mode.
 
+### Versioning shared test builds
+
+CGView writes the version from `package.json` to `cgview.version` each time it
+saves a map. To identify which build last saved a file, give each distinct
+development build shared for testing on Proksee a unique prerelease version.
+This is especially useful when a field changes or an omitted value gains a new
+default.
+
+Set the version before building, for example `1.10.0-beta.1`, `1.10.0-beta.2`,
+then `1.10.0-rc.1`. Verify the version in an export from the test viewer with
+`cgv.io.toJSON().cgview.version`. Reserve `1.10.0` for the public release.
+Routine local rebuilds can reuse the same version.
+
 ### Performance benchmarks
 
 Use the Node.js version in `.nvmrc`. The first benchmark run also requires the
