@@ -424,130 +424,136 @@ const sameThemeValue = (first, second, compareColors = false) => {
 };
 
 /**
- * Per-viewer theme API installed as `cgv.theme` by the standard ThemePlugin.
- * Applying a theme updates the map's actual color properties and redraws by
- * default, so themed colors are included in JSON, SVG, and image exports.
+ * Use `cgv.theme` to change map colors in a single viewer. New viewers start
+ * without a theme. Apply a preset before switching between light and dark modes.
  *
- * The six built-in themes are `classic`, `modern`, `vibrant`, `colorblind`,
- * `soft`, and `nature`, each with 12 paired light/dark seed colors. The separate Proksee
- * pack provides 30 additional definitions
- * to register explicitly with `cgv.theme.register(id, definition)`.
- * Definitions are exported as {@link Themes}, which makes them convenient
- * bases for custom themes. New viewers start without a theme and omit theme
- * metadata when saved. Apply a preset explicitly to enable theme colors and
- * appearance modes. Applying a preset replaces custom RGB values; changing
- * light/dark mode preserves their sources. Both operations preserve each map
- * color's opacity.
- * Reapply `cgv.theme.definition` to reset the map's custom RGB values using its
- * own base theme. Applying a registered ID instead selects that preset.
- * The `definition`, `current`, and `themes` getters return detached deep copies.
- * Edit a definition copy and pass it to `apply()` or `register()` to use changes.
- * Resolved profiles returned by apply/mode methods and theme-update events are
- * also detached; editing them does not change the manager or map.
- * Definitions use the same canonical color policy as compact saved map themes:
- * Shared `colors`, sparse `componentDefaults`, paired `palette`,
- * optional `primary`, named `legendColors`, and optional `colorOrder`.
- * Optional `id`, `name`, and `description` support theme pickers. Description
- * prose stays on definitions and is omitted only from saved map JSON.
- * Every authored color is an explicit [lightColor, darkColor] pair. Primary and
- * named colors may instead reference a zero-based position in both palettes.
- * Annotation, border, and legend-item text defaults also accept scalar null for
- * inherited or automatic colors in both modes. Pairs never contain null, and
- * named legend swatches cannot be null; omit a category to use palette allocation.
- * Omitted roles inherit Classic. An authored role replaces inherited exceptions
- * for its components; explicit componentDefaults take precedence over the role.
- * A supplied palette or named-color map starts its own legend color policy.
- * Use themeForMode() to resolve a definition into component colors for previews.
- * The returned profile is for drawing, not a reusable definition.
- * `annotation.color` is applied only when the map already has an explicit
- * annotation color. Undefined annotation colors continue following features.
- * Theme colors supply RGB only; alpha remains on the map's color properties.
- * Opacity-only edits do not customize the theme. Legend text can inherit RGB
- * while retaining individual `fontColorOpacity`.
- * Automatic seed assignments follow palette positions across appearances.
- * Generated legend colors and custom foreground colors retain their
- * original color and authored appearance. Their derived shades use the final
- * backgrounds, including custom backgrounds, and refresh when those change.
- * Refreshing a derived shade preserves its source and the map color's opacity;
- * colors in their authored appearance remain exact.
- * `sequence.color` and `sequence.baseColors` are independent sequence settings,
- * unaffected by theme application, mode changes, or customization tracking.
- * Center-line settings are also independent of themes. Legacy `centerLine`
- * sections are ignored and omitted from resolved and saved definitions.
- * Detaching a theme preserves the current appearance and clears theme state.
- * Viewer color inversion detaches the active theme before changing colors.
- *
- * ### JSON Persistence
- * Active theme state is saved in the map's top-level `theme` section.
- * Compact schema 1 stores shared `colors`, sparse `componentDefaults`, paired
- * `palette.light`/`palette.dark` seeds, and named `legendColors`. Defaults use
- * [lightColor, darkColor] pairs or palette indices for named colors and primary.
- * Nullable component defaults use scalar null, never null-containing pairs.
- * `mode` records the map's selected light or dark appearance. Themes have no
- * default appearance. Identity is optional and independent
- * of the preset registry. Descriptions are not saved; color policy is shared with reusable definitions.
- * Map `overrides` use [sourceColor, authoredMode] tuples. Single-color ruler,
- * annotation, and divider entries are direct tuples. `legendItems` contains
- * only swatch sources; `legendItemFonts` holds explicit item text sources.
- * Inheriting items do not duplicate the legend default-font source.
- * `legendAssignments` preserves automatic palette indices or generated source
- * tuples independently of custom colors. Caption overrides use final saved
- * caption positions. Empty optional source sections are omitted.
- * Rendered component colors remain in their normal JSON sections and are
- * authoritative when loading. RGB differences from saved theme state are
- * retained as custom colors; saved source alpha does not override map opacity.
- * Sequence palettes are saved in `sequence.baseColors`. Maps without a
- * `theme` section remain unassociated and retain their colors.
- * Loading a theme does not register it or replace existing presets. The active
- * definition can differ from a registered preset with the same ID. Use
- * {@link ThemeManager#matches|matches()} to select a matching preset in a UI;
- * otherwise display the map's own definition as a separate current option.
- * Invalid or unsupported theme metadata also leaves the map unthemed, with its
- * saved colors and opacity intact. A console warning and `theme-load-warning`
- * event report the failure; the event includes a user-facing `message` and the
- * original validation `error`. Saving that map omits the discarded metadata.
- * Center-line settings and color edits stay with the viewer and are not saved
- * or restored with map JSON.
- *
- * Semantic legend names are matched case-insensitively after normalizing
- * whitespace and separators. Numeric suffixes remain significant, so `CDS`
- * and `CDS-2` receive separate named or automatic colors. Map-specific overrides
- * use the full case-insensitive item name, preserving whitespace and separators
- * while treating `CDS` and `cds` as the same item identity.
- * `legendColors` supplies authoritative named pairs or palette indices, and
- * `palette` supplies seed colors for other categories. Built-in
- * themes name seven core categories: CDS, tRNA, rRNA, ORF, GC content, and GC skew+/-.
- * Available seeds are assigned without replacement and expanded with contrasting
- * HCL colors when necessary. Only present categories reserve named colors.
- * Existing automatic assignments stay stable, even if a later named or custom
- * color coincides with them. Custom themes may opt into preferred palette
- * positions using `colorOrder`; built-ins do not include this list.
- *
- * @example
- * // Apply a built-in theme.
- * cgv.theme.apply('vibrant');
- *
- * // Adapt a theme to a publication-friendly light mode.
- * cgv.theme.apply('soft', {mode: 'light'});
- * cgv.theme.setMode('dark');
- *
- * // Reset custom colors by applying the preset again.
- * cgv.theme.apply('soft');
- *
- * @example
- * // Apply a partial canonical definition.
- * cgv.theme.apply({
- *   id: 'ocean', name: 'Ocean',
- *   description: 'Teal and amber on cool backgrounds.',
- *   colors: {background: ['#eef8ff', '#111827']},
- *   palette: {light: ['#005f73', '#9b6500'], dark: ['#58b5c7', '#e6b858']},
- *   legendColors: {cds: 0, trna: 1}
+ * ```js
+ * cgv.theme.apply('modern', {
+ *   mode: 'light'
  * });
+ * cgv.ruler.update({color: '#663399'});
+ * cgv.theme.setMode('dark');
+ * // Restore the original ruler color.
+ * cgv.theme.setMode('light');
+ * ```
  *
- * @example
- * // Register a custom theme and later apply it by ID.
- * cgv.theme.register('ocean', myOceanTheme);
- * cgv.theme.apply('ocean');
+ * [Browse the palettes](../tutorials/details-themes.html#theme-reference) for
+ * `classic`, `modern`, `vibrant`, `colorblind`, `soft` and `nature`.
+ * The [optional Proksee pack](../tutorials/details-themes.html#optional-proksee-themes)
+ * adds 30 themes you can [register](#register) individually.
+ *
+ * <div style="overflow-wrap: normal">
+ *
+ * Task | How to use `cgv.theme`
+ * --- | ---
+ * Choose a preset | [`apply('soft')`](#apply) replaces custom RGB colors. It keeps the current mode or starts in light mode.
+ * Switch modes | [`setMode('dark')`](#setMode) and [`toggleMode()`](#toggleMode) preserve custom color sources and automatic legend assignments.
+ * Reset colors | Pass [`cgv.theme.definition`](#definition) to [`apply()`](#apply) to restore the map's own colors, even if the registered preset has changed.
+ * Remove a theme | [`detach()`](#detach) clears theme state and keeps the current colors.
+ *
+ * **Opacity stays with the map.** Applying a theme updates RGB values and
+ * redraws by default. JSON, SVG and image exports include the updated colors.
+ *
+ * <details>
+ * <summary class="fw-semibold py-2">Create and preview a custom theme</summary>
+ *
+ * Pass a definition directly to [`apply()`](#apply), or [`register()`](#register)
+ * it once to reuse it by ID. Each color pair gives the light color first.
+ *
+ * ```js
+ * const ocean = {
+ *   name: 'Ocean',
+ *   colors: {background: ['#eef8ff', '#111827']},
+ *   palette: {
+ *     light: ['#005f73', '#9b6500'],
+ *     dark: ['#58b5c7', '#e6b858']
+ *   },
+ *   legendColors: {cds: 0, trna: 1}
+ * };
+ * const preview = CGView.themeForMode(ocean, 'dark');
+ * cgv.theme.register('ocean', ocean);
+ * cgv.theme.apply('ocean', {mode: 'dark'});
+ * ```
+ *
+ * Field | How to use it
+ * --- | ---
+ * `colors` | Set shared roles with `[lightColor, darkColor]` pairs. Omitted roles inherit Classic. Setting a role replaces its inherited component exceptions.
+ * `componentDefaults` | Override a shared role for one component. Annotation, border and legend item text defaults also accept a single `null` for both modes. Never put `null` inside a pair.
+ * `palette` | Supply equal-length `light` and `dark` arrays. Matching positions represent the same category across modes.
+ * `legendColors` | Map category names to pairs or zero-based palette indices. Omit a category for automatic assignment. Supplying either `palette` or `legendColors` replaces Classic's category mappings.
+ * `primary` | Supply a pair or palette index to derive the main backbone color when omitted.
+ * `colorOrder` | Give categories preferred palette positions. Built-in themes omit this list.
+ * `id`, `name`, `description` | Add optional information for a theme picker. Saved maps omit the description.
+ *
+ * See [themeable elements](../tutorials/details-themes.html#themeable-elements)
+ * for individual settings, or start from a built-in definition in {@link Themes}.
+ *
+ * - **Edit a definition.** [`definition`](#definition) and [`themes`](#themes)
+ *   return deep copies. Pass your edits to `apply()` or `register()` to use them.
+ * - **Preview one mode.** {@link themeForMode} resolves a definition without
+ *   changing the map. [`current`](#current), `apply()`, mode changes and
+ *   `theme-update` events also provide independent copies of the resolved
+ *   drawing colors. Use the definition when reapplying a theme.
+ *
+ * </details>
+ * <details>
+ * <summary class="fw-semibold py-2">Custom colors, opacity and mode changes</summary>
+ *
+ * - **Custom foregrounds and generated swatches** keep their original RGB
+ *   and mode. In the other mode, shades adapt to the final backgrounds and
+ *   refresh when those backgrounds change. Returning restores the exact source color.
+ * - **Changing opacity** alone leaves [`customized`](#customized) unchanged. Legend
+ *   items can inherit text RGB while keeping their own `fontColorOpacity`.
+ * - **Annotation** follows feature colors unless the map already has an
+ *   explicit `annotation.color`.
+ * - **Sequence and center line** stay independent of themes. The map saves
+ *   `sequence.color` and `sequence.baseColors` separately. Center-line settings
+ *   stay with the viewer. CGView ignores legacy `centerLine` theme entries.
+ * - **Inverting colors** with `cgv.invertColors()` detaches the theme first.
+ *
+ * </details>
+ * <details>
+ * <summary class="fw-semibold py-2">How legend items get their colors</summary>
+ *
+ * - **Named categories.** Each built-in theme has 12 paired palette colors
+ *   and names seven categories in `legendColors` (CDS, tRNA, rRNA, ORF,
+ *   GC content, GC skew+ and GC skew−). Only categories on the map reserve colors.
+ * - **Automatic assignments.** Other categories get unused palette positions,
+ *   then contrasting HCL colors when the palette runs out. Existing assignments
+ *   stay stable even if a later named or custom color matches them.
+ * - **Name matching.** Category names ignore case and normalize whitespace and
+ *   separators. `CDS` and `cds` match, while `CDS-2` is distinct. Map overrides
+ *   compare full item names ignoring case but preserve whitespace and separators.
+ *
+ * </details>
+ * <details>
+ * <summary class="fw-semibold py-2">Saving and loading map JSON</summary>
+ *
+ * [`cgv.theme.toJSON()`](#toJSON) returns the map's `cgview.theme` section
+ * or `undefined` for an unthemed map. Schema 1 stores the definition alongside
+ * the map's selected `mode`. The definition itself has no preferred mode.
+ *
+ * Saved field | Contents
+ * --- | ---
+ * `overrides` | Custom `[sourceColor, authoredMode]` pairs. Ruler, annotation and divider entries use these pairs directly. Caption keys use final saved positions.
+ * `overrides` for legend items | `legendItems` stores swatches and `legendItemFonts` stores explicit text colors. Both use full lowercase item names. Inherited text colors are omitted.
+ * `legendAssignments` | Automatic palette indices or generated color pairs, tracked separately from overrides.
+ *
+ * Empty optional sections are omitted. When you load a map, three rules apply.
+ *
+ * - **Map colors take precedence.** RGB differences become custom colors.
+ *   Saved source opacity never replaces component opacity.
+ * - **Presets stay local to the viewer.** Loading a definition leaves the
+ *   registry unchanged. Use [`matches()`](#matches) in a picker because IDs
+ *   alone can match different definitions. Show the map's own definition
+ *   separately if no preset matches.
+ * - **Missing or invalid theme data** leaves the map unthemed with its colors
+ *   and opacity intact. Invalid or unsupported metadata triggers a console
+ *   warning and a `theme-load-warning` event with a user-facing `message` and
+ *   the validation `error`. The next save omits the discarded metadata.
+ *
+ * </details>
+ * </div>
  */
 export class ThemeManager {
 
@@ -728,21 +734,13 @@ export class ThemeManager {
   }
 
   /**
-   * Apply a registered theme ID or a custom theme object and redraw the map.
-   * Accepts canonical definitions with shared `colors`, sparse `componentDefaults`,
-   * paired `palette`, `legendColors`, optional `primary`, and optional `colorOrder`.
-   * Authored colors use explicit [light, dark] pairs with two actual colors.
-   * Nullable component defaults accept scalar null for both appearances.
-   * Named colors and primary
-   * may reference a palette position. Omitted roles inherit Classic; a supplied
-   * palette or named-color map starts a separate category policy. Definitions are
-   * completed independently of the map's editing history. Description stays on
-   * the reusable definition and is omitted from map JSON.
-   * Applying a theme replaces the base definition and clears
-   * current RGB overrides while preserving map opacity. Use {@link ThemeManager#setMode|setMode()} to change
-   * modes while preserving overrides.
-   * Reapply `cgv.theme.definition` to reset the active map's custom colors;
-   * applying its ID selects the registered preset, which may differ or be absent.
+   * Apply a registered preset or a [custom definition](../tutorials/details-themes.html#custom-themes).
+   * This replaces the base theme, clears existing RGB overrides and preserves opacity.
+   * The map redraws by default.
+   *
+   * - To keep custom colors when switching appearances, use {@link ThemeManager#setMode|setMode()}.
+   * - To reset custom colors, use `cgv.theme.apply(cgv.theme.definition)`. Applying an ID
+   *   selects the registered preset, which may differ from the map's definition.
    *
    * @param {String|Object} themeOrId - Registered ID or custom definition.
    * @param {Object} [options] - Application options.
