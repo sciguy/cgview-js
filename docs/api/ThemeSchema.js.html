@@ -222,13 +222,16 @@ const sameColor = (first, second) => first == null || second == null
 const samePair = (first, second) => first.every((color, index) => sameColor(color, second[index]));
 
 /**
- * Blend a primary RGB halfway toward black in light mode or white in dark mode.
+ * Blend a primary color equally with the Classic backbone gray for this mode.
+ * @param {String|Color} value - Primary color, left unchanged.
+ * @param {'light'|'dark'} mode - Map appearance.
+ * @returns {String|undefined} Blended RGB hex color, or undefined for invalid input.
  * @private
  */
 export const primaryBackboneColor = (value, mode) => {
   const color = parsedThemeColor(value)?.rgb();
   if (!color) return undefined;
-  const target = mode === 'dark' ? 255 : 0;
+  const target = mode === 'dark' ? 200 : 128;
   for (const channel of ['r', 'g', 'b']) color[channel] = Math.round((color[channel] + target) / 2);
   return color.formatHex();
 };

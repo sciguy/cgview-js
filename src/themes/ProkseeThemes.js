@@ -19,7 +19,12 @@ export default {
       "panel": ["#dce6f0","#1f2937"],
       "foreground": ["#111111","#f3f4f6"],
       "muted": ["#e4e8ec","#94a3b8"],
-      "backbone": ["#111e38","#afc3e2"]
+      "backbone": ["#515e78","#93a7c6"]
+    },
+    "componentDefaults": {
+      "backbone": {
+        "colorAlternate": ["#e4e8ec","#647086"]
+      }
     },
     "palette": {
       "light": ["#223c70","#4f8696","#2857b9","#174f59","#1b77b7","#106581","#716592","#546675","#128c92","#3e3a8d","#7f838d","#383d46"],
@@ -45,7 +50,12 @@ export default {
       "panel": ["#f8fafc","#010608"],
       "foreground": ["#172033","#ffffff"],
       "muted": ["#64748b","#161c23"],
-      "backbone": ["#114635","#9deed1"]
+      "backbone": ["#518675","#81d2b6"]
+    },
+    "componentDefaults": {
+      "backbone": {
+        "colorAlternate": ["#cbd5e1","#647086"]
+      }
     },
     "palette": {
       "light": ["#218b69","#753aaf","#6b8c0b","#174f59","#2857b9","#bd3d92","#008692","#287f3d","#8b699e","#2c7063","#9f048a","#3e3a8d"],
@@ -71,7 +81,12 @@ export default {
       "panel": ["#f8fafc","#010a10"],
       "foreground": ["#172033","#ffffff"],
       "muted": ["#64748b","#161f27"],
-      "backbone": ["#124e06","#9cff8a"]
+      "backbone": ["#528e46","#81e46e"]
+    },
+    "componentDefaults": {
+      "backbone": {
+        "colorAlternate": ["#cbd5e1","#647086"]
+      }
     },
     "palette": {
       "light": ["#239b0c","#6138ca","#548b9b","#223c70","#6b8c0b","#2857b9","#2e9ca2","#8b699e","#128045","#106581","#00623f","#438b71"],
@@ -97,7 +112,12 @@ export default {
       "panel": ["#f8fafc","#040e18"],
       "foreground": ["#172033","#ffffff"],
       "muted": ["#64748b","#1b2a36"],
-      "backbone": ["#0e3c5c","#addcf7"]
+      "backbone": ["#4e7c9c","#92c0dc"]
+    },
+    "componentDefaults": {
+      "backbone": {
+        "colorAlternate": ["#cbd5e1","#647086"]
+      }
     },
     "palette": {
       "light": ["#1b77b7","#338548","#548b9b","#546675","#2857b9","#bc7419","#3e3a8d","#2a4057","#016b70","#003338","#878d9a","#77717d"],
@@ -123,7 +143,12 @@ export default {
       "panel": ["#edf3e4","#1f2937"],
       "foreground": ["#111111","#f3f4f6"],
       "muted": ["#eceee9","#94a3b8"],
-      "backbone": ["#0a3624","#a8dcbf"]
+      "backbone": ["#4a7664","#8dc1a3"]
+    },
+    "componentDefaults": {
+      "backbone": {
+        "colorAlternate": ["#eceee9","#647086"]
+      }
     },
     "palette": {
       "light": ["#146c48","#70395e","#76742f","#2a4f25","#4b7f32","#637e66","#b64e7c","#a17e13","#388c7b","#b95e55","#4a4e17","#5d4c3b"],
@@ -149,7 +174,12 @@ export default {
       "panel": ["#f8fafc","#0a0600"],
       "foreground": ["#172033","#ffffff"],
       "muted": ["#64748b","#251e14"],
-      "backbone": ["#563116","#ecccb1"]
+      "backbone": ["#967156","#d0b096"]
+    },
+    "componentDefaults": {
+      "backbone": {
+        "colorAlternate": ["#cbd5e1","#647086"]
+      }
     },
     "palette": {
       "light": ["#ab612c","#0c716f","#80602e","#c2791f","#864326","#674733","#9a5d53","#977927","#438b71","#b5815e","#506e63","#383335"],
@@ -175,7 +205,12 @@ export default {
       "panel": ["#f8fafc","#010408"],
       "foreground": ["#172033","#ffffff"],
       "muted": ["#64748b","#151923"],
-      "backbone": ["#0e3c5c","#addcf7"]
+      "backbone": ["#4e7c9c","#92c0dc"]
+    },
+    "componentDefaults": {
+      "backbone": {
+        "colorAlternate": ["#cbd5e1","#647086"]
+      }
     },
     "palette": {
       "light": ["#1b77b7","#6138ca","#008692","#5f899a","#2857b9","#3e3a8d","#8b699e","#32816c","#bd3d92","#5d6ba7","#14605f","#85818c"],
@@ -201,7 +236,12 @@ export default {
       "panel": ["#f0f4f8","#1f2937"],
       "foreground": ["#111111","#f3f4f6"],
       "muted": ["#f2f2f2","#94a3b8"],
-      "backbone": ["#0e3c5c","#addcf7"]
+      "backbone": ["#4e7c9c","#92c0dc"]
+    },
+    "componentDefaults": {
+      "backbone": {
+        "colorAlternate": ["#f2f2f2","#647086"]
+      }
     },
     "palette": {
       "light": ["#1b77b7","#b95e55","#008692","#627b8b","#4b7f32","#a16d18","#8c5a76","#8b699e","#b64e7c","#5d6ba7","#948059","#637e66"],
@@ -227,7 +267,12 @@ export default {
       "panel": ["#f8fafc","#08000a"],
       "foreground": ["#172033","#ffffff"],
       "muted": ["#64748b","#191416"],
-      "backbone": ["#511021","#eea3b2"]
+      "backbone": ["#915061","#d28897"]
+    },
+    "componentDefaults": {
+      "backbone": {
+        "colorAlternate": ["#cbd5e1","#647086"]
+      }
     },
     "palette": {
       "light": ["#a21f42","#752039","#b64e7c","#8f3e35","#6e3c3a","#8c5a76","#4e2a54","#ab1260","#c42b3c","#732f57","#a66a62","#a8838b"],
@@ -253,7 +298,12 @@ export default {
       "panel": ["#f8fafc","#010810"],
       "foreground": ["#172033","#ffffff"],
       "muted": ["#64748b","#161f27"],
-      "backbone": ["#063938","#9ddad6"]
+      "backbone": ["#467978","#81bfbb"]
+    },
+    "componentDefaults": {
+      "backbone": {
+        "colorAlternate": ["#cbd5e1","#647086"]
+      }
     },
     "palette": {
       "light": ["#0c716f","#b95e55","#2857b9","#548b9b","#2e9ca2","#254e64","#3e3a8d","#596b7a","#223c70","#146c48","#8192aa","#538f78"],
@@ -279,7 +329,12 @@ export default {
       "panel": ["#f8fafc","#020602"],
       "foreground": ["#172033","#ffffff"],
       "muted": ["#64748b","#181e18"],
-      "backbone": ["#0a3624","#a8dcbf"]
+      "backbone": ["#4a7664","#8dc1a3"]
+    },
+    "componentDefaults": {
+      "backbone": {
+        "colorAlternate": ["#cbd5e1","#647086"]
+      }
     },
     "palette": {
       "light": ["#146c48","#70395e","#58632b","#238b4f","#4b7f32","#2a4f25","#506e63","#824b3c","#877c38","#749477","#58402d","#388c7b"],
@@ -305,7 +360,12 @@ export default {
       "panel": ["#d8e8f0","#1f2937"],
       "foreground": ["#111111","#f3f4f6"],
       "muted": ["#e1e7ea","#94a3b8"],
-      "backbone": ["#132732","#aeced9"]
+      "backbone": ["#536772","#93b3bd"]
+    },
+    "componentDefaults": {
+      "backbone": {
+        "colorAlternate": ["#e1e7ea","#647086"]
+      }
     },
     "palette": {
       "light": ["#254e64","#627b8b","#494398","#003338","#296d7c","#4d8ba2","#716592","#506e63","#4d6683","#128c92","#4e515b","#2d2f48"],
@@ -331,7 +391,12 @@ export default {
       "panel": ["#f8fafc","#080000"],
       "foreground": ["#172033","#ffffff"],
       "muted": ["#64748b","#191414"],
-      "backbone": ["#51370c","#f3dba4"]
+      "backbone": ["#91774c","#d8bf88"]
+    },
+    "componentDefaults": {
+      "backbone": {
+        "colorAlternate": ["#cbd5e1","#647086"]
+      }
     },
     "palette": {
       "light": ["#a16d18","#b95e55","#948059","#cf591a","#b43721","#752039","#a72e64","#84722a","#d07a2d","#84342c","#a06d66","#383335"],
@@ -357,7 +422,12 @@ export default {
       "panel": ["#f8fafc","#050008"],
       "foreground": ["#172033","#ffffff"],
       "muted": ["#64748b","#1c141f"],
-      "backbone": ["#58124d","#eface3"]
+      "backbone": ["#98528d","#d490c7"]
+    },
+    "componentDefaults": {
+      "backbone": {
+        "colorAlternate": ["#cbd5e1","#647086"]
+      }
     },
     "palette": {
       "light": ["#b0249a","#a21f42","#6138ca","#70395e","#c42b3c","#452753","#b64e7c","#901251","#752039","#8b699e","#b95e55","#52536b"],
@@ -383,7 +453,12 @@ export default {
       "panel": ["#f4f4f8","#1f2937"],
       "foreground": ["#111111","#f3f4f6"],
       "muted": ["#f2f2f2","#94a3b8"],
-      "backbone": ["#25224c","#c4c2eb"]
+      "backbone": ["#65628c","#a8a6d0"]
+    },
+    "componentDefaults": {
+      "backbone": {
+        "colorAlternate": ["#f2f2f2","#647086"]
+      }
     },
     "palette": {
       "light": ["#494398","#65472b","#3761c4","#363d48","#753aaf","#1d545e","#70395e","#5b5c78","#223c70","#825963","#7a7980","#5e819b"],
@@ -409,7 +484,12 @@ export default {
       "panel": ["#f8fafc","#080500"],
       "foreground": ["#172033","#ffffff"],
       "muted": ["#64748b","#211c14"],
-      "backbone": ["#4d2812","#e7bc9e"]
+      "backbone": ["#8d6852","#cba082"]
+    },
+    "componentDefaults": {
+      "backbone": {
+        "colorAlternate": ["#cbd5e1","#647086"]
+      }
     },
     "palette": {
       "light": ["#995024","#8f3e35","#80602e","#78685b","#ba3d25","#977927","#363d48","#6e3c3a","#b66c20","#99855e","#9b654f","#43322c"],
@@ -435,7 +515,12 @@ export default {
       "panel": ["#f8fafc","#050000"],
       "foreground": ["#172033","#ffffff"],
       "muted": ["#64748b","#1c1414"],
-      "backbone": ["#682d0d","#ffc39f"]
+      "backbone": ["#a86d4d","#e4a883"]
+    },
+    "componentDefaults": {
+      "backbone": {
+        "colorAlternate": ["#cbd5e1","#647086"]
+      }
     },
     "palette": {
       "light": ["#cf591a","#545259","#c42b3c","#bc7419","#8e6702","#995024","#752039","#8f3e35","#bd2811","#c5685f","#2f2b2d","#674733"],
@@ -461,7 +546,12 @@ export default {
       "panel": ["#f8fafc","#080810"],
       "foreground": ["#172033","#ffffff"],
       "muted": ["#64748b","#1f1f22"],
-      "backbone": ["#563116","#ecccb1"]
+      "backbone": ["#967156","#d0b096"]
+    },
+    "componentDefaults": {
+      "backbone": {
+        "colorAlternate": ["#cbd5e1","#647086"]
+      }
     },
     "palette": {
       "light": ["#ab612c","#753aaf","#9a7112","#c87e25","#ba3d25","#4e2a54","#783d5e","#78685b","#d55e1f","#752039","#b95e55","#383335"],
@@ -487,7 +577,12 @@ export default {
       "panel": ["#f8fafc","#010203"],
       "foreground": ["#172033","#ffffff"],
       "muted": ["#64748b","#161718"],
-      "backbone": ["#364606","#daf19e"]
+      "backbone": ["#768646","#bed682"]
+    },
+    "componentDefaults": {
+      "backbone": {
+        "colorAlternate": ["#cbd5e1","#647086"]
+      }
     },
     "palette": {
       "light": ["#6b8c0b","#008692","#6138ca","#223c70","#cf591a","#bd3d92","#a17e13","#2857b9","#9f048a","#128045","#5f899a","#0e8b70"],
@@ -513,7 +608,12 @@ export default {
       "panel": ["#f8fafc","#050507"],
       "foreground": ["#172033","#ffffff"],
       "muted": ["#64748b","#1c1c1e"],
-      "backbone": ["#292a36","#c8c9d7"]
+      "backbone": ["#696a76","#adadbc"]
+    },
+    "componentDefaults": {
+      "backbone": {
+        "colorAlternate": ["#cbd5e1","#647086"]
+      }
     },
     "palette": {
       "light": ["#52536b","#776d49","#876b85","#2e343d","#506e63","#81525a","#63554b","#5e7b92","#4e2a54","#85848a","#174f59","#646a76"],
@@ -539,7 +639,12 @@ export default {
       "panel": ["#f8fafc","#000408"],
       "foreground": ["#172033","#ffffff"],
       "muted": ["#64748b","#141923"],
-      "backbone": ["#0e3c5c","#addcf7"]
+      "backbone": ["#4e7c9c","#92c0dc"]
+    },
+    "componentDefaults": {
+      "backbone": {
+        "colorAlternate": ["#cbd5e1","#647086"]
+      }
     },
     "palette": {
       "light": ["#1b77b7","#6138ca","#494398","#526b83","#008692","#b0249a","#cf4ea2","#6794a2","#6b8c0b","#3761c4","#32816c","#6669a6"],
@@ -565,7 +670,12 @@ export default {
       "panel": ["#f8fafc","#02020c"],
       "foreground": ["#172033","#ffffff"],
       "muted": ["#64748b","#171722"],
-      "backbone": ["#142c5d","#bacdfd"]
+      "backbone": ["#546c9d","#9fb2e1"]
+    },
+    "componentDefaults": {
+      "backbone": {
+        "colorAlternate": ["#cbd5e1","#647086"]
+      }
     },
     "palette": {
       "light": ["#2857b9","#b95e55","#548b9b","#546675","#016b70","#146c48","#a16d18","#3e3a8d","#067696","#388c7b","#2e9c9f","#6669a6"],
@@ -591,7 +701,12 @@ export default {
       "panel": ["#e8dbc8","#1f2937"],
       "foreground": ["#111111","#f3f4f6"],
       "muted": ["#e7ded0","#94a3b8"],
-      "backbone": ["#332416","#d5c2ad"]
+      "backbone": ["#736456","#baa791"]
+    },
+    "componentDefaults": {
+      "backbone": {
+        "colorAlternate": ["#e7ded0","#647086"]
+      }
     },
     "palette": {
       "light": ["#65472b","#473733","#8b6a37","#78685b","#907c26","#995024","#733937","#2e200c","#a26a4f","#4f1c06","#8b7c54","#1a1618"],
@@ -617,7 +732,12 @@ export default {
       "panel": ["#f8fafc","#030100"],
       "foreground": ["#172033","#ffffff"],
       "muted": ["#64748b","#1a1614"],
-      "backbone": ["#51370c","#f3dba4"]
+      "backbone": ["#91774c","#d8bf88"]
+    },
+    "componentDefaults": {
+      "backbone": {
+        "colorAlternate": ["#cbd5e1","#647086"]
+      }
     },
     "palette": {
       "light": ["#a16d18","#c9440e","#948059","#545259","#b05d33","#c42b3c","#b95e55","#98820f","#d07a2d","#84342c","#7e531c","#85818c"],
@@ -643,7 +763,12 @@ export default {
       "panel": ["#f8fafc","#050505"],
       "foreground": ["#172033","#ffffff"],
       "muted": ["#64748b","#141414"],
-      "backbone": ["#62161e","#f8a6b2"]
+      "backbone": ["#a2565e","#dc8b96"]
+    },
+    "componentDefaults": {
+      "backbone": {
+        "colorAlternate": ["#cbd5e1","#647086"]
+      }
     },
     "palette": {
       "light": ["#c42b3c","#428fa8","#948059","#bc7419","#b0249a","#494398","#6138ca","#0e7075","#8e6702","#3761c4","#cf4ea2","#85818c"],
@@ -669,11 +794,11 @@ export default {
       "panel": ["#ffffff","#1f2937"],
       "foreground": ["#172033","#f3f4f6"],
       "muted": ["#6b7280","#94a3b8"],
-      "backbone": ["#003959","#80b9d9"]
+      "backbone": ["#407999","#649dbd"]
     },
     "componentDefaults": {
       "backbone": {
-        "colorAlternate": ["#cbd5e1","#94a3b8"]
+        "colorAlternate": ["#cbd5e1","#647086"]
       }
     },
     "palette": {
@@ -700,11 +825,11 @@ export default {
       "panel": ["#ffffff","#1f2937"],
       "foreground": ["#172033","#f3f4f6"],
       "muted": ["#6b7280","#94a3b8"],
-      "backbone": ["#1a1144","#b9ace3"]
+      "backbone": ["#5a5184","#9e90c8"]
     },
     "componentDefaults": {
       "backbone": {
-        "colorAlternate": ["#cbd5e1","#94a3b8"]
+        "colorAlternate": ["#cbd5e1","#647086"]
       }
     },
     "palette": {
@@ -731,11 +856,11 @@ export default {
       "panel": ["#ffffff","#1f2937"],
       "foreground": ["#172033","#f3f4f6"],
       "muted": ["#6b7280","#94a3b8"],
-      "backbone": ["#223c55","#a2bbd5"]
+      "backbone": ["#627c95","#86a0b9"]
     },
     "componentDefaults": {
       "backbone": {
-        "colorAlternate": ["#cbd5e1","#94a3b8"]
+        "colorAlternate": ["#cbd5e1","#647086"]
       }
     },
     "palette": {
@@ -762,11 +887,11 @@ export default {
       "panel": ["#ffffff","#1f2937"],
       "foreground": ["#172033","#f3f4f6"],
       "muted": ["#6b7280","#94a3b8"],
-      "backbone": ["#103c5a","#add2f2"]
+      "backbone": ["#507c9a","#92b7d7"]
     },
     "componentDefaults": {
       "backbone": {
-        "colorAlternate": ["#cbd5e1","#94a3b8"]
+        "colorAlternate": ["#cbd5e1","#647086"]
       }
     },
     "palette": {
@@ -793,11 +918,11 @@ export default {
       "panel": ["#ffffff","#1f2937"],
       "foreground": ["#172033","#f3f4f6"],
       "muted": ["#6b7280","#94a3b8"],
-      "backbone": ["#223c5e","#c1d8fc"]
+      "backbone": ["#627c9e","#a6bce1"]
     },
     "componentDefaults": {
       "backbone": {
-        "colorAlternate": ["#cbd5e1","#94a3b8"]
+        "colorAlternate": ["#cbd5e1","#647086"]
       }
     },
     "palette": {

@@ -1,6 +1,7 @@
 import ProkseeThemes from '../src/themes/ProkseeThemes';
 import Color from '../src/Color';
 import {Themes, themeForMode} from '../src/PluginTheme';
+import {primaryBackboneColor} from '../src/ThemeSchema';
 import Viewer from '../src/Viewer';
 
 const rgba = value => new Color(value).rgbaString;
@@ -9,12 +10,12 @@ const savedMap = viewer => JSON.parse(JSON.stringify(viewer.io.toJSON()));
 describe('Preset backbone colors with automatic borders', () => {
   test.each([
     ['classic', '#7f7fcc', '#aaaaf0', '#808080', '#c8c8c8'],
-    ['modern', '#4e79a7', '#4e79a7', '#273d54', '#a7bcd3'],
-    ['vibrant', '#0088ff', '#0088ff', '#004480', '#80c4ff'],
-    ['colorblind', '#3f90da', '#3f90da', '#20486d', '#9fc8ed'],
-    ['arctic', '#223c70', '#5e86c4', '#111e38', '#afc3e2'],
-    ['aurora', '#218b69', '#3adca3', '#114635', '#9deed1'],
-    ['blueprint', '#1b77b7', '#5bb8ef', '#0e3c5c', '#addcf7'],
+    ['modern', '#4e79a7', '#4e79a7', '#677d94', '#8ba1b8'],
+    ['vibrant', '#0088ff', '#0088ff', '#4084c0', '#64a8e4'],
+    ['colorblind', '#3f90da', '#3f90da', '#6088ad', '#84acd1'],
+    ['arctic', '#223c70', '#5e86c4', '#515e78', '#93a7c6'],
+    ['aurora', '#218b69', '#3adca3', '#518675', '#81d2b6'],
+    ['blueprint', '#1b77b7', '#5bb8ef', '#4e7c9c', '#92c0dc'],
   ])('%s retains the reviewed primary and backbone for each appearance', (id, lightPrimary, darkPrimary, light, dark) => {
     const source = Themes[id] || ProkseeThemes[id];
     const original = JSON.parse(JSON.stringify(source));
@@ -32,6 +33,21 @@ describe('Preset backbone colors with automatic borders', () => {
     expect(roundTrip.backbone.color).toBe(light);
     expect(roundTrip.settings.borderColor).toBeNull();
     expect(source).toEqual(original);
+  });
+
+  const presets = Object.values({...Themes, ...ProkseeThemes}).filter(theme => theme.id !== 'classic');
+  test.each(presets)('$id blends with Classic gray and uses Nature’s alternate in dark mode', source => {
+    for (const mode of ['light', 'dark']) {
+      const theme = themeForMode(source, mode);
+      expect(theme.backbone.color).toBe(primaryBackboneColor(theme.primaryColor, mode));
+    }
+    expect(themeForMode(source, 'dark').backbone.colorAlternate).toBe('#647086');
+  });
+
+  test('lightening alternate contigs preserves the original dividers', () => {
+    const theme = themeForMode(ProkseeThemes.aurora, 'light');
+    expect(theme.backbone.colorAlternate).toBe('#cbd5e1');
+    expect(theme.dividers.track.color).toBe('#64748b');
   });
 
   test('a copied preset can replace either concrete color independently', () => {
@@ -57,8 +73,9 @@ describe('Preset backbone colors with automatic borders', () => {
       }
     };
     expect(themeForMode(customBorder, 'dark').settings.borderColor).toBe('#ff8800');
-    expect(themeForMode(customBorder, 'dark').backbone.color).toBe('#afc3e2');
+    expect(themeForMode(customBorder, 'dark').backbone.color).toBe('#93a7c6');
     expect(themeForMode(customBackbone, 'dark').backbone.color).toBe('#ff8800');
+    expect(themeForMode(customBackbone, 'dark').backbone.colorAlternate).toBe('#94a3b8');
     expect(themeForMode(customBackbone, 'dark').settings.borderColor).toBeNull();
   });
 
@@ -109,10 +126,10 @@ describe('Primary colors through map edits and saves', () => {
     expect(cgv.settings.borderColor).toBeUndefined();
     for (let cycle = 0; cycle < 3; cycle++) {
       cgv.theme.setMode('dark', {draw: false});
-      expect(cgv.backbone.color.rgbaString).toBe('rgba(175,195,226,0.4)');
+      expect(cgv.backbone.color.rgbaString).toBe('rgba(147,167,198,0.4)');
       expect(cgv.settings.borderColor).toBeUndefined();
       cgv.theme.setMode('light', {draw: false});
-      expect(cgv.backbone.color.rgbaString).toBe('rgba(17,30,56,0.4)');
+      expect(cgv.backbone.color.rgbaString).toBe('rgba(81,94,120,0.4)');
       expect(cgv.settings.borderColor).toBeUndefined();
     }
     cgv.theme.setMode('dark', {draw: false});
@@ -125,8 +142,9 @@ describe('Primary colors through map edits and saves', () => {
     loaded.io.loadJSON(saved);
     expect(loaded.theme.customized).toBe(false);
     loaded.theme.setMode('light', {draw: false});
-    expect(loaded.backbone.color.rgbaString).toBe('rgba(17,30,56,0.4)');
+    expect(loaded.backbone.color.rgbaString).toBe('rgba(81,94,120,0.4)');
     loaded.theme.setMode('dark', {draw: false});
+    expect(loaded.backbone.colorAlternate.rgbaString).toBe(rgba('#647086'));
     expect(loaded.settings.borderColor).toBeUndefined();
     expect(loaded.theme.customized).toBe(false);
   });
@@ -135,10 +153,10 @@ describe('Primary colors through map edits and saves', () => {
     cgv.theme.apply({
       primary: ['#2185c5', '#2185c5']
     }, {draw: false});
-    expect(cgv.backbone.color.rgbaString).toBe(rgba('#114363'));
+    expect(cgv.backbone.color.rgbaString).toBe(rgba('#5183a3'));
     expect(cgv.settings.borderColor).toBeUndefined();
     cgv.theme.setMode('dark', {draw: false});
-    expect(cgv.backbone.color.rgbaString).toBe(rgba('#90c2e2'));
+    expect(cgv.backbone.color.rgbaString).toBe(rgba('#75a7c7'));
     expect(cgv.settings.borderColor).toBeUndefined();
 
     cgv.theme.apply({

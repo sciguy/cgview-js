@@ -186,7 +186,10 @@ Shared role | Applies to
 `colors.backbone` | Main backbone.
 
 Use `componentDefaults` when a component needs a different color from its shared
-role. Omitted roles inherit Classic; an explicit role replaces its inherited exceptions.
+role. For example, in dark mode all presets except Classic use Nature's muted blue-gray
+(`#647086`) for alternate contigs. The other presets use `componentDefaults.backbone.colorAlternate`
+to match Nature while keeping their own divider colors.
+Omitted roles inherit Classic. An explicit role replaces its inherited exceptions.
 Theme colors supply RGB only. Annotation that inherits feature colors stays inherited;
 sequence colors, center-line settings, and explicit contig colors stay independent.
 
@@ -208,7 +211,7 @@ Field | Meaning
 `componentDefaults.captions.backgroundColor` | Common caption background pair; overrides `colors.panel`.
 `componentDefaults.captions.fontColor` | Common caption text pair; overrides `colors.foreground`.
 `componentDefaults.legendItemFonts` | Common legend-item text pair; `null` inherits the legend default in both modes while preserving each item's opacity.
-`primary` | Palette index or pair used to derive an omitted backbone pair: halfway toward black in light mode and white in dark mode.
+`primary` | Palette index or color pair. When `colors.backbone` is omitted, CGView averages each primary RGB channel with Classic gray (`#808080` in light mode and `#c8c8c8` in dark mode).
 `colorOrder` | Optional category names with preferred palette positions; does not reorder the legend.
 
 </details>

@@ -269,7 +269,7 @@ export const Themes = {
       muted: ['#94a3b8', '#94a3b8'],
     },
     componentDefaults: {
-      backbone: {colorAlternate: ['#cbd5e1', '#94a3b8']},
+      backbone: {colorAlternate: ['#cbd5e1', '#647086']},
     },
     palette: themePalettes.modern,
   }),
@@ -284,7 +284,7 @@ export const Themes = {
       muted: ['#6b7280', '#94a3b8'],
     },
     componentDefaults: {
-      backbone: {colorAlternate: ['#cbd5e1', '#94a3b8']},
+      backbone: {colorAlternate: ['#cbd5e1', '#647086']},
     },
     palette: themePalettes.vibrant,
   }),
@@ -299,7 +299,7 @@ export const Themes = {
       muted: ['#777777', '#94a3b8'],
     },
     componentDefaults: {
-      backbone: {colorAlternate: ['#bbbbbb', '#94a3b8']},
+      backbone: {colorAlternate: ['#bbbbbb', '#647086']},
     },
     palette: themePalettes.colorblind,
   }),
@@ -314,7 +314,7 @@ export const Themes = {
       muted: ['#6b7280', '#94a3b8'],
     },
     componentDefaults: {
-      backbone: {colorAlternate: ['#cbd5e1', '#94a3b8']},
+      backbone: {colorAlternate: ['#cbd5e1', '#647086']},
     },
     palette: themePalettes.soft,
   }),
