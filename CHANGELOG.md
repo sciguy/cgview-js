@@ -3,42 +3,60 @@
 --------------------------------------------------------------------------------
 
 ## 1.9.0 - Unreleased
-- Kept support for the deprecated feature track position `both` through v1.x. CGView saves it as `around` and will stop accepting `both` in v2.0.
-- Added per-contig `topology` (`circular`, `linear`, or `unknown`) independently of map format and support for features that wrap within their owning contig, including joined locations and translation that respects `codonStart`. Wrapped features are supported for all topologies, with grouped warnings for linear or unknown contigs.
-- Added `contextmenu` events with map element details for custom right-click menus and restricted Shift-drag selection to the primary mouse button.
-- Added `trackLabel` mouse-event targets for visible track labels, exposing the Track as `element` and the clicked lane as `slot`.
-- Added bookmark reordering through `Bookmark.move(newIndex)` and `Viewer.moveBookmark(oldIndex, newIndex)`, with a `bookmarks-moved` event.
-- Added screen-aware line-plot contours and `showPlotOutline`, based on work by @paulstothard. Retained `plotRenderer` as an experimental testing switch that may change or be removed without notice.
-- Added an `auto` feature decoration that changes from an arc to a progressively sized arrow as its projected length grows.
-- Added a Legend `defaultDecoration`, defaulting to `auto`, for LegendItems without an explicit decoration.
-- Added `selected` as a Feature attribute, with selected feature rendering support.
-- Added configurable map element borders: `showBorder`, `borderColor`, and `borderThickness`.
-- Feature and backbone borders now default to automatic colors when `settings.borderColor` is omitted, `undefined`, or `null`, blending each fill 50% toward black or white for background contrast while preserving opacity. Automatic coloring is saved as `null` in JSON.
-- Added backbone `showBorder` and `showShading` overrides.
-- Updated canvas element drawing to support border styling, selected outlines, and object-style draw options.
-- Added `Selection` support to the Viewer, disabled by default.
-- Added click selection: click selects one feature, shift-click adds to the selection, Escape clears selected features.
-- Added marquee selection with shift-drag.
-- Added a Selection checkbox to the test page options.
-- Added configurable ruler label positions and horizontal or curved presentations.
-- Added built-in and custom theme presets with `light` and `dark` modes. Applying a preset replaces custom colors and preserves opacity. Switching modes and reloading saved maps preserve edited colors and automatic legend assignments. Partial presets inherit Classic's colors.
-- Added single-color and per-base nucleotide coloring, plus optional curved sequence text on circular maps. Each contig selects a light or dark palette based on its backbone color. Sequence palettes are independent of themes.
-- Added caption `backgroundStyle` options for rectangular backgrounds (the default) or text halos using the background color and opacity, with font-relative halo widths.
-- Captions with no explicit background color now follow the current map background, preserving inheritance through JSON reloads and color inversion.
-- Added legend `backgroundStyle` options for rectangular backgrounds (the default) or text halos with swatch outlines. Legends now inherit the current map background when no explicit background color is set, including after JSON reloads and color inversion.
-- Added `showTrackLabels` for compact feature and plot track identification at close zoom in circular and linear maps. Feature slots include strand, reading-frame, type, or legend details, based on work by @paulstothard.
-- Added `Annotation.labelPosition` modes for outside, inline, and automatic feature labels, with automatic placement as the default. Inline labels include smooth bounded font shrinking, optional ellipsis truncation, internal padding, contrast-aware colors, collision handling, and circular or linear text rendering, based on work by @paulstothard.
-- Added `Annotation.labelMethod` with `adaptive` (the default) and `classic` outside label rendering. Adaptive smoothly animates label placement during panning and zooming and respects reduced-motion preferences.
-- Updated Adaptive from `adaptive-test-4`: overview labels use spare horizontal space for a rounder outline, keep outward pole fans as the circle fills the view, and avoid legends and captions during placement and animation.
-- Added shared, flat annotation settings: `labelDensity` (`0..1`, from Clean to Maximum), `keepLabelsInView`, `labelSpacing`, and `labelLineThickness`. Spacing also controls viewport padding. Each setting can be updated independently and is saved in map JSON.
-- Removed `labelPlacement`, `labelPlacementFast`, `labelPlacementFull`, and `priorityMax` from the annotation API. JSON import converts `angled` to `adaptive` and `default` to `classic`; maps saved before 1.9 without an explicit method retain Classic.
-- Added import conversion for earlier experimental `externalLabelRenderer` and nested `externalLabelRendererOptions` JSON to the flat annotation fields, with explicit flat settings taking precedence.
-- Fixed unnamed feature popovers showing `undefined`.
-- Kept hover highlights below legends and captions.
-- Cleared transient hover state when the pointer leaves the viewer.
-- Resumed progressive Canvas drawing after SVG and PNG exports.
-- Added browser-based performance benchmarks with local revision comparisons and automated GitHub Actions runs for pull requests and main pushes.
-- Fixed blurry large-radius circular arcs in Safari using adaptive polylines. This workaround remains necessary because the underlying Safari canvas rendering bug is still present in Safari 26.6.2 and Safari Technology Preview 251.
+
+### Highlights
+
+- **[Publication figures](https://js.cgview.ca/tutorials/details-figures.html).** Save multiple views of one map with individual print sizes and layouts. Export saved or current views as SVG or print-resolution PNG.
+- **[Themes](https://js.cgview.ca/tutorials/details-themes.html).** Choose from six built-in themes, custom presets or the optional Proksee pack. Applying a preset replaces colors and preserves opacity. Switching between light and dark modes preserves edits and legend assignments.
+- **Feature labels.** Labels appear inside features when they fit and outside otherwise. The new Adaptive layout animates outside labels during pan and zoom, avoids legends and captions, and respects reduced-motion preferences.
+- **Sequence detail.** Zoom in to see all six reading frames, highlighted start and stop codons, and codon details on hover. Frames restart at each contig boundary.
+
+### Upgrading from 1.8.x
+
+- **Map files.** CGView 1.8.2 cannot open maps saved by 1.9. Upgrade viewers before sharing new files.
+- **[Annotation API](https://js.cgview.ca/docs.html#s.label-settings).** Replace `labelPlacement`, `labelPlacementFast` and `labelPlacementFull` with `labelMethod`. Use `labelDensity` (0 to 1) in place of `priorityMax`. The old count has no direct conversion.
+- **Label placement.** JSON import converts `angled` to `adaptive` and `default` to `classic`. Pre-1.9 maps without a method keep Classic. Both methods allow inline labels by default. Set `annotation.labelPosition` to `outside` to keep all labels outside.
+- **Tracks.** Plot tracks now default to `inside`. Feature tracks accept `both` through v1.x and save it as `around`. Support for `both` ends in v2.0.
+- **Custom drawing.** `Canvas.drawElement()` now takes a single options object.
+- **Browser global.** Use `CGView` in scripts. The deprecated `CGV` alias remains available through v1.x and will be removed in v2.0.
+- **Builds.** Replace `cgview.js` with `cgview.min.js` and `cgview.esm.min.js` with `cgview.esm.js`. New standalone bundles include D3, SVG export and CSS.
+
+### Contigs, sequences and rulers
+
+- Add gaps, boundary lines and names with `sequence.contigSettings`. Gaps leave sequence coordinates unchanged on circular and linear maps.
+- Contig `topology` (`circular`, `linear` or `unknown`) is independent of map format. Features can wrap within their contig, including joined locations. CGView warns when features wrap on linear or unknown contigs.
+- `baseDisplayMode` offers colored boxes, uniform boxes or letters alone. Each contig uses a nucleotide palette suited to its backbone color. Circular maps support curved text.
+- Customize ruler label positions and orientations. Set `ruler.coordinateSystem` to `contig` to restart numbering at 1 on each contig.
+
+### Labels, tracks and plots
+
+- `annotation.labelPosition` supports `auto` (default), `inline` and `outside`. Inline labels support automatic contrast, shrinking and optional ellipses.
+- Adaptive (the default for new maps) and Classic share `labelDensity`, `keepLabelsInView`, `labelSpacing` and `labelLineThickness`. JSON import converts experimental `externalLabelRenderer` and `externalLabelRendererOptions` fields, giving explicit annotation settings priority.
+- At close zoom, `showTrackLabels` identifies plot tracks and labels feature slots by strand, reading frame, type or legend.
+- `Track.setThickness()` accepts a ratio or pixels per slot at overview zoom. `settings.maxSlotThickness` caps slot thickness.
+- Line plots use contours by default. Map JSON saves `showPlotOutline` and omits the experimental `plotRenderer` switch.
+
+### Map styling
+
+- Legend items inherit `legend.defaultDecoration`. The default, `auto`, turns arcs into arrows as space permits.
+- Optional borders scale with zoom up to `borderThickness`. Set `borderColor` to `null` for automatic contrast. The backbone can override `showBorder` and `showShading`.
+- Captions and legends inherit the map background unless given an explicit color. `backgroundStyle` supports rectangles or text halos, including outlines around legend swatches.
+
+### Selection and events
+
+- Feature selection is off by default. With `viewer.selection.enabled`, click to select, Shift-click to add, Shift-drag with the primary button to select a region, or press Escape to clear. CGView outlines selected features and saves `selected` in JSON.
+- `contextmenu` events identify the clicked map element. Mouse events on a `trackLabel` expose its track as `element` and lane as `slot`.
+- Reorder bookmarks with `Bookmark.move()` or `Viewer.moveBookmark()` and listen for `bookmarks-moved`.
+
+### Fixes and performance
+
+- Feature translation respects `codonStart` across joined and wrapped locations. Reopening reversed contigs preserves their orientation. Reverse complements handle ambiguous bases correctly.
+- Older maps preserve numbered legend references when names differ only by case.
+- Unnamed feature popovers no longer show `undefined`. Hover highlights stay below legends and captions and clear when the pointer leaves the viewer.
+- Progressive drawing resumes after SVG and PNG export. Large circular arcs stay sharp in Safari.
+- `Viewer.batchUpdates()` groups synchronous changes into one redraw. Browser benchmarks compare revisions locally and in GitHub Actions.
+
+Thanks to @paulstothard for the work behind plot contours, track labels and inline feature labels.
 
 
 ## 1.8.2 - 2026-05-04 - Paper Release

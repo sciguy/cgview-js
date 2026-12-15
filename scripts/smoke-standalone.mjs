@@ -73,11 +73,16 @@ try {
     assert.equal(sourceMap.sources.some(source => source.includes('/node_modules/svgcanvas/')), variant.svg,
       `${file}: SVG inclusion in source map`);
     const imports = parseAst(code).body.filter(node => node.type === 'ImportDeclaration').map(node => node.source.value);
-    assert.deepEqual(imports, format === 'es' && !variant.d3 ? ['d3'] : [], `${file}: external imports`);
+    // Rollup can emit separate namespace and named imports for the same module.
+    assert.deepEqual([...new Set(imports)], format === 'es' && !variant.d3 ? ['d3'] : [], `${file}: external imports`);
     if (variant.d3) { assert.ok(code.includes('Bundled:') && code.includes('d3-zoom'), `${file}: D3 notices`); }
     if (variant.svg) { assert.ok(code.includes('svgcanvas 2.3.0'), `${file}: SVG notices`); }
     const page = await browser.newPage();
     const errors = [];
+    const aliasWarnings = [];
+    page.on('console', message => {
+      if (message.type() === 'warning' && message.text().includes('"CGV"')) aliasWarnings.push(message.text());
+    });
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(`${base}/empty`);
     if (!variant.d3) {
@@ -100,6 +105,20 @@ try {
       }), `${base}/dist/${file}`);
     }
     const exports = await page.evaluate(() => Object.keys(CGView).sort());
+    assert.deepEqual(aliasWarnings, [], `${file}: using CGView does not warn`);
+    if (format === 'iife') {
+      assert.ok(await page.evaluate(() => {
+        const original = window.CGView;
+        if (window.CGV !== original) return false;
+        const replacement = {};
+        window.CGV = replacement;
+        const forwarded = window.CGView === replacement;
+        window.CGV = original;
+        return forwarded && window.CGV === original;
+      }), `${file}: CGV forwards reads and writes to CGView`);
+      assert.equal(aliasWarnings.length, 1, `${file}: warn once for CGV`);
+      assert.match(aliasWarnings[0], /removed in v2\.0.*"CGView"/);
+    }
     if (!originalExports) { originalExports = exports; }
     assert.deepEqual(exports, originalExports, `${file}: unchanged public exports`);
     assert.deepEqual(await page.evaluate(() => [typeof window.d3, typeof window.svgcanvas]),

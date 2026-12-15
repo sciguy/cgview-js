@@ -27,20 +27,20 @@ const banner_license = `/*!
   var g = typeof globalThis !== 'undefined' ? globalThis : window;
   if (!g.CGV) {
     let warned = false;
+    function warnOnce() {
+      if (!warned && typeof console !== 'undefined' && console.warn) {
+        console.warn('[CGView] "CGV" is deprecated and will be removed in v2.0. Use "CGView" instead.');
+        warned = true;
+      }
+    }
     Object.defineProperty(g, 'CGV', {
       configurable: true,
       get() {
-        if (!warned && typeof console !== 'undefined' && console.warn) {
-          console.warn('[CGView] "CGV" is deprecated and will be removed in v1.9. Use "CGView" instead.');
-          warned = true;
-        }
+        warnOnce();
         return g.CGView;
       },
       set(v) {
-        if (!warned && console && console.warn) {
-          console.warn('[CGView] Setting "window.CGV" is deprecated. Use "window.CGView".');
-          warned = true;
-        }
+        warnOnce();
         g.CGView = v;
       }
     });
