@@ -16,8 +16,10 @@ test('the full GenBank map imports the three wrapped CDS shown in the compact fi
   const genbank = readFileSync(resolve(testPage, full.url), 'utf8');
   const fixture = JSON.parse(readFileSync(resolve(testPage, compact.url), 'utf8')).cgview;
   const builder = new browser.CGParse.CGViewBuilder(genbank, {logToConsole: false});
-  const {sequence, features} = builder.toJSON().cgview;
+  const {version, sequence, features, tracks} = builder.toJSON().cgview;
 
+  expect(version).toBe('1.9.0');
+  expect(tracks[0]).toMatchObject({dataType: 'feature', position: 'around'});
   expect(sequence.contigs.map(c => c.seq.length)).toEqual([2063454, 15154, 4723, 3972, 2945]);
   expect(sequence.contigs.map(c => [c.name, c.topology])).toEqual(
     fixture.sequence.contigs.map(c => [c.name, c.topology])
