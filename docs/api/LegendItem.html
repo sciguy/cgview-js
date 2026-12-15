@@ -172,12 +172,7 @@ or plot color will use the swatchColor of legendItem.</p>
 <tr>
 <td><a href="#fontColor">fontColor</a></td>
 <td>String</td>
-<td>A string describing the font color. Defaults to <a href="Legend.html#defaultFontColor">Legend.defaultFontColor</a>. See <a href="Color.html"><code>Color</code></a> for details.</td>
-</tr>
-<tr>
-<td><a href="#fontColorOpacity">fontColorOpacity</a></td>
-<td>Number</td>
-<td>Text opacity from 0 to 1. Can be set independently while RGB follows the legend default.</td>
+<td>Text color and opacity. Defaults to <a href="Legend.html#defaultFontColor">Legend.defaultFontColor</a>. See <a href="Color.html"><code>Color</code></a> for details.</td>
 </tr>
 <tr>
 <td><a href="#decoration">decoration</a></td>
@@ -230,7 +225,7 @@ or plot color will use the swatchColor of legendItem.</p>
 
 
         <div class="tag-source">
-            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line62">line 62</a>
+            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line61">line 61</a>
         </div>
 
     </div>
@@ -662,56 +657,9 @@ drawn beside the legendItem text.</p>
 <dd>
 
     <div class="description">
-        <p>Get or set the fontColor using a color string or <a href="Color.html"><code>Color</code></a>.
-Setting undefined restores the legend's default RGB while retaining the item's
-current opacity. Set fontColorOpacity to undefined to inherit opacity as well.</p>
-    </div>
-
-
-
-<dl class="details">
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-</dl>
-
-
-
-</dd>
-
-
-
-<dt>
-    <div class="nameContainer">
-        <h4 class="name" id="fontColorOpacity">fontColorOpacity<span class="type-signature type number">Number</span> </h4>
-    </div>
-
-
-</dt>
-<dd>
-
-    <div class="description">
-        <p>Get or set text opacity without changing its RGB source.
-When the text uses the legend's default RGB, its own opacity is saved as
-<code>fontColorOpacity</code>. For inherited RGB, undefined also restores inherited opacity.</p>
+        <p>Text color, including opacity. Editing the returned color
+affects only this item. Set <code>fontColor</code> to <code>undefined</code> to inherit the
+legend's full default color again.</p>
     </div>
 
 
@@ -1657,7 +1605,7 @@ For example, if 'my_name' already exists, it will be changed to 'my_name-2'.</p>
 
 
         <div class="tag-source">
-            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line592">line 592</a>
+            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line551">line 551</a>
         </div>
 
     </div>
@@ -1962,7 +1910,7 @@ For example, if 'my_name' already exists, it will be changed to 'my_name-2'.</p>
 
 
         <div class="tag-source">
-            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line521">line 521</a>
+            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line480">line 480</a>
         </div>
 
     </div>
@@ -2078,7 +2026,7 @@ For example, if 'my_name' already exists, it will be changed to 'my_name-2'.</p>
 
 
         <div class="tag-source">
-            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line550">line 550</a>
+            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line509">line 509</a>
         </div>
 
     </div>
@@ -2149,7 +2097,7 @@ For example, if 'my_name' already exists, it will be changed to 'my_name-2'.</p>
 
 
         <div class="tag-source">
-            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line573">line 573</a>
+            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line532">line 532</a>
         </div>
 
     </div>
@@ -2415,7 +2363,7 @@ For example, if 'my_name' already exists, it will be changed to 'my_name-2'.</p>
 
 
         <div class="tag-source">
-            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line601">line 601</a>
+            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line560">line 560</a>
         </div>
 
     </div>
@@ -2570,7 +2518,7 @@ For example, if 'my_name' already exists, it will be changed to 'my_name-2'.</p>
 
 
         <div class="tag-source">
-            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line565">line 565</a>
+            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line524">line 524</a>
         </div>
 
     </div>
@@ -2641,7 +2589,7 @@ For example, if 'my_name' already exists, it will be changed to 'my_name-2'.</p>
 
 
         <div class="tag-source">
-            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line608">line 608</a>
+            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line567">line 567</a>
         </div>
 
     </div>
@@ -2712,7 +2660,7 @@ For example, if 'my_name' already exists, it will be changed to 'my_name-2'.</p>
 
 
         <div class="tag-source">
-            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line96">line 96</a>
+            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line94">line 94</a>
         </div>
 
     </div>
@@ -2815,7 +2763,7 @@ For example, if 'my_name' already exists, it will be changed to 'my_name-2'.</p>
 
 
         <div class="tag-source">
-            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line583">line 583</a>
+            <a href="LegendItem.js.html">LegendItem.js</a>, <a href="LegendItem.js.html#line542">line 542</a>
         </div>
 
     </div>

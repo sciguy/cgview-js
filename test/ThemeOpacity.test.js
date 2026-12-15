@@ -13,7 +13,7 @@ const fields = [
   ['dividers.track', 'color'], ['dividers.slot', 'color'],
   ['annotation', 'color'], ['legend', 'backgroundColor'], ['legend', 'defaultFontColor'],
   ['caption', 'backgroundColor'], ['caption', 'fontColor'],
-  ['item', 'swatchColor'], ['item', 'fontColor'],
+  ['item', 'swatchColor'],
 ];
 const recordFor = (viewer, path) => {
   if (path === 'caption') return viewer.captions()[0];
@@ -141,49 +141,64 @@ describe('Theme RGB and map opacity', () => {
     expect(loaded.backbone.color.rgbaString).toBe('rgba(34,34,34,0)');
   });
 
-  test('new records matching theme RGB may have independent opacity', () => {
-    cgv.theme.apply({
-      legendColors: {
-        trna: ['#005f73', '#2f7a8f']
-      }
-    }, {draw: false});
+  test('a new item with matching text RGB and its own opacity has an explicit font color', () => {
+    const fontColor = withOpacity(cgv.legend.defaultFontColor.rgbaString, 0.4);
     const item = cgv.legend.addItems({
       name: 'tRNA',
-      swatchColor: withOpacity('#005f73', 0.3),
-      fontColor: withOpacity(cgv.legend.defaultFontColor.rgbaString, 0.4),
+      swatchColor: withOpacity(cgv.theme.current.legendItems.colors.trna, 0.3),
+      fontColor,
     })[0];
     const caption = cgv.addCaptions({
       name: 'Second', fontColor: withOpacity(cgv.theme.current.captions.fontColor, 0.5),
     })[0];
-    expect(cgv.theme.customized).toBe(false);
+    expect(cgv.theme.customized).toBe(true);
+    expect(cgv.theme.overrides).toEqual({legendItemFonts: {trna: {color: fontColor, authoredMode: 'light'}}});
     expect(item.swatchColor.opacity).toBe(0.3);
+    expect(item.usingDefaultFontColor).toBe(false);
     expect(item.fontColor.opacity).toBe(0.4);
     expect(caption.fontColor.opacity).toBe(0.5);
   });
 
-  test('inherited legend RGB retains individual text opacity and direct RGB edits', () => {
+  test('applying a preset restores the full legend color and clears individual text overrides', () => {
     const item = cgv.legend.items('CDS');
-    item.update({fontColor: 'rgba(17,34,51,0.3)'});
+    cgv.legend.defaultFontColor.opacity = 0.6;
+    item.update({fontColor: withOpacity(cgv.legend.defaultFontColor.rgbaString, 0.3)});
+    expect(item.usingDefaultFontColor).toBe(false);
+    expect(cgv.theme.customized).toBe(true);
     cgv.theme.apply('modern', {draw: false});
+    expect(cgv.theme.customized).toBe(false);
     expect(item.usingDefaultFontColor).toBe(true);
-    cgv.legend.update({defaultFontColor: '#445566'});
-    expect(item.fontColor.rgbaString).toBe('rgba(68,85,102,0.3)');
-    expect(cgv.theme.overrides.legendItems).toBeUndefined();
-    const saved = savedMap(cgv);
-    expect(saved.cgview.legend.items[0].fontColorOpacity).toBe(0.3);
+    expect(item.fontColor.opacity).toBe(0.6);
+    expect(item.fontColor.rgbaString).toBe(cgv.legend.defaultFontColor.rgbaString);
+  });
+
+  test('includeDefaults keeps inherited text linked across reload and mode changes', () => {
+    const saved = cgv.io.toJSON({includeDefaults: true});
     expect(saved.cgview.legend.items[0]).not.toHaveProperty('fontColor');
     const loaded = new Viewer('#loaded-map');
-    loaded.io.loadJSON(saved);
-    const loadedItem = loaded.legend.items('CDS');
-    expect(loadedItem.usingDefaultFontColor).toBe(true);
-    loadedItem.fontColor.opacity = 0.2;
-    loaded.legend.update({defaultFontColor: '#667788'});
-    expect(loadedItem.fontColor.rgbaString).toBe('rgba(102,119,136,0.2)');
-    loadedItem.fontColor.setColor('#aabbcc');
-    expect(loaded.theme.overrides.legendItemFonts.cds.color).toBe('rgba(170,187,204,0.2)');
+    loaded.io.loadJSON(JSON.stringify(saved));
+    const item = loaded.legend.items('CDS');
+    expect(loaded.theme.overrides.legendItemFonts).toBeUndefined();
     loaded.theme.setMode('dark', {draw: false});
+    expect(loaded.theme.customized).toBe(false);
+    expect(item.usingDefaultFontColor).toBe(true);
+    expect(item.fontColor.rgbaString).toBe(loaded.legend.defaultFontColor.rgbaString);
+  });
+
+  test('direct text edits survive default changes and retain the original RGB source across modes', () => {
+    const item = cgv.legend.items('CDS');
+    item.fontColor.opacity = 0.2;
+    const expected = item.fontColor.rgbaString;
+    cgv.legend.update({defaultFontColor: '#667788'});
+    expect(item.fontColor.rgbaString).toBe(expected);
+    item.fontColor.setColor('#aabbcc');
+    expect(cgv.theme.overrides.legendItemFonts.cds.color).toBe('rgba(170,187,204,0.2)');
+    cgv.theme.setMode('dark', {draw: false});
+    item.fontColor.opacity = 0.5;
+    const loaded = new Viewer('#loaded-map');
+    loaded.io.loadJSON(savedMap(cgv));
     loaded.theme.setMode('light', {draw: false});
-    expect(loadedItem.fontColor.rgbaString).toBe('rgba(170,187,204,0.2)');
+    expect(loaded.legend.items('CDS').fontColor.rgbaString).toBe('rgba(170,187,204,0.5)');
   });
 
   test('theme alpha is ignored, including transparent palette seeds', () => {

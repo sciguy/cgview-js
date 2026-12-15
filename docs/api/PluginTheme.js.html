@@ -550,8 +550,9 @@ const sameThemeValue = (first, second, compareColors = false) => {
  * Reset colors | Pass [`cgv.theme.definition`](#definition) to [`apply()`](#apply) to restore the map's own colors, even if the registered preset has changed.
  * Remove a theme | [`detach()`](#detach) clears theme state and keeps the current colors.
  *
- * **Opacity stays with the map.** Applying a theme updates RGB values and
- * redraws by default. JSON, SVG and image exports include the updated colors.
+ * Themes supply RGB values. Map colors keep their opacity. When a preset restores
+ * legend text inheritance, items adopt the legend's full color and opacity.
+ * JSON, SVG and image exports include the updated colors.
  *
  * &lt;details>
  * &lt;summary class="fw-semibold py-2">Create and preview a custom theme&lt;/summary>
@@ -601,8 +602,9 @@ const sameThemeValue = (first, second, compareColors = false) => {
  * - **Custom foregrounds and generated swatches** keep their original RGB
  *   and mode. In the other mode, shades adapt to the final backgrounds and
  *   refresh when those backgrounds change. Returning restores the exact source color.
- * - **Changing opacity** alone leaves [`customized`](#customized) unchanged. Legend
- *   items can inherit text RGB while keeping their own `fontColorOpacity`.
+ * - **Changing opacity** on inherited legend text gives that item an explicit
+ *   color and marks the theme as [customized](#customized). Other opacity-only
+ *   edits leave the theme's RGB overrides unchanged.
  * - **Annotation** follows feature colors unless the map already has an
  *   explicit `annotation.color`.
  * - **Sequence and center line** stay independent of themes. The map saves
@@ -834,8 +836,8 @@ export class ThemeManager {
 
   /**
    * Apply a registered preset or a [custom definition](../tutorials/details-themes.html#custom-themes).
-   * This replaces the base theme, clears existing RGB overrides and preserves opacity.
-   * The map redraws by default.
+   * Applying a preset clears existing overrides. Inherited legend text takes
+   * the legend's opacity. Other colors keep their opacity. The map redraws by default.
    *
    * - To keep custom colors when switching appearances, use {@link ThemeManager#setMode|setMode()}.
    * - To reset custom colors, use `cgv.theme.apply(cgv.theme.definition)`. Applying an ID
@@ -926,6 +928,9 @@ export class ThemeManager {
     if (!this._currentDefinition) {
       throw new Error('No active theme is available for a mode change.');
     }
+    if (mode === undefined) {
+      throw new ThemeDataError('Invalid theme mode. Specify light or dark.');
+    }
     const theme = themeForMode(this._currentDefinition, mode);
     const modified = this._syncColorEdits();
     if (mode === this._currentMode) {
@@ -938,7 +943,7 @@ export class ThemeManager {
     this._resetLegendColorState();
     this.viewer.batchUpdates(() => {
       this._withInternalUpdates(() => {
-        this._applyTheme(theme);
+        this._applyTheme(theme, {preserveInheritedBackgrounds: true});
         this._rememberColors();
       });
       this._rememberLegendItemNames();
@@ -1072,6 +1077,10 @@ export class ThemeManager {
   }
 
   _recordColor(record, key) {
+    // Caption and legend getters resolve an omitted background to the map color.
+    if (key === 'backgroundColor' &amp;&amp; record !== this.viewer.settings &amp;&amp; record._backgroundColor === undefined) {
+      return null;
+    }
     if (key === 'fontColor' &amp;&amp; record.usingDefaultFontColor) {
       return null;
     }
@@ -1096,6 +1105,11 @@ export class ThemeManager {
 
   _setColorOverride(record, key, color, entry) {
     const state = this._stateFor(record);
+    // The omitted component field already records inheritance in map JSON.
+    if (key === 'backgroundColor' &amp;&amp; color === null) {
+      delete state.overrides[key];
+      return;
+    }
     const target = entry || this._colorEntries().find((candidate) => candidate.record === record);
     const base = this._baseRecordColor(target, key);
     // A manual automatic-category swatch keeps its own source, even if it
@@ -1104,30 +1118,12 @@ export class ThemeManager {
     const name = normalizeLegendName(record.name);
     const manualAutomaticSwatch = target.path[0] === 'legendItems' &amp;&amp; key === 'swatchColor'
       &amp;&amp; !hasOwn(namedColors, name);
-    if (!manualAutomaticSwatch &amp;&amp; this._sameRecordColor(color, base, record, key)) {
+    // Inherited font colors are null. An explicit RGBA value is distinct even
+    // when its RGB matches the legend default.
+    if (!manualAutomaticSwatch &amp;&amp; sameColor(color, base)) {
       delete state.overrides[key];
-      this._restoreFontInheritance(record, key, base);
     } else {
       state.overrides[key] = {color, authoredMode: this._currentAppearanceMode()};
-    }
-  }
-
-  _sameRecordColor(first, second, record, key) {
-    if (key === 'fontColor' &amp;&amp; record.toString() === 'LegendItem') {
-      if (this._currentTheme.legendItems.fontColor !== null &amp;&amp; (first === null || second === null)) {
-        return first === second;
-      }
-      const inherited = colorValue(record.legend.defaultFontColor);
-      first = first ?? inherited;
-      second = second ?? inherited;
-    }
-    return sameColor(first, second);
-  }
-
-  _restoreFontInheritance(record, key, base) {
-    if (key === 'fontColor' &amp;&amp; record.toString() === 'LegendItem'
-      &amp;&amp; base === null &amp;&amp; !record.usingDefaultFontColor) {
-      this._withInternalUpdates(() => record.update(this._colorAttributes(record, {fontColor: null})));
     }
   }
 
@@ -1211,7 +1207,7 @@ export class ThemeManager {
         if (!source || source.color === null || source.authoredMode === mode) return;
         const value = override
           ? this._resolveColorSource(source, record, key) : this._legendColor(record.name);
-        if (!this._sameRecordColor(this._recordColor(record, key), value, record, key)) {
+        if (!sameColor(this._recordColor(record, key), value)) {
           record.update(this._colorAttributes(record, {[key]: value}));
         }
       });
@@ -1289,19 +1285,8 @@ export class ThemeManager {
         const expected = source
           ? this._resolveColorSource(source, record, key) : this._baseRecordColor(entry, key);
         const actual = this._recordColor(record, key);
-        const inheritanceChanged = record.toString() === 'LegendItem' &amp;&amp; key === 'fontColor'
-          &amp;&amp; (actual === null) !== (expected === null);
-        if (inheritanceChanged) {
-          const state = this._stateFor(record);
-          if (actual === null &amp;&amp; this._baseRecordColor(entry, key) === null) {
-            delete state.overrides[key];
-          } else {
-            state.overrides[key] = {color: actual, authoredMode: this._currentAppearanceMode()};
-          }
-        } else if (!this._sameRecordColor(actual, expected, record, key)) {
+        if (!sameColor(actual, expected)) {
           this._setColorOverride(record, key, actual, entry);
-        } else if (!source) {
-          this._restoreFontInheritance(record, key, expected);
         }
       });
     });
@@ -1463,33 +1448,25 @@ export class ThemeManager {
     return themeOrId;
   }
 
-  _applyTheme(theme) {
+  _applyTheme(theme, {preserveInheritedBackgrounds = false} = {}) {
     this._applyComponent(this.viewer.settings, theme.settings, ['backgroundColor', 'borderColor']);
     this._applyComponent(this.viewer.backbone, theme.backbone, ['color', 'colorAlternate']);
     this._applyComponent(this.viewer.ruler, theme.ruler, ['color']);
     this._applyDividers(theme.dividers);
     this._applyAnnotation(theme.annotation);
-    this._applyLegend(theme.legend);
-    this._applyCaptions(theme.captions);
+    this._applyLegend(theme.legend, preserveInheritedBackgrounds);
+    this._applyCaptions(theme.captions, this.viewer.captions(), preserveInheritedBackgrounds);
     // Establish custom backgrounds before resolving automatic legend colors.
     // Foreground overrides also resolve after their own backgrounds are final.
     this._applyColorOverrides();
     this._applyLegendItems(theme.legendItems);
   }
 
-  // Theme definitions and saved sources supply RGB. The owning record supplies
-  // opacity, including when a legend item's RGB returns to the default font.
+  // Explicit colors keep their opacity. An omitted color restores full inheritance.
   _colorAttributes(record, values) {
     const attributes = {};
     Object.entries(values).forEach(([key, value]) => {
-      const opacity = record[key]?.opacity ?? 1;
-      if (key === 'fontColor' &amp;&amp; record.toString() === 'LegendItem' &amp;&amp; value == null) {
-        attributes.fontColor = undefined;
-        attributes.fontColorOpacity = opacity === record.legend.defaultFontColor.opacity
-          ? undefined : opacity;
-      } else {
-        attributes[key] = value == null ? undefined : colorWithOpacity(value, opacity);
-      }
+      attributes[key] = value == null ? undefined : colorWithOpacity(value, record[key]?.opacity ?? 1);
     });
     return attributes;
   }
@@ -1499,8 +1476,10 @@ export class ThemeManager {
       return;
     }
     const attributes = {};
+    const overrides = this._colorState.get(component)?.overrides;
     keys.forEach((key) => {
-      if (hasOwn(themeSection, key)) {
+      // Overrides are applied last. Clearing a color first loses its live opacity.
+      if (hasOwn(themeSection, key) &amp;&amp; !overrides?.[key]) {
         attributes[key] = themeSection[key] === null &amp;&amp; nullableKeys.includes(key)
           ? undefined
           : themeSection[key];
@@ -1518,8 +1497,10 @@ export class ThemeManager {
     this._applyComponent(this.viewer.annotation, themeSection, ['color'], ['color']);
   }
 
-  _applyLegend(themeSection) {
-    this._applyComponent(this.viewer.legend, themeSection, ['backgroundColor', 'defaultFontColor']);
+  _applyLegend(themeSection, preserveInheritedBackgrounds) {
+    const legend = this.viewer.legend;
+    const inherit = preserveInheritedBackgrounds &amp;&amp; this._recordColor(legend, 'backgroundColor') === null;
+    this._applyComponent(legend, themeSection, inherit ? ['defaultFontColor'] : ['backgroundColor', 'defaultFontColor']);
   }
 
   _applyDividers(themeSection) {
@@ -1546,7 +1527,7 @@ export class ThemeManager {
     }
   }
 
-  _applyCaptions(themeSection, captions = this.viewer.captions()) {
+  _applyCaptions(themeSection, captions, preserveInheritedBackgrounds = false) {
     if (!themeSection || typeof themeSection !== 'object' || !captions?.length) {
       return;
     }
@@ -1557,8 +1538,9 @@ export class ThemeManager {
     }
     const updates = {};
     captions.forEach((caption) => {
+      const inherit = preserveInheritedBackgrounds &amp;&amp; this._recordColor(caption, 'backgroundColor') === null;
       updates[caption.cgvID] = this._colorAttributes(caption, {
-        ...(hasBackgroundColor &amp;&amp; {backgroundColor: themeSection.backgroundColor}),
+        ...(hasBackgroundColor &amp;&amp; !inherit &amp;&amp; {backgroundColor: themeSection.backgroundColor}),
         ...(hasFontColor &amp;&amp; {fontColor: themeSection.fontColor}),
       });
     });

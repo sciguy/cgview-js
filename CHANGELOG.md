@@ -7,7 +7,7 @@
 ### Highlights
 
 - **[Publication figures](https://js.cgview.ca/tutorials/details-figures.html).** Save multiple views of one map with individual print sizes and layouts. Export saved or current views as SVG or print-resolution PNG.
-- **[Themes](https://js.cgview.ca/tutorials/details-themes.html).** Choose from six built-in themes, custom presets or the optional Proksee pack. Applying a preset replaces colors and preserves opacity. Switching between light and dark modes preserves edits and legend assignments.
+- **[Themes](https://js.cgview.ca/tutorials/details-themes.html).** Choose from six built-in themes, custom presets or the optional Proksee pack. Applying a preset replaces colors. Switching between light and dark modes preserves edits and legend assignments.
 - **Feature labels.** Labels appear inside features when they fit and outside otherwise. The new Adaptive layout animates outside labels during pan and zoom, avoids legends and captions, and respects reduced-motion preferences.
 - **Sequence detail.** Zoom in to see all six reading frames, highlighted start and stop codons, and codon details on hover. Frames restart at each contig boundary.
 
@@ -39,6 +39,7 @@
 ### Map styling
 
 - Legend items inherit `legend.defaultDecoration`. The default, `auto`, turns arcs into arrows as space permits.
+- Legend items inherit the full `legend.defaultFontColor`. Editing an item's text color or opacity affects only that item. Set `fontColor` to `undefined` to restore inheritance.
 - Optional borders scale with zoom up to `borderThickness`. Set `borderColor` to `null` for automatic contrast. The backbone can override `showBorder` and `showShading`.
 - Captions and legends inherit the map background unless given an explicit color. `backgroundStyle` supports rectangles or text halos, including outlines around legend swatches.
 

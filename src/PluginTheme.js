@@ -451,8 +451,9 @@ const sameThemeValue = (first, second, compareColors = false) => {
  * Reset colors | Pass [`cgv.theme.definition`](#definition) to [`apply()`](#apply) to restore the map's own colors, even if the registered preset has changed.
  * Remove a theme | [`detach()`](#detach) clears theme state and keeps the current colors.
  *
- * **Opacity stays with the map.** Applying a theme updates RGB values and
- * redraws by default. JSON, SVG and image exports include the updated colors.
+ * Themes supply RGB values. Map colors keep their opacity. When a preset restores
+ * legend text inheritance, items adopt the legend's full color and opacity.
+ * JSON, SVG and image exports include the updated colors.
  *
  * <details>
  * <summary class="fw-semibold py-2">Create and preview a custom theme</summary>
@@ -502,8 +503,9 @@ const sameThemeValue = (first, second, compareColors = false) => {
  * - **Custom foregrounds and generated swatches** keep their original RGB
  *   and mode. In the other mode, shades adapt to the final backgrounds and
  *   refresh when those backgrounds change. Returning restores the exact source color.
- * - **Changing opacity** alone leaves [`customized`](#customized) unchanged. Legend
- *   items can inherit text RGB while keeping their own `fontColorOpacity`.
+ * - **Changing opacity** on inherited legend text gives that item an explicit
+ *   color and marks the theme as [customized](#customized). Other opacity-only
+ *   edits leave the theme's RGB overrides unchanged.
  * - **Annotation** follows feature colors unless the map already has an
  *   explicit `annotation.color`.
  * - **Sequence and center line** stay independent of themes. The map saves
@@ -735,8 +737,8 @@ export class ThemeManager {
 
   /**
    * Apply a registered preset or a [custom definition](../tutorials/details-themes.html#custom-themes).
-   * This replaces the base theme, clears existing RGB overrides and preserves opacity.
-   * The map redraws by default.
+   * Applying a preset clears existing overrides. Inherited legend text takes
+   * the legend's opacity. Other colors keep their opacity. The map redraws by default.
    *
    * - To keep custom colors when switching appearances, use {@link ThemeManager#setMode|setMode()}.
    * - To reset custom colors, use `cgv.theme.apply(cgv.theme.definition)`. Applying an ID
@@ -1017,30 +1019,12 @@ export class ThemeManager {
     const name = normalizeLegendName(record.name);
     const manualAutomaticSwatch = target.path[0] === 'legendItems' && key === 'swatchColor'
       && !hasOwn(namedColors, name);
-    if (!manualAutomaticSwatch && this._sameRecordColor(color, base, record, key)) {
+    // Inherited font colors are null. An explicit RGBA value is distinct even
+    // when its RGB matches the legend default.
+    if (!manualAutomaticSwatch && sameColor(color, base)) {
       delete state.overrides[key];
-      this._restoreFontInheritance(record, key, base);
     } else {
       state.overrides[key] = {color, authoredMode: this._currentAppearanceMode()};
-    }
-  }
-
-  _sameRecordColor(first, second, record, key) {
-    if (key === 'fontColor' && record.toString() === 'LegendItem') {
-      if (this._currentTheme.legendItems.fontColor !== null && (first === null || second === null)) {
-        return first === second;
-      }
-      const inherited = colorValue(record.legend.defaultFontColor);
-      first = first ?? inherited;
-      second = second ?? inherited;
-    }
-    return sameColor(first, second);
-  }
-
-  _restoreFontInheritance(record, key, base) {
-    if (key === 'fontColor' && record.toString() === 'LegendItem'
-      && base === null && !record.usingDefaultFontColor) {
-      this._withInternalUpdates(() => record.update(this._colorAttributes(record, {fontColor: null})));
     }
   }
 
@@ -1124,7 +1108,7 @@ export class ThemeManager {
         if (!source || source.color === null || source.authoredMode === mode) return;
         const value = override
           ? this._resolveColorSource(source, record, key) : this._legendColor(record.name);
-        if (!this._sameRecordColor(this._recordColor(record, key), value, record, key)) {
+        if (!sameColor(this._recordColor(record, key), value)) {
           record.update(this._colorAttributes(record, {[key]: value}));
         }
       });
@@ -1202,19 +1186,8 @@ export class ThemeManager {
         const expected = source
           ? this._resolveColorSource(source, record, key) : this._baseRecordColor(entry, key);
         const actual = this._recordColor(record, key);
-        const inheritanceChanged = record.toString() === 'LegendItem' && key === 'fontColor'
-          && (actual === null) !== (expected === null);
-        if (inheritanceChanged) {
-          const state = this._stateFor(record);
-          if (actual === null && this._baseRecordColor(entry, key) === null) {
-            delete state.overrides[key];
-          } else {
-            state.overrides[key] = {color: actual, authoredMode: this._currentAppearanceMode()};
-          }
-        } else if (!this._sameRecordColor(actual, expected, record, key)) {
+        if (!sameColor(actual, expected)) {
           this._setColorOverride(record, key, actual, entry);
-        } else if (!source) {
-          this._restoreFontInheritance(record, key, expected);
         }
       });
     });
@@ -1390,19 +1363,11 @@ export class ThemeManager {
     this._applyLegendItems(theme.legendItems);
   }
 
-  // Theme definitions and saved sources supply RGB. The owning record supplies
-  // opacity, including when a legend item's RGB returns to the default font.
+  // Explicit colors keep their opacity. An omitted color restores full inheritance.
   _colorAttributes(record, values) {
     const attributes = {};
     Object.entries(values).forEach(([key, value]) => {
-      const opacity = record[key]?.opacity ?? 1;
-      if (key === 'fontColor' && record.toString() === 'LegendItem' && value == null) {
-        attributes.fontColor = undefined;
-        attributes.fontColorOpacity = opacity === record.legend.defaultFontColor.opacity
-          ? undefined : opacity;
-      } else {
-        attributes[key] = value == null ? undefined : colorWithOpacity(value, opacity);
-      }
+      attributes[key] = value == null ? undefined : colorWithOpacity(value, record[key]?.opacity ?? 1);
     });
     return attributes;
   }

@@ -26,7 +26,8 @@ describe('Theme detachment', () => {
     cgv.theme.apply('modern', {draw: false, mode: 'light'});
     cgv.ruler.update({color: 'rgba(34,51,68,0.5)'});
     cgv.captions()[0].update({backgroundColor: 'rgba(17,34,51,0.2)'});
-    cgv.legend.items('CDS').update({swatchColor: 'rgba(68,85,102,0.3)', fontColorOpacity: 0.4});
+    cgv.legend.items('CDS').update({swatchColor: 'rgba(68,85,102,0.3)'});
+    cgv.legend.items('CDS').fontColor.opacity = 0.4;
     cgv.legend.items('tRNA').update({fontColor: 'rgba(85,102,119,0.6)'});
   });
 
@@ -67,6 +68,9 @@ describe('Theme detachment', () => {
     loaded.io.loadJSON(savedMap(cgv));
     expect(loaded.theme.current).toBeUndefined();
     expect(mapData(loaded)).toEqual(before);
+    expect(loaded.legend.items('CDS').usingDefaultFontColor).toBe(false);
+    expect(loaded.legend.items('CDS').fontColor.opacity).toBe(0.4);
+    expect(loaded.legend.items('Alpha').usingDefaultFontColor).toBe(true);
   });
 
   test.each([

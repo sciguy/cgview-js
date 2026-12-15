@@ -143,8 +143,9 @@ adds 30 themes you can <a href="#register">register</a> individually.</p>
 </tr>
 </tbody>
 </table>
-<p><strong>Opacity stays with the map.</strong> Applying a theme updates RGB values and
-redraws by default. JSON, SVG and image exports include the updated colors.</p>
+<p>Themes supply RGB values. Map colors keep their opacity. When a preset restores
+legend text inheritance, items adopt the legend's full color and opacity.
+JSON, SVG and image exports include the updated colors.</p>
 <details>
 <summary class="fw-semibold py-2">Create and preview a custom theme</summary>
 <p>Pass a definition directly to <a href="#apply"><code>apply()</code></a>, or <a href="#register"><code>register()</code></a>
@@ -217,8 +218,9 @@ drawing colors. Use the definition when reapplying a theme.</li>
 <li><strong>Custom foregrounds and generated swatches</strong> keep their original RGB
 and mode. In the other mode, shades adapt to the final backgrounds and
 refresh when those backgrounds change. Returning restores the exact source color.</li>
-<li><strong>Changing opacity</strong> alone leaves <a href="#customized"><code>customized</code></a> unchanged. Legend
-items can inherit text RGB while keeping their own <code>fontColorOpacity</code>.</li>
+<li><strong>Changing opacity</strong> on inherited legend text gives that item an explicit
+color and marks the theme as <a href="#customized">customized</a>. Other opacity-only
+edits leave the theme's RGB overrides unchanged.</li>
 <li><strong>Annotation</strong> follows feature colors unless the map already has an
 explicit <code>annotation.color</code>.</li>
 <li><strong>Sequence and center line</strong> stay independent of themes. The map saves
@@ -301,7 +303,7 @@ the validation <code>error</code>. The next save omits the discarded metadata.</
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line558">line 558</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line560">line 560</a>
         </div>
 
     </div>
@@ -780,7 +782,7 @@ Empty sections are omitted. Use toJSON().overrides for compact apply inputs.</p>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line766">line 766</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line768">line 768</a>
         </div>
 
     </div>
@@ -792,8 +794,8 @@ Empty sections are omitted. Use toJSON().overrides for compact apply inputs.</p>
 
     <div class="description">
         <p>Apply a registered preset or a <a href="../tutorials/details-themes.html#custom-themes">custom definition</a>.
-This replaces the base theme, clears existing RGB overrides and preserves opacity.
-The map redraws by default.</p>
+Applying a preset clears existing overrides. Inherited legend text takes
+the legend's opacity. Other colors keep their opacity. The map redraws by default.</p>
 <ul>
 <li>To keep custom colors when switching appearances, use <a href="ThemeManager.html#setMode"><code>setMode()</code></a>.</li>
 <li>To reset custom colors, use <code>cgv.theme.apply(cgv.theme.definition)</code>. Applying an ID
@@ -1155,7 +1157,7 @@ legendColors: {cds: 0, trna: 1}
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line902">line 902</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line907">line 907</a>
         </div>
 
     </div>
@@ -1226,7 +1228,7 @@ legendColors: {cds: 0, trna: 1}
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line806">line 806</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line808">line 808</a>
         </div>
 
     </div>
@@ -1338,7 +1340,7 @@ Calling this on an unthemed map has no effect.</p>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line689">line 689</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line691">line 691</a>
         </div>
 
     </div>
@@ -1502,7 +1504,7 @@ const selectModernPreset = cgv.theme.matches('modern');</p></code></pre>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line718">line 718</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line720">line 720</a>
         </div>
 
     </div>
@@ -1783,7 +1785,7 @@ cgv.theme.apply('ocean');</p></code></pre>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line826">line 826</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line828">line 828</a>
         </div>
 
     </div>
@@ -2063,7 +2065,7 @@ definition or clearing map-specific overrides.</p>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line875">line 875</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line880">line 880</a>
         </div>
 
     </div>
@@ -2169,7 +2171,7 @@ unthemed map.</td>
 
 
         <div class="tag-source">
-            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line863">line 863</a>
+            <a href="PluginTheme.js.html">PluginTheme.js</a>, <a href="PluginTheme.js.html#line868">line 868</a>
         </div>
 
     </div>

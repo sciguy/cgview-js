@@ -131,33 +131,55 @@ describe('Compact theme schema 1', () => {
     }
   });
 
-  test('legend default fonts remain inherited with one independent item font and opacity', () => {
-    const [first, second, explicit] = cgv.legend.addItems(['A', 'B', 'C'].map(name => ({name})));
+  test('legend items inherit the complete default color until an explicit font color is set', () => {
+    cgv.legend.addItems(['A', 'B', 'C'].map(name => ({name})));
     cgv.theme.apply(ProkseeThemes.aurora, {mode: 'light', draw: false});
-    first.update({fontColorOpacity: 0});
-    second.update({fontColorOpacity: 0.3});
-    explicit.update({fontColor: 'rgba(3,4,5,0.4)'});
-    cgv.legend.update({defaultFontColor: '#334455'});
+    cgv.legend.items('C').update({fontColor: 'rgba(3,4,5,0.4)'});
+    cgv.legend.update({defaultFontColor: 'rgba(51,68,85,0.6)'});
     const sources = cgv.theme.toJSON().overrides;
     expect(Object.keys(sources)).toEqual(['legend', 'legendItemFonts']);
-    expect(sources.legend.defaultFontColor).toEqual(['rgba(51,68,85,1)', 'light']);
+    expect(sources.legend.defaultFontColor).toEqual(['rgba(51,68,85,0.6)', 'light']);
     expect(sources.legendItemFonts).toEqual({c: ['rgba(3,4,5,0.4)', 'light']});
     for (const mode of ['dark', 'light', 'dark', 'light']) {
       cgv.theme.setMode(mode, {draw: false});
       cgv.io.loadJSON(savedMap(cgv));
       expect(cgv.theme.toJSON().overrides).toEqual(sources);
       expect(cgv.legend.items().map(item => item.usingDefaultFontColor)).toEqual([true, true, false]);
-      expect(cgv.legend.items().map(item => item.fontColor.opacity)).toEqual([0, 0.3, 0.4]);
+      expect(cgv.legend.items().map(item => item.fontColor.opacity)).toEqual([0.6, 0.6, 0.4]);
     }
     const item = cgv.legend.items('C');
     item.update({swatchColor: '#abcdef', name: 'C.2'});
     expect(cgv.theme.toJSON().overrides.legendItemFonts['c.2']).toEqual(sources.legendItemFonts.c);
     item.update({fontColor: undefined});
     expect(cgv.theme.toJSON().overrides).not.toHaveProperty('legendItemFonts');
-    expect(item.fontColor.opacity).toBe(0.4);
+    expect(item.fontColor.rgbaString).toBe(cgv.legend.defaultFontColor.rgbaString);
     expect(cgv.theme.toJSON().overrides.legendItems['c.2']).toBeDefined();
     cgv.legend.removeItems(item);
     expect(cgv.theme.toJSON().overrides).toEqual({legend: sources.legend});
+  });
+
+  test.each([0, 0.3])('changing inherited text opacity to %s records one explicit font color', opacity => {
+    const [edited, sibling] = cgv.legend.addItems([{name: 'A'}, {name: 'B'}]);
+    cgv.theme.apply('modern', {mode: 'light', draw: false});
+    const original = cgv.legend.defaultFontColor.rgbaString;
+    edited.fontColor.opacity = opacity;
+    const explicit = edited.fontColor.rgbaString;
+    expect(sibling.fontColor.rgbaString).toBe(original);
+    expect(edited.usingDefaultFontColor).toBe(false);
+    const saved = savedMap(cgv);
+    expect(saved.cgview.theme.overrides.legendItemFonts).toEqual({a: [explicit, 'light']});
+    expect(saved.cgview.legend.items[0].fontColor).toBe(explicit);
+    expect(saved.cgview.legend.items[1]).not.toHaveProperty('fontColor');
+
+    loaded.io.loadJSON(saved);
+    for (const mode of ['dark', 'light']) {
+      loaded.theme.setMode(mode, {draw: false});
+      expect(loaded.legend.items('A').fontColor.opacity).toBe(opacity);
+      expect(loaded.legend.items('A').usingDefaultFontColor).toBe(false);
+      expect(loaded.legend.items('B').fontColor.rgbaString).toBe(loaded.legend.defaultFontColor.rgbaString);
+      expect(loaded.legend.items('B').usingDefaultFontColor).toBe(true);
+    }
+    expect(loaded.legend.items('A').fontColor.rgbaString).toBe(explicit);
   });
 
   test('nullable component defaults and opting out of an explicit theme-wide item font survive', () => {
@@ -183,7 +205,8 @@ describe('Compact theme schema 1', () => {
     cgv.legend.addItems([{name: 'A'}, {name: 'B'}]);
     cgv.theme.apply(definition, {mode: 'light', draw: false});
     expect(cgv.annotation.color).toBeUndefined();
-    cgv.legend.items('A').update({fontColor: undefined, fontColorOpacity: 0.2});
+    cgv.legend.defaultFontColor.opacity = 0.2;
+    cgv.legend.items('A').update({fontColor: undefined});
     const compact = cgv.theme.toJSON();
     expect(compact.componentDefaults.annotation).toBeNull();
     expect(compact.componentDefaults.legendItemFonts).toEqual(['#123456', '#f3f4f6']);
@@ -300,7 +323,7 @@ describe('Compact theme schema 1', () => {
       expect(cgv.annotation.color).toBeUndefined();
       expect(cgv.settings.borderColor).toBeUndefined();
       expect(cgv.legend.items('A').usingDefaultFontColor).toBe(true);
-      expect(cgv.legend.items('A').fontColor.opacity).toBe(0.35);
+      expect(cgv.legend.items('A').fontColor.rgbaString).toBe(cgv.legend.defaultFontColor.rgbaString);
       const saved = savedMap(cgv);
       expect(saved.cgview.theme.componentDefaults.annotation).toBeNull();
       expect(saved.cgview.theme).not.toHaveProperty('description');

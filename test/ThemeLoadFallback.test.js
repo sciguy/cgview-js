@@ -30,7 +30,7 @@ describe('Theme load fallback', () => {
     source.backbone.update({color: 'rgba(17,34,51,0)'});
     source.annotation.update({color: '#456789'});
     source.addCaptions({name: 'Saved caption', backgroundColor: 'rgba(10,20,30,0.2)'});
-    source.legend.items('CDS').update({swatchColor: 'rgba(90,80,70,0.4)', fontColorOpacity: 0.3});
+    source.legend.items('CDS').update({swatchColor: 'rgba(90,80,70,0.4)', fontColor: 'rgba(50,40,30,0.3)'});
     source.addFeatures({name: 'Saved feature', start: 10, stop: 100, legend: 'CDS'});
     source.addTracks({name: 'Features', dataMethod: 'source', dataKeys: ['']});
     saved = savedMap(source);

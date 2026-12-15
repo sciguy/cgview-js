@@ -145,8 +145,7 @@ import utils from './Utils';
  * ---------------------------------|-----------|------------
  * [name](#name)                    | String    | Name to diplay for legendItem 
  * [font](#font)                    | String    | A string describing the font. Defaults to [Legend.defaultFont](Legend.html#defaultFont). See {@link Font} for details.
- * [fontColor](#fontColor)          | String    | A string describing the font color. Defaults to [Legend.defaultFontColor](Legend.html#defaultFontColor). See {@link Color} for details.
- * [fontColorOpacity](#fontColorOpacity) | Number | Text opacity from 0 to 1. Can be set independently while RGB follows the legend default.
+ * [fontColor](#fontColor)          | String    | Text color and opacity. Defaults to [Legend.defaultFontColor](Legend.html#defaultFontColor). See {@link Color} for details.
  * [decoration](#decoration)        | String    | How the features should be drawn. Choices: 'arc', 'arrow', 'auto', 'score', 'none'. Auto uses an arc at or below 5 pixels, then grows an arrowhead while retaining a 5-pixel body. Defaults to [Legend.defaultDecoration](Legend.html#defaultDecoration) ('auto').
  * [swatchColor](#swatchColor)      | String    | A string describing the legendItem display color [Default: 'black']. See {@link Color} for details.
  * [minArcLength](#minArcLength)    | Number    | Minimum length in pixels to use when drawing arcs. From 0 to 2 pixels [Default: 1]
@@ -174,7 +173,6 @@ class LegendItem extends CGObject {
     this.name = utils.defaultFor(options.name, '');
     this.font = options.font;
     this.fontColor = options.fontColor;
-    if (options.fontColorOpacity !== undefined) this.fontColorOpacity = options.fontColorOpacity;
     this.minArcLength = options.minArcLength;
     this.decoration = options.decoration;
     this._drawSwatch = utils.defaultFor(options.drawSwatch, true);
@@ -311,73 +309,34 @@ class LegendItem extends CGObject {
   }
 
   /**
-   * @member {Color} - Get or set the fontColor using a color string or {@link Color}.
-   * Setting undefined restores the legend's default RGB while retaining the item's
-   * current opacity. Set fontColorOpacity to undefined to inherit opacity as well.
+   * @member {Color} - Text color, including opacity. Editing the returned color
+   * affects only this item. Set `fontColor` to `undefined` to inherit the
+   * legend's full default color again.
    */
   get fontColor() {
-    if (this._inheritedFontColor) {
-      const color = this._inheritedFontColor;
-      if (color.rgbString !== this._inheritedFontRGB) {
-        // A direct RGB edit to the returned Color ends RGB inheritance.
-        this._fontColor = color;
-        this._inheritedFontColor = undefined;
-      } else {
-        const inheritedRGB = this.legend.defaultFontColor.rgbString;
-        if (this._inheritedFontRGB !== inheritedRGB) {
-          this._inheritedFontRGB = inheritedRGB;
-          color.setColor(inheritedRGB);
-        }
-        return color;
+    if (this.usingDefaultFontColor) {
+      const rgba = this.legend.defaultFontColor.rgbaString;
+      if (rgba !== this._inheritedFontRGBA) {
+        this._fontColor.setColor(rgba);
+        this._inheritedFontRGBA = rgba;
       }
     }
-    return this._fontColor || this.legend.defaultFontColor;
+    return this._fontColor;
   }
 
   set fontColor(color) {
-    // Reset RGB inheritance independently of the item's existing text opacity.
-    const opacity = color === undefined &amp;&amp; this._initializationComplete ? this.fontColor.opacity : undefined;
-    this._inheritedFontColor = undefined;
-    if (color === undefined) {
-      this._fontColor = undefined;
-      if (opacity !== undefined &amp;&amp; opacity !== this.legend.defaultFontColor.opacity) {
-        this._inheritedFontColor = this.legend.defaultFontColor.copy();
-        this._inheritedFontColor.opacity = opacity;
-        this._inheritedFontRGB = this.legend.defaultFontColor.rgbString;
-      }
-    } else if (color.toString() === 'Color') {
-      this._fontColor = color;
-    } else {
-      this._fontColor = new Color(color);
-    }
+    // Each item owns its mutable Color, even when several receive the same one.
+    this._fontColor = new Color(color === undefined ? this.legend.defaultFontColor : color);
+    this._inheritedFontRGBA = color === undefined ? this._fontColor.rgbaString : undefined;
     this.refresh();
   }
 
   get usingDefaultFontColor() {
-    return this.fontColor === (this._inheritedFontColor || this.legend.defaultFontColor);
-  }
-
-  /**
-   * @member {Number} - Get or set text opacity without changing its RGB source.
-   * When the text uses the legend's default RGB, its own opacity is saved as
-   * `fontColorOpacity`. For inherited RGB, undefined also restores inherited opacity.
-   */
-  get fontColorOpacity() {
-    return this.fontColor.opacity;
-  }
-
-  set fontColorOpacity(value) {
-    const color = this.fontColor;
-    if (value === undefined) {
-      this._inheritedFontColor = undefined;
-    } else if (this.usingDefaultFontColor) {
-      this._inheritedFontColor = color.copy();
-      this._inheritedFontColor.opacity = value;
-      this._inheritedFontRGB = color.rgbString;
-    } else {
-      color.opacity = value;
+    // Check for edits to the item's copy before following changes to the default.
+    if (this._inheritedFontRGBA !== undefined &amp;&amp; this._fontColor.rgbaString !== this._inheritedFontRGBA) {
+      this._inheritedFontRGBA = undefined;
     }
-    this.refresh();
+    return this._inheritedFontRGBA !== undefined;
   }
 
   /**
@@ -719,11 +678,9 @@ class LegendItem extends CGObject {
     if (!this.visible || options.includeDefaults) {
       json.visible = this.visible;
     }
-    if (!this.usingDefaultFontColor || (options.includeDefaults &amp;&amp; !this._inheritedFontColor)) {
+    // Omission keeps the item linked to the legend, even with includeDefaults.
+    if (!this.usingDefaultFontColor) {
       json.fontColor = this.fontColor.rgbaString;
-    }
-    if (this._inheritedFontColor) {
-      json.fontColorOpacity = this.fontColor.opacity;
     }
     if (!this.usingDefaultFont || options.includeDefaults) {
       json.font = this.font.string;

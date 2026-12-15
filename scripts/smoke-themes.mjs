@@ -358,14 +358,15 @@ try {
     }});
     cgv.theme.apply(definition, {mode: 'dark', overrides: compact.overrides,
       legendAssignments: compact.legendAssignments});
-    cgv.legend.items('Transport').update({fontColorOpacity: 0.3});
-    cgv.legend.items('New category').update({fontColorOpacity: 0});
+    const theme = cgv.theme.toJSON();
+    cgv.legend.items('Transport').fontColor.opacity = 0.3;
+    cgv.legend.draw();
     window.compactSmoke = {saved: JSON.parse(JSON.stringify(cgv.io.toJSON()))};
     cgv.drawFull();
-    return {theme: cgv.theme.toJSON(), inherited: cgv.legend.items().map(item => item.usingDefaultFontColor)};
+    return {theme, inherited: cgv.legend.items().map(item => item.usingDefaultFontColor)};
   }, {compact: compactExample, definition: exampleDefinition});
   assert.deepEqual(compactResult.theme, compactExample);
-  assert.deepEqual(compactResult.inherited, [false, true, true]);
+  assert.deepEqual(compactResult.inherited, [false, false, true]);
   await page.waitForTimeout(100);
   const compactPixels = await page.locator('#my-viewer canvas').evaluateAll(canvases => canvases.map(canvas => canvas.toDataURL()));
   await page.evaluate(() => { cgv.io.loadJSON(compactSmoke.saved); cgv.drawFull(); });
@@ -395,9 +396,9 @@ try {
   assert.ok(expanded.generatedCount > 0);
   assert.equal(expanded.exactGenerated, true);
   assert.equal(expanded.sourcesUnchanged, true);
-  assert.deepEqual(expanded.inherited, [false, true, true]);
-  assert.deepEqual(expanded.opacity, [1, 0.3, 0]);
-  assert.deepEqual(expanded.fontNames, ['cds']);
+  assert.deepEqual(expanded.inherited, [false, false, true]);
+  assert.deepEqual(expanded.opacity, [1, 0.3, 1]);
+  assert.deepEqual(expanded.fontNames, ['cds', 'transport']);
   assert.equal(expanded.font, 'rgb(238,238,238)');
   console.log('PASS compact component defaults, inherited and explicit fonts, opacity, palette exhaustion, background edits, and identical canvas layers on load');
 

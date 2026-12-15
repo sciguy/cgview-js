@@ -111,8 +111,9 @@ cgv.theme.apply('soft'); // Keeps dark mode.
 cgv.theme.toggleMode();
 ```
 
-Applying a theme replaces the map's RGB colors while preserving opacity and layout.
-Changing appearance preserves custom colors and automatic palette assignments.
+Applying a theme replaces the map's RGB colors and preserves layout. Colors keep
+their opacity except when legend text returns to the legend's default color.
+Switching modes preserves custom colors and automatic palette assignments.
 Every theme supports both appearances, with no preferred mode. Switching themes
 keeps the selected mode; the first application uses light unless specified.
 Pass `{mode: 'light'}` or `{mode: 'dark'}` to `apply()` to select an appearance immediately.
@@ -124,6 +125,18 @@ custom RGB values:
 cgv.ruler.update({color: '#663399'});
 cgv.theme.customized; // true
 cgv.theme.apply(cgv.theme.definition);
+```
+
+Legend items inherit both the color and opacity of `legend.defaultFontColor`.
+Changing either on one item gives it its own text color. Other items continue
+to follow the legend. JSON saves the edited color as `fontColor` and omits
+inherited colors, even with `includeDefaults: true`.
+
+```js
+const item = cgv.legend.items('CDS');
+item.fontColor.opacity = 0.5;
+cgv.legend.draw();
+item.update({fontColor: undefined}); // Restore the legend's color and opacity.
 ```
 
 <span id="removing-a-theme-and-inverting-colors"></span>
@@ -212,7 +225,7 @@ Field | Meaning
 `componentDefaults.legend.defaultFontColor` | Default legend text pair; overrides `colors.foreground`.
 `componentDefaults.captions.backgroundColor` | Common caption background pair; overrides `colors.panel`.
 `componentDefaults.captions.fontColor` | Common caption text pair; overrides `colors.foreground`.
-`componentDefaults.legendItemFonts` | Common legend-item text pair; `null` inherits the legend default in both modes while preserving each item's opacity.
+`componentDefaults.legendItemFonts` | Common legend-item text pair. With `null`, items inherit the legend's full text color, including opacity, in both modes.
 `primary` | Palette index or color pair. When `colors.backbone` is omitted, CGView averages each primary RGB channel with Classic gray (`#808080` in light mode and `#c8c8c8` in dark mode).
 `colorOrder` | Optional category names with preferred palette positions; does not reorder the legend.
 
