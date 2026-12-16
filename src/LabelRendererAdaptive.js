@@ -1,9 +1,32 @@
-/** Production label rendering. Copyright 2016-2026 Jason R. Grant. Apache-2.0. */
+//////////////////////////////////////////////////////////////////////////////
+// LabelRendererAdaptive
+//////////////////////////////////////////////////////////////////////////////
+
+/**
+ * CGView.js – Interactive Circular Genome Viewer
+ * Copyright © 2016–2026 Jason R. Grant
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+// Plan external labels in stages and animate them toward their new
+// positions as the map pans and zooms.
+
 import LabelProjection from './labels/LabelProjection';
-import {labelOverlayBounds} from './labels/LabelGeometry';
+import { labelOverlayBounds } from './labels/LabelGeometry';
 import AdaptiveLabelLayout from './labels/AdaptiveLabelLayout';
-import {measureLabelCapacity, measureOvalPressure} from './labels/LabelCapacity';
-import {packAdaptivePressureSteps, adaptiveTargetSteps, targetLayout} from './labels/AdaptiveLabelPacking';
+import { measureLabelCapacity, measureOvalPressure } from './labels/LabelCapacity';
+import { packAdaptivePressureSteps, adaptiveTargetSteps, targetLayout } from './labels/AdaptiveLabelPacking';
 
 const TAU = Math.PI * 2;
 const ANIMATE_LABELS = true;

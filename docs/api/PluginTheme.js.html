@@ -118,7 +118,10 @@
  * limitations under the License.
  */
 
-import {hcl as d3Hcl, lab as d3Lab} from 'd3';
+// The theme plugin applies presets and tracks map-specific color edits
+// when switching between light and dark modes.
+
+import { hcl as d3Hcl, lab as d3Lab } from 'd3';
 import themePalettes from './ThemePalettes.js';
 import {
   ThemeDataError, normalizeLegendName, normalizeThemeDefinition, encodeThemeDefinition,
@@ -126,7 +129,7 @@ import {
   decodeTheme, decodeThemeOverrides, encodeThemeOverrides, decodeLegendAssignments, encodeLegendAssignments,
 } from './ThemeSchema.js';
 
-export {normalizeLegendName} from './ThemeSchema.js';
+export { normalizeLegendName } from './ThemeSchema.js';
 
 const pluginID = 'pluginTheme';
 

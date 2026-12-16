@@ -24,7 +24,7 @@
 // every figure while each retains its own position and zoom.
 
 import Font from './Font';
-import {captureView, readView, restoreView} from './MapView';
+import { captureView, readView, restoreView } from './MapView';
 
 const MM_PER_INCH = 25.4;
 const UNITS_PER_INCH = 96;

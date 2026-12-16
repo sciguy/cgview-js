@@ -1,5 +1,5 @@
 //////////////////////////////////////////////////////////////////////////////
-// Plot Renderer
+// PlotRenderer
 //////////////////////////////////////////////////////////////////////////////
 
 /**
@@ -18,6 +18,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+// Draw plots on circular and linear maps. At low zoom, weight each score
+// by the number of bases it covers in a display interval.
 
 import utils from './Utils';
 

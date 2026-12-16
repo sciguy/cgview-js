@@ -1,5 +1,5 @@
 //////////////////////////////////////////////////////////////////////////////
-// Semantic sequence base colors
+// BaseColorPalette
 //////////////////////////////////////////////////////////////////////////////
 
 /**
@@ -18,6 +18,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+// Nucleotide colors come in pairs for light and dark backbones. Partial
+// palette overrides keep existing colors for bases the caller leaves out.
 
 /** Palette variants selected from the rendered backbone luminance. */
 export const BASE_COLOR_VARIANTS = Object.freeze(['onLight', 'onDark']);

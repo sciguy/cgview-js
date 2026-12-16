@@ -1,10 +1,29 @@
+//////////////////////////////////////////////////////////////////////////////
+// LabelRendererClassic
+//////////////////////////////////////////////////////////////////////////////
+
 /**
- * Classic: Classic straight leaders in bounded outward levels.
- * Copyright 2026 Jason R. Grant. Apache-2.0.
+ * CGView.js – Interactive Circular Genome Viewer
+ * Copyright © 2016–2026 Jason R. Grant
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
  */
+
+// Place external labels in successive rows with straight leader lines.
+
 import Rect from './Rect';
 import utils from './Utils';
-import {sameLabelBounds} from './labels/LabelGeometry';
+import { sameLabelBounds } from './labels/LabelGeometry';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const overlaps = (a, b, gap) => a.x < b.x + b.width + gap - 1e-7 && b.x < a.x + a.width + gap - 1e-7 &&

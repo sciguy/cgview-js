@@ -1,5 +1,28 @@
-// Canonical theme definitions and compact schema-1 map state share one color policy.
-import {color as d3Color} from 'd3';
+//////////////////////////////////////////////////////////////////////////////
+// ThemeSchema
+//////////////////////////////////////////////////////////////////////////////
+
+/**
+ * CGView.js – Interactive Circular Genome Viewer
+ * Copyright © 2016–2026 Jason R. Grant
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+// Validate theme definitions and convert between the colors used by the
+// viewer and the compact theme data saved in map JSON.
+
+import { color as d3Color } from 'd3';
 
 /** @private */
 export class ThemeDataError extends Error {}

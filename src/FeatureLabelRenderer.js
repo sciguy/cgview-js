@@ -2,9 +2,6 @@
 // FeatureLabelRenderer
 //////////////////////////////////////////////////////////////////////////////
 
-// Based on the inline feature-label implementation by Paul Stothard
-// (@paulstothard).
-
 /**
  * CGView.js – Interactive Circular Genome Viewer
  * Copyright © 2016–2026 Jason R. Grant
@@ -22,9 +19,14 @@
  * limitations under the License.
  */
 
+// Fit labels inside visible features and report which ones were drawn
+// so the same labels can be skipped during external placement.
+// Based on the inline feature-label implementation by Paul Stothard
+// (@paulstothard).
+
 import Color from './Color';
 import CGRange from './CGRange';
-import {UNITS_PER_POINT} from './Figure';
+import { UNITS_PER_POINT } from './Figure';
 
 const ELLIPSIS = '…';
 const MIN_TRUNCATED_CHARACTERS = 3;

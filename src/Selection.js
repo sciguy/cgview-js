@@ -19,6 +19,8 @@
  * limitations under the License.
  */
 
+// Handle feature clicks, Shift-drag selection and the Escape key on the map.
+
 import utils from './Utils';
 import CGRange from './CGRange';
 

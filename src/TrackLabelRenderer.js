@@ -2,9 +2,6 @@
 // TrackLabelRenderer
 //////////////////////////////////////////////////////////////////////////////
 
-// Based on the zoomed track-label implementation by Paul Stothard
-// (@paulstothard).
-
 /**
  * CGView.js – Interactive Circular Genome Viewer
  * Copyright © 2016–2026 Jason R. Grant
@@ -21,6 +18,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+// Draw track names at high zoom and reserve their bounds for hit testing
+// and placement of other labels.
+// Based on the zoomed track-label implementation by Paul Stothard
+// (@paulstothard).
 
 import Color from './Color';
 import Font from './Font';

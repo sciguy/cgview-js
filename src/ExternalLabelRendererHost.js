@@ -1,7 +1,30 @@
-/** Renderer lifecycle and interaction boundary. Copyright 2026 Jason R. Grant. Apache-2.0. */
+//////////////////////////////////////////////////////////////////////////////
+// ExternalLabelRendererHost
+//////////////////////////////////////////////////////////////////////////////
+
+/**
+ * CGView.js – Interactive Circular Genome Viewer
+ * Copyright © 2016–2026 Jason R. Grant
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+// Each annotation manages its own external label renderer and passes it
+// the visible labels and reserved areas for each draw.
+
 import CGArray from './CGArray';
 import Rect from './Rect';
-import {externalLabelRendererDefinition} from './ExternalLabelRenderers';
+import { externalLabelRendererDefinition } from './ExternalLabelRenderers';
 
 const clone = value => Object.assign(Object.create(Object.getPrototypeOf(value)), value);
 

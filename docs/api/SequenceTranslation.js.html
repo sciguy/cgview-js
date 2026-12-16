@@ -118,11 +118,14 @@
  * limitations under the License.
  */
 
+// Translate visible codons in all six reading frames, restarting at each
+// contig boundary.
+
 import CGObject from './CGObject';
 import Color from './Color';
 import Font from './Font';
 import SequenceGlyphCache from './SequenceGlyphCache';
-import {CELL_VERTICAL_PADDING, traceChevron, traceCurvedChevron} from './SequenceCell';
+import { CELL_VERTICAL_PADDING, traceChevron, traceCurvedChevron } from './SequenceCell';
 import utils from './Utils';
 
 const COMPLEMENT = {
